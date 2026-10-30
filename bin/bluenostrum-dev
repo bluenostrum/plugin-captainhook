@@ -22,12 +22,12 @@ export BLUENOSTRUM_DEV
 
 package_dir=$(dirname "$(dirname "$BLUENOSTRUM_DEV")")
 
-. "$package_dir/lib/pipeline.sh"
+. "$package_dir/src/pipeline.sh"
 
 # config <key>: the entries config.php prints, one per line; exits the
 # pipeline when the configuration is invalid.
 config() {
-    php "$package_dir/lib/config.php" "$1" || exit
+    php "$package_dir/src/config.php" "$1" || exit
 }
 
 usage() {
@@ -36,7 +36,7 @@ usage() {
 }
 
 doctor() {
-    php "$package_dir/lib/config.php" doctor
+    php "$package_dir/src/config.php" doctor
 }
 
 check() {

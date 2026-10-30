@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\CoversFile;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
 
-#[CoversFile(__DIR__ . '/../lib/config.php')]
+#[CoversFile(__DIR__ . '/../src/config.php')]
 final class ConfigTest extends TestCase
 {
     #[TestDox('check defaults to every standard tool when the project configures none')]

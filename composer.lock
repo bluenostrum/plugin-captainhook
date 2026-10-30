@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "dfccc9d7820486b616f7c68ca010fc86",
+    "content-hash": "482cde38608f270a8bb8a7b5a299aa40",
     "packages": [
         {
             "name": "captainhook/captainhook",

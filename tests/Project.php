@@ -96,11 +96,11 @@ final readonly class Project
     }
 
     /**
-     * Runs lib/config.php with the key from the project root.
+     * Runs src/config.php with the key from the project root.
      */
     public function config(string $key): Process
     {
-        $process = new Process(['php', __DIR__ . '/../lib/config.php', $key], $this->root);
+        $process = new Process(['php', __DIR__ . '/../src/config.php', $key], $this->root);
 
         $process->run();
 

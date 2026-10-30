@@ -47,7 +47,7 @@
                 "composer phpunit"
             ],
             "watch": [
-                "lib/",
+                "src/",
                 "captainhook.json",
                 "captainhook.dev.json"
             ]
@@ -59,8 +59,8 @@
     "scripts": {
         "lint": [
             "@putenv XDEBUG_MODE=off",
-            "for script in bin/bluenostrum-dev bin/hook-block-self-credit lib/pipeline.sh; do bash -n \"$script\" || exit; done",
-            "php -l lib/config.php"
+            "for script in bin/bluenostrum-dev bin/hook-block-self-credit src/pipeline.sh; do bash -n \"$script\" || exit; done",
+            "php -l src/config.php"
         ],
         "phpunit": [
             "@putenv XDEBUG_MODE=off",
