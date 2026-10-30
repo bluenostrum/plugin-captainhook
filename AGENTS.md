@@ -29,7 +29,7 @@ This repository runs its own pipelines straight from `bin/`, configured in its o
 - `lib/pipeline.sh` — `paint`, `run_parallel`, `run_serial` and `run_once`, sourced. `run_once` is the stamp: a git tree hash of the watched paths' working-tree content.
 - `lib/config.php` — Reads `extra.bluenostrum-pipeline` from the project's `composer.json` (the working directory) and prints one entry per line; `doctor` prints the problems on stderr. Plain PHP with no dependencies, since it runs inside every consumer.
 - `bin/hook-block-self-credit` — The `commit-msg` action that blocks AI self-credit.
-- `captainhook.json` — The consumers' hook configuration; every action goes through `vendor/`. `captainhook.dev.json` is the same with `bin/` paths, for this repository's own hooks; `doctor` exempts this package for that reason.
+- `captainhook.json` — The consumers' hook configuration; every action goes through `vendor/`. CaptainHook resolves `config.bootstrap` against this file's directory, so it is `../../autoload.php`, the project's autoloader, without which the PHAR build cannot load the commit-msg validator. `captainhook.dev.json` is the same with `bin/` paths and the default bootstrap, for this repository's own hooks; `doctor` exempts this package for that reason.
 - `tests/` — PHPUnit tests that run the real scripts. `Project` builds a throwaway git repository whose `composer.json` passes `doctor` unless a test overrides it.
 
 ## Rules
@@ -37,7 +37,7 @@ This repository runs its own pipelines straight from `bin/`, configured in its o
 - A change to the consumers' interface (the `extra` keys, the pipeline names, the hook configuration path, what `doctor` requires) changes every repository: update `README.md` in the same commit.
 - A behaviour of `bin/` or `lib/` gets a test in `tests/` that runs it through `Project`; assert whole outputs, not fragments, where the output is the behaviour.
 - `lib/config.php` stays free of Composer dependencies: it runs before the consumer's autoloader is relevant and must work from `vendor/` as is.
-- `captainhook.json` and `captainhook.dev.json` differ only in their paths; change both together.
+- `captainhook.json` and `captainhook.dev.json` differ only in their paths and bootstrap; change both together.
 
 ## Commits
 

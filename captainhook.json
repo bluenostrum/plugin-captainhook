@@ -1,4 +1,7 @@
 {
+    "config": {
+        "bootstrap": "../../autoload.php"
+    },
     "commit-msg": {
         "enabled": true,
         "actions": [
