@@ -33,12 +33,15 @@ plugin and point it at the package's hook configuration, then delete the reposit
 },
 "extra": {
     "captainhook": {
-        "config": "vendor/bluenostrum/plugin-captainhook/captainhook.json"
+        "config": "vendor/bluenostrum/plugin-captainhook/captainhook.json",
+        "force-install": true
     }
 }
 ```
 
-The next `composer install` installs the hooks:
+The next `composer install` installs the hooks. `force-install` rewrites them on every install:
+without it the plugin only installs hooks that are missing, so a checkout whose hooks still name the
+repository's old `captainhook.json` would keep them, and fail on its next commit.
 
 | Hook | Runs |
 |---|---|
@@ -63,23 +66,9 @@ the shared hooks fails its own checks. `doctor` requires `extra.captainhook.conf
 package's `captainhook.json`, no `captainhook.json` of the project's own, and
 `captainhook/plugin-composer` allowed.
 
-Repositories keep thin `bin/` scripts, so the commands people and agents type stay the same:
-
-```bash
-#!/usr/bin/env bash
-cd "$(dirname "$0")/.."
-exec vendor/bin/bluenostrum-pipeline check "$@"
-```
-
-`bin/setup` stays the repository's own, since it runs before `vendor/` exists:
-
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-cd "$(dirname "$0")/.."
-composer install --no-interaction --no-progress
-exec vendor/bin/bluenostrum-pipeline check
-```
+People, agents and CI call `vendor/bin/bluenostrum-pipeline` directly; a repository keeps no
+`bin/` scripts of its own for the pipelines. A fresh checkout or worktree runs `composer install`,
+which installs the hooks too, then `vendor/bin/bluenostrum-pipeline check`.
 
 ## Configuration
 
