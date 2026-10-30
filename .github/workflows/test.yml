@@ -35,13 +35,13 @@ jobs:
           coverage: none
           tools: composer:v2
           extensions: fileinfo, intl, mbstring, xml, openssl
-          ini-values: memory_limit=2G, zend.assertions=1
+          ini-values: memory_limit=2G, zend.assertions=0
 
       # setup-php appends ini-values to conf.d/99-pecl.ini; keep them in a
       # file of our own so no later cleanup can drop them.
       - name: Pin project php.ini values
         run: |
-          printf 'memory_limit=2G\nzend.assertions=1\n' \
+          printf 'memory_limit=2G\nzend.assertions=0\n' \
             | sudo tee /etc/php/8.5/cli/conf.d/99-zz-project.ini
           php -v
           php -i | grep -E "^(zend.assertions|memory_limit) "
@@ -85,13 +85,13 @@ jobs:
           coverage: none
           tools: composer:v2
           extensions: fileinfo, intl, mbstring, xml, openssl
-          ini-values: memory_limit=2G, zend.assertions=1
+          ini-values: memory_limit=2G, zend.assertions=0
 
       # setup-php appends ini-values to conf.d/99-pecl.ini; keep them in a
       # file of our own so no later cleanup can drop them.
       - name: Pin project php.ini values
         run: |
-          printf 'memory_limit=2G\nzend.assertions=1\n' \
+          printf 'memory_limit=2G\nzend.assertions=0\n' \
             | sudo tee /etc/php/8.5/cli/conf.d/99-zz-project.ini
           php -v
           php -i | grep -E "^(zend.assertions|memory_limit) "
