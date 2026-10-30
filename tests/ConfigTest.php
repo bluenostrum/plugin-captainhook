@@ -9,6 +9,8 @@ use PHPUnit\Framework\Attributes\CoversFile;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
 
+use function sprintf;
+
 #[CoversFile(__DIR__ . '/../src/config.php')]
 final class ConfigTest extends TestCase
 {
@@ -81,6 +83,52 @@ final class ConfigTest extends TestCase
             . " so the hooks come from bluenostrum/plugin-captainhook.\n"
             . "captainhook.json must not exist: the hooks come from vendor/bluenostrum/plugin-captainhook/captainhook.json.\n"
             . "config.allow-plugins must allow captainhook/plugin-composer, or Composer never installs the hooks.\n",
+            $process->getErrorOutput(),
+        );
+    }
+
+    #[TestDox('doctor accepts the standard root directories, dot directories and what git ignores')]
+    public function testDoctorAcceptsTheStandardLayout(): void
+    {
+        $project = new Project();
+
+        foreach (['bin', 'config', 'docs', 'public', 'resources', 'src', 'tests', '.github', 'var', 'vendor'] as $directory) {
+            $project->write(sprintf('%s/file', $directory), '');
+        }
+
+        Assert::assertSame(0, $project->config('doctor')->getExitCode());
+    }
+
+    #[TestDox('doctor names each root directory outside the standard layout, tracked or not, in order')]
+    public function testDoctorNamesEveryOtherRootDirectory(): void
+    {
+        $project = new Project();
+        $project->write('migrations/Version1.php', '');
+        $project->write('docker/Dockerfile', '');
+        $project->write('src/Thing.php', '');
+
+        $process = $project->config('doctor');
+
+        Assert::assertSame(1, $process->getExitCode());
+        Assert::assertSame(
+            'docker/ is not a standard root directory: the root holds only bin/, config/, docs/, public/,'
+            . " resources/, src/, tests/; move it under resources/.\n"
+            . 'migrations/ is not a standard root directory: the root holds only bin/, config/, docs/, public/,'
+            . " resources/, src/, tests/; move it under resources/.\n",
+            $process->getErrorOutput(),
+        );
+    }
+
+    #[TestDox('doctor fails outside a git work tree, where it cannot check the layout')]
+    public function testDoctorFailsOutsideAGitWorkTree(): void
+    {
+        $project = new Project(git: false);
+
+        $process = $project->config('doctor');
+
+        Assert::assertSame(1, $process->getExitCode());
+        Assert::assertSame(
+            "the project must be a git work tree with files in it, so doctor can check its layout.\n",
             $process->getErrorOutput(),
         );
     }

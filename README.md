@@ -64,8 +64,11 @@ repository's old `captainhook.json` would keep them, and fail on its next commit
 `check` and `ci` run `doctor` first, whatever the project configures, so a repository that drops
 the shared hooks fails its own checks. `pre-commit` and `pre-push` fingerprint the watched paths
 with git, so outside a git work tree they exit 2 and run nothing. `doctor` requires `extra.captainhook.config` to name the
-package's `captainhook.json`, no `captainhook.json` of the project's own, and
-`captainhook/plugin-composer` allowed.
+package's `captainhook.json`, no `captainhook.json` of the project's own,
+`captainhook/plugin-composer` allowed, and the standard layout: every root directory holding a file
+git does not ignore is one of `bin/`, `config/`, `docs/`, `public/`, `resources/`, `src/` and
+`tests/`, dot directories aside. Anything else (Docker files, migrations, fixtures) goes under
+`resources/` or `tests/`.
 
 People, agents and CI call `vendor/bin/bluenostrum-dev` directly; a repository keeps no
 `bin/` scripts of its own for the pipelines. A fresh checkout or worktree runs `composer install`,

@@ -14,7 +14,8 @@ declare(strict_types=1);
  *             naming bin/bluenostrum-dev for any command to call back
  *   watch     the existing paths whose content the stamps fingerprint
  *   doctor    nothing; exits non-zero, naming each problem on stderr, when
- *             the project does not take its hooks from this package
+ *             the project does not take its hooks from this package, or
+ *             its root holds a directory outside the standard layout
  */
 
 const PACKAGE = 'bluenostrum/plugin-captainhook';
@@ -32,6 +33,11 @@ const DEFAULT_CHECK = [
     'composer psalm',
     'composer phpunit',
 ];
+
+// The root directories of the standard layout; a project's other files go
+// under resources/. Directories git ignores (vendor/, var/) and dot
+// directories (.github/) are not checked.
+const ROOT_DIRECTORIES = ['bin', 'config', 'docs', 'public', 'resources', 'src', 'tests'];
 
 // Watched whenever they exist, besides the autoload directories: the files
 // that change what a tool reports.
@@ -178,7 +184,50 @@ function problems(array $composer): array
         $problems[] = 'config.allow-plugins must allow captainhook/plugin-composer, or Composer never installs the hooks.';
     }
 
-    return $problems;
+    return [...$problems, ...layoutProblems()];
+}
+
+/**
+ * A problem for each root directory holding a tracked or untracked file
+ * that git does not ignore, when the standard layout does not allow it.
+ *
+ * @return list<string>
+ */
+function layoutProblems(): array
+{
+    $files = shell_exec('git ls-files --cached --others --exclude-standard 2> /dev/null');
+
+    if (! is_string($files) || $files === '') {
+        return ['the project must be a git work tree with files in it, so doctor can check its layout.'];
+    }
+
+    $directories = [];
+
+    foreach (explode("\n", trim($files)) as $file) {
+        $slash = strpos($file, '/');
+
+        if ($slash === false) {
+            continue;
+        }
+
+        $directory = substr($file, 0, $slash);
+
+        if (! str_starts_with($directory, '.') && ! in_array($directory, ROOT_DIRECTORIES, true)) {
+            $directories[$directory] = true;
+        }
+    }
+
+    $names = array_map(strval(...), array_keys($directories));
+    sort($names);
+
+    return array_map(
+        static fn (string $directory): string => sprintf(
+            '%s/ is not a standard root directory: the root holds only %s/; move it under resources/.',
+            $directory,
+            implode('/, ', ROOT_DIRECTORIES),
+        ),
+        $names,
+    );
 }
 
 $composer = composer();

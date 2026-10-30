@@ -24,8 +24,9 @@ use const JSON_UNESCAPED_SLASHES;
 /**
  * A throwaway git repository with a composer.json, in which the tests run
  * bin/bluenostrum-dev as a project would. It takes its hooks from the
- * package unless a test says otherwise, so doctor passes by default. With
- * $git false the directory is no git work tree at all.
+ * package and ignores var/ and vendor/ unless a test says otherwise, so
+ * doctor passes by default. With $git false the directory is no git work
+ * tree at all.
  */
 final readonly class Project
 {
@@ -44,6 +45,7 @@ final readonly class Project
 
         if ($git) {
             $this->mustRun(['git', 'init', '--quiet']);
+            $this->write('.gitignore', "/var/\n/vendor/\n");
         }
 
         $this->composer($composer);
