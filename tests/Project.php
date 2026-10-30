@@ -25,7 +25,7 @@ use const JSON_UNESCAPED_SLASHES;
  * A throwaway git repository with a composer.json, in which the tests run
  * bin/bluenostrum-dev as a project would. It takes its hooks from the
  * package and ignores var/ and vendor/ unless a test says otherwise, so
- * doctor passes by default. With $git false the directory is no git work
+ * verify passes by default. With $git false the directory is no git work
  * tree at all.
  */
 final readonly class Project
@@ -35,7 +35,7 @@ final readonly class Project
     private string $root;
 
     /**
-     * @param array<string, mixed> $composer merged over a composer.json that passes doctor
+     * @param array<string, mixed> $composer merged over a composer.json that passes verify
      */
     public function __construct(array $composer = [], bool $git = true)
     {
@@ -57,7 +57,7 @@ final readonly class Project
     }
 
     /**
-     * @param array<string, mixed> $composer merged over a composer.json that passes doctor
+     * @param array<string, mixed> $composer merged over a composer.json that passes verify
      */
     public function composer(array $composer): void
     {
