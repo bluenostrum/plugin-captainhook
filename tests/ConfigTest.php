@@ -58,16 +58,16 @@ final class ConfigTest extends TestCase
         );
     }
 
-    #[TestDox('verify passes when the hooks come from the package')]
-    public function testVerifyPassesForAProjectOnTheSharedHooks(): void
+    #[TestDox('doctor passes when the hooks come from the package')]
+    public function testDoctorPassesForAProjectOnTheSharedHooks(): void
     {
         $project = new Project();
 
-        Assert::assertSame(0, $project->config('verify')->getExitCode());
+        Assert::assertSame(0, $project->config('doctor')->getExitCode());
     }
 
-    #[TestDox('verify names every problem of a project that does not take its hooks from the package')]
-    public function testVerifyNamesEveryProblem(): void
+    #[TestDox('doctor names every problem of a project that does not take its hooks from the package')]
+    public function testDoctorNamesEveryProblem(): void
     {
         $project = new Project([
             'config' => ['allow-plugins' => ['captainhook/plugin-composer' => false]],
@@ -75,7 +75,7 @@ final class ConfigTest extends TestCase
         ]);
         $project->write('captainhook.json', '{}');
 
-        $process = $project->config('verify');
+        $process = $project->config('doctor');
 
         Assert::assertSame(1, $process->getExitCode());
         Assert::assertSame(
@@ -87,8 +87,8 @@ final class ConfigTest extends TestCase
         );
     }
 
-    #[TestDox('verify accepts the standard root directories, dot directories and what git ignores')]
-    public function testVerifyAcceptsTheStandardLayout(): void
+    #[TestDox('doctor accepts the standard root directories, dot directories and what git ignores')]
+    public function testDoctorAcceptsTheStandardLayout(): void
     {
         $project = new Project();
 
@@ -96,18 +96,18 @@ final class ConfigTest extends TestCase
             $project->write(sprintf('%s/file', $directory), '');
         }
 
-        Assert::assertSame(0, $project->config('verify')->getExitCode());
+        Assert::assertSame(0, $project->config('doctor')->getExitCode());
     }
 
-    #[TestDox('verify names each root directory outside the standard layout, tracked or not, in order')]
-    public function testVerifyNamesEveryOtherRootDirectory(): void
+    #[TestDox('doctor names each root directory outside the standard layout, tracked or not, in order')]
+    public function testDoctorNamesEveryOtherRootDirectory(): void
     {
         $project = new Project();
         $project->write('migrations/Version1.php', '');
         $project->write('docker/Dockerfile', '');
         $project->write('src/Thing.php', '');
 
-        $process = $project->config('verify');
+        $process = $project->config('doctor');
 
         Assert::assertSame(1, $process->getExitCode());
         Assert::assertSame(
@@ -119,48 +119,29 @@ final class ConfigTest extends TestCase
         );
     }
 
-    #[TestDox('verify fails outside a git work tree, where it cannot check the layout')]
-    public function testVerifyFailsOutsideAGitWorkTree(): void
+    #[TestDox('doctor fails outside a git work tree, where it cannot check the layout')]
+    public function testDoctorFailsOutsideAGitWorkTree(): void
     {
         $project = new Project(git: false);
 
-        $process = $project->config('verify');
+        $process = $project->config('doctor');
 
         Assert::assertSame(1, $process->getExitCode());
         Assert::assertSame(
-            "the project must be a git work tree with files in it, so verify can check its layout.\n",
+            "the project must be a git work tree with files in it, so doctor can check its layout.\n",
             $process->getErrorOutput(),
         );
     }
 
-    #[TestDox('verify exempts the package itself, which hooks its own bin/ scripts')]
-    public function testVerifyExemptsThePackageItself(): void
+    #[TestDox('doctor exempts the package itself, which hooks its own bin/ scripts')]
+    public function testDoctorExemptsThePackageItself(): void
     {
         $project = new Project([
             'name' => 'bluenostrum/plugin-captainhook',
             'extra' => ['captainhook' => ['config' => 'captainhook.dev.json']],
         ]);
 
-        Assert::assertSame(0, $project->config('verify')->getExitCode());
-    }
-
-    #[TestDox('verifiers lists the bin/verify of each bluenostrum package under the configured vendor directory, in name order, and no other vendor\'s')]
-    public function testVerifiersListsTheBluenostrumScriptsUnderTheVendorDirectory(): void
-    {
-        $project = new Project(['config' => ['vendor-dir' => 'lib/vendor']]);
-        $project->write('lib/vendor/bluenostrum/plugin-b/bin/verify', '<?php');
-        $project->write('lib/vendor/bluenostrum/plugin-a/bin/verify', '<?php');
-        $project->write('lib/vendor/bluenostrum/plugin-c/README.md', '');
-        $project->write('lib/vendor/acme/tool/bin/verify', '<?php');
-        $project->write('vendor/bluenostrum/plugin-d/bin/verify', '<?php');
-
-        $process = $project->config('verifiers');
-
-        Assert::assertSame(0, $process->getExitCode());
-        Assert::assertSame(
-            "lib/vendor/bluenostrum/plugin-a/bin/verify\nlib/vendor/bluenostrum/plugin-b/bin/verify\n",
-            $process->getOutput(),
-        );
+        Assert::assertSame(0, $project->config('doctor')->getExitCode());
     }
 
     #[TestDox('A command list that is empty or holds a multi-line entry is rejected')]

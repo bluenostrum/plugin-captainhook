@@ -11,12 +11,10 @@
 #   pre-commit  check, skipped when the watched paths are unchanged since
 #               its last pass
 #   pre-push    the pre-push commands one after another, same stamp rule
-#   verify      fails when the project does not take its hooks from
-#               bluenostrum/plugin-captainhook or breaks the standard
-#               layout, then runs the bin/verify script of every installed
-#               bluenostrum package, each checking how the project uses it
+#   doctor      fails when the project does not take its hooks from
+#               bluenostrum/plugin-captainhook
 #
-# check and ci run verify first, whatever the project configures.
+# check and ci run doctor first, whatever the project configures.
 set -uo pipefail
 
 BLUENOSTRUM_DEV=$(readlink -f "${BASH_SOURCE[0]}")
@@ -33,33 +31,19 @@ config() {
 }
 
 usage() {
-    printf 'Usage: bluenostrum-dev check|ci|pre-commit|pre-push|verify\n' >&2
+    printf 'Usage: bluenostrum-dev check|ci|pre-commit|pre-push|doctor\n' >&2
     exit 2
 }
 
-# verify: this package's own checks, then every installed bluenostrum
-# package's bin/verify, all of them run so every problem is reported at
-# once; fails when any failed.
-verify() {
-    local status=0
-    local verifier
-    local -a verifiers
-    mapfile -t verifiers < <(config verifiers)
-
-    php "$package_dir/src/config.php" verify || status=1
-
-    for verifier in "${verifiers[@]}"; do
-        php "$verifier" || status=1
-    done
-
-    return "$status"
+doctor() {
+    php "$package_dir/src/config.php" doctor
 }
 
 check() {
     local -a commands
     mapfile -t commands < <(config check)
 
-    verify || return
+    doctor || return
     run_parallel "${commands[@]}"
 }
 
@@ -67,7 +51,7 @@ ci() {
     local -a commands
     mapfile -t commands < <(config ci)
 
-    verify || return
+    doctor || return
     run_serial "${commands[@]}"
 }
 
@@ -84,13 +68,12 @@ config check > /dev/null
 config ci > /dev/null
 config pre-push > /dev/null
 config watch > /dev/null
-config verifiers > /dev/null
 
 case "${1:-}" in
     check) check ;;
     ci) ci ;;
     pre-commit) run_once pre-commit check ;;
     pre-push) run_once pre-push pre_push ;;
-    verify) verify ;;
+    doctor) doctor ;;
     *) usage ;;
 esac

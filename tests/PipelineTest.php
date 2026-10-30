@@ -55,8 +55,8 @@ final class PipelineTest extends TestCase
         Assert::assertSame("[ok]   echo shown (0s)\nshown\nAll 1 passed.\n", $process->getOutput());
     }
 
-    #[TestDox('check runs no command when verify fails, even with commands configured')]
-    public function testCheckRunsNothingWhenVerifyFailsItsOwnChecks(): void
+    #[TestDox('check runs no command when doctor fails, even with commands configured')]
+    public function testCheckRunsNothingWhenDoctorFails(): void
     {
         $project = new Project([
             'extra' => [
@@ -64,34 +64,6 @@ final class PipelineTest extends TestCase
                 'bluenostrum-dev' => ['check' => ['touch ran']],
             ],
         ]);
-
-        $process = $project->pipeline('check');
-
-        Assert::assertSame(1, $process->getExitCode());
-        Assert::assertFalse(file_exists($project->path('ran')));
-    }
-
-    #[TestDox('verify runs every installed bluenostrum bin/verify, even after one fails, never another vendor\'s, and fails with their reports')]
-    public function testVerifyRunsEveryBluenostrumVerifier(): void
-    {
-        $project = new Project();
-        $project->write('vendor/bluenostrum/plugin-a/bin/verify', "<?php\nfwrite(STDERR, \"plugin-a: broken\\n\");\nexit(1);\n");
-        $project->write('vendor/bluenostrum/plugin-b/bin/verify', "<?php\ntouch('ran-b');\n");
-        $project->write('vendor/acme/tool/bin/verify', "<?php\ntouch('ran-acme');\n");
-
-        $process = $project->pipeline('verify');
-
-        Assert::assertSame(1, $process->getExitCode());
-        Assert::assertSame("plugin-a: broken\n", $process->getErrorOutput());
-        Assert::assertTrue(file_exists($project->path('ran-b')));
-        Assert::assertFalse(file_exists($project->path('ran-acme')));
-    }
-
-    #[TestDox('check runs no command when an installed bluenostrum bin/verify fails')]
-    public function testCheckRunsNothingWhenAVerifierFails(): void
-    {
-        $project = new Project(['extra' => ['bluenostrum-dev' => ['check' => ['touch ran']]]]);
-        $project->write('vendor/bluenostrum/plugin-a/bin/verify', "<?php\nexit(1);\n");
 
         $process = $project->pipeline('check');
 
@@ -122,8 +94,8 @@ final class PipelineTest extends TestCase
         Assert::assertSame("from-check\n", file_get_contents($project->path('order')));
     }
 
-    #[TestDox('ci runs no command when verify fails')]
-    public function testCiRunsNothingWhenVerifyFails(): void
+    #[TestDox('ci runs no command when doctor fails')]
+    public function testCiRunsNothingWhenDoctorFails(): void
     {
         $project = new Project(['extra' => ['bluenostrum-dev' => ['ci' => ['touch ran']]]]);
         $project->write('captainhook.json', '{}');
@@ -268,7 +240,7 @@ final class PipelineTest extends TestCase
 
         Assert::assertSame(2, $process->getExitCode());
         Assert::assertSame(
-            "Usage: bluenostrum-dev check|ci|pre-commit|pre-push|verify\n",
+            "Usage: bluenostrum-dev check|ci|pre-commit|pre-push|doctor\n",
             $process->getErrorOutput(),
         );
     }

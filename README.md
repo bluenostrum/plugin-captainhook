@@ -59,30 +59,16 @@ repository's old `captainhook.json` would keep them, and fail on its next commit
 | `ci` | Every `ci` command one after another, stopping at the first failure |
 | `pre-commit` | `check`, skipped when no watched path changed since its last pass |
 | `pre-push` | The `pre-push` commands one after another, same stamp rule |
-| `verify` | Fails when the project breaks this package's requirements, or any installed bluenostrum package's `bin/verify` fails |
+| `doctor` | Fails when the project does not take its hooks from this package |
 
-`check` and `ci` run `verify` first, whatever the project configures, so a repository that drops
-the shared hooks, or misuses any bluenostrum package, fails its own checks. `pre-commit` and
-`pre-push` fingerprint the watched paths with git, so outside a git work tree they exit 2 and run
-nothing.
-
-`verify` requires, for this package, `extra.captainhook.config` to name the package's
-`captainhook.json`, no `captainhook.json` of the project's own, `captainhook/plugin-composer`
-allowed, and the standard layout: every root directory holding a file git does not ignore is one
-of `bin/`, `config/`, `docs/`, `public/`, `resources/`, `src/` and `tests/`, dot directories aside.
-Anything else (Docker files, migrations, fixtures) goes under `resources/` or `tests/`.
-
-It then runs, with `php` from the project root, the `bin/verify` of every package under
-`vendor/bluenostrum/` (the configured `vendor-dir`) that ships one, in name order, and never a
-script of another vendor. Each package owns the checks of how a project uses it. A `bin/verify`:
-
-- checks only its own package's configuration and use, without running the tool's full analysis;
-- prints one line per problem on stderr, naming the package, the problem and the fix;
-- exits 0 when the project is fine and 1 otherwise;
-- is plain PHP with no Composer dependencies, and is not listed in `composer.json`'s `bin`, where
-  every package's `verify` would collide in `vendor/bin`.
-
-Every verifier runs even after one fails, so a single `verify` reports every problem.
+`check` and `ci` run `doctor` first, whatever the project configures, so a repository that drops
+the shared hooks fails its own checks. `pre-commit` and `pre-push` fingerprint the watched paths
+with git, so outside a git work tree they exit 2 and run nothing. `doctor` requires `extra.captainhook.config` to name the
+package's `captainhook.json`, no `captainhook.json` of the project's own,
+`captainhook/plugin-composer` allowed, and the standard layout: every root directory holding a file
+git does not ignore is one of `bin/`, `config/`, `docs/`, `public/`, `resources/`, `src/` and
+`tests/`, dot directories aside. Anything else (Docker files, migrations, fixtures) goes under
+`resources/` or `tests/`.
 
 People, agents and CI call `vendor/bin/bluenostrum-dev` directly; a repository keeps no
 `bin/` scripts of its own for the pipelines. A fresh checkout or worktree runs `composer install`,

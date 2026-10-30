@@ -13,11 +13,9 @@ declare(strict_types=1);
  *             stamp; "$BLUENOSTRUM_DEV" check by default, the variable
  *             naming bin/bluenostrum-dev for any command to call back
  *   watch     the existing paths whose content the stamps fingerprint
- *   verify    nothing; exits non-zero, naming each problem on stderr, when
+ *   doctor    nothing; exits non-zero, naming each problem on stderr, when
  *             the project does not take its hooks from this package, or
  *             its root holds a directory outside the standard layout
- *   verifiers the bin/verify script of every installed bluenostrum package
- *             that ships one, which bin/bluenostrum-dev verify runs too
  */
 
 const PACKAGE = 'bluenostrum/plugin-captainhook';
@@ -200,7 +198,7 @@ function layoutProblems(): array
     $files = shell_exec('git ls-files --cached --others --exclude-standard 2> /dev/null');
 
     if (! is_string($files) || $files === '') {
-        return ['the project must be a git work tree with files in it, so verify can check its layout.'];
+        return ['the project must be a git work tree with files in it, so doctor can check its layout.'];
     }
 
     $directories = [];
@@ -232,30 +230,6 @@ function layoutProblems(): array
     );
 }
 
-/**
- * The bin/verify script of every package under the vendor directory's
- * bluenostrum/ namespace that ships one, in name order. Each checks how the
- * project uses its package; scripts of other vendors are never run.
- *
- * @param array<string, mixed> $composer
- *
- * @return list<string>
- */
-function verifiers(array $composer): array
-{
-    $vendor = $composer['config']['vendor-dir'] ?? 'vendor';
-
-    if (! is_string($vendor) || $vendor === '') {
-        fail('config.vendor-dir must be a non-empty path.');
-    }
-
-    $scripts = glob(rtrim($vendor, '/') . '/bluenostrum/*/bin/verify') ?: [];
-    $scripts = array_values(array_filter($scripts, is_file(...)));
-    sort($scripts);
-
-    return $scripts;
-}
-
 $composer = composer();
 
 $entries = match ($argv[1] ?? '') {
@@ -263,12 +237,11 @@ $entries = match ($argv[1] ?? '') {
     'ci' => commands($composer, 'ci', commands($composer, 'check', DEFAULT_CHECK)),
     'pre-push' => commands($composer, 'pre-push', ['"$BLUENOSTRUM_DEV" check']),
     'watch' => watched($composer),
-    'verify' => problems($composer),
-    'verifiers' => verifiers($composer),
-    default => fail('usage: config.php check|ci|pre-push|watch|verify|verifiers'),
+    'doctor' => problems($composer),
+    default => fail('usage: config.php check|ci|pre-push|watch|doctor'),
 };
 
-if (($argv[1] ?? '') === 'verify') {
+if (($argv[1] ?? '') === 'doctor') {
     foreach ($entries as $problem) {
         fwrite(STDERR, $problem . PHP_EOL);
     }
