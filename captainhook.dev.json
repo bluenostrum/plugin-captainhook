@@ -1,0 +1,53 @@
+{
+    "commit-msg": {
+        "enabled": true,
+        "actions": [
+            {
+                "action": "\\Ramsey\\CaptainHook\\ValidateConventionalCommit",
+                "options": {
+                    "typeCase": "lower",
+                    "types": [
+                        "feat",
+                        "fix",
+                        "chore",
+                        "docs",
+                        "style",
+                        "refactor",
+                        "test",
+                        "perf",
+                        "ci",
+                        "build",
+                        "revert"
+                    ],
+                    "scopeCase": null,
+                    "scopeRequired": false,
+                    "scopes": [],
+                    "descriptionCase": null,
+                    "descriptionEndMark": null,
+                    "bodyRequired": false,
+                    "bodyWrapWidth": 100,
+                    "requiredFooters": []
+                }
+            },
+            {
+                "action": "bin/hook-block-self-credit {$FILE}"
+            }
+        ]
+    },
+    "pre-commit": {
+        "enabled": true,
+        "actions": [
+            {
+                "action": "bin/bluenostrum-pipeline pre-commit"
+            }
+        ]
+    },
+    "pre-push": {
+        "enabled": true,
+        "actions": [
+            {
+                "action": "bin/bluenostrum-pipeline pre-push"
+            }
+        ]
+    }
+}

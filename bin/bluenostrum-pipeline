@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+#
+# The pipelines every bluenostrum PHP repository runs, configured under
+# extra.bluenostrum-pipeline in its composer.json. Run from the project root.
+#
+#   check       every check command at once; a line per tool, the log of
+#               each that failed and a summary line (CHECK_VERBOSE=1 prints
+#               every log)
+#   ci          every ci command one after another, stopping at the first
+#               failure
+#   pre-commit  check, skipped when the watched paths are unchanged since
+#               its last pass
+#   pre-push    the pre-push commands one after another, same stamp rule
+#   doctor      fails when the project does not take its hooks from
+#               bluenostrum/plugin-captainhook
+#
+# check and ci run doctor first, whatever the project configures.
+set -uo pipefail
+
+BLUENOSTRUM_PIPELINE=$(readlink -f "${BASH_SOURCE[0]}")
+export BLUENOSTRUM_PIPELINE
+
+package_dir=$(dirname "$(dirname "$BLUENOSTRUM_PIPELINE")")
+
+. "$package_dir/lib/pipeline.sh"
+
+# config <key>: the entries config.php prints, one per line; exits the
+# pipeline when the configuration is invalid.
+config() {
+    php "$package_dir/lib/config.php" "$1" || exit
+}
+
+usage() {
+    printf 'Usage: bluenostrum-pipeline check|ci|pre-commit|pre-push|doctor\n' >&2
+    exit 2
+}
+
+doctor() {
+    php "$package_dir/lib/config.php" doctor
+}
+
+check() {
+    local -a commands
+    mapfile -t commands < <(config check)
+
+    doctor || return
+    run_parallel "${commands[@]}"
+}
+
+ci() {
+    local -a commands
+    mapfile -t commands < <(config ci)
+
+    doctor || return
+    run_serial "${commands[@]}"
+}
+
+pre_push() {
+    local -a commands
+    mapfile -t commands < <(config pre-push)
+
+    run_serial "${commands[@]}"
+}
+
+# Read up front, so an invalid configuration stops the pipeline before any
+# tool runs: process substitution would swallow config's exit.
+config check > /dev/null
+config ci > /dev/null
+config pre-push > /dev/null
+config watch > /dev/null
+
+case "${1:-}" in
+    check) check ;;
+    ci) ci ;;
+    pre-commit) run_once pre-commit check ;;
+    pre-push) run_once pre-push pre_push ;;
+    doctor) doctor ;;
+    *) usage ;;
+esac
