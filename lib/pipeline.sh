@@ -1,4 +1,4 @@
-# Functions shared by the pipelines of bin/bluenostrum-pipeline. Sourced, never
+# Functions shared by the pipelines of bin/bluenostrum-dev. Sourced, never
 # executed; every function runs from the project root.
 
 # paint <colour code> <text>

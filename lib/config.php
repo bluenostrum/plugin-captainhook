@@ -3,15 +3,15 @@
 declare(strict_types=1);
 
 /*
- * Reads the pipeline configuration from extra.bluenostrum-pipeline in the
+ * Reads the pipeline configuration from extra.bluenostrum-dev in the
  * project's composer.json, in the working directory, for
- * bin/bluenostrum-pipeline. Prints one entry per line.
+ * bin/bluenostrum-dev. Prints one entry per line.
  *
  *   check     the commands check runs in parallel
  *   ci        the commands ci runs one after another; check's by default
  *   pre-push  the commands the push hook runs one after another under its
- *             stamp; "$BLUENOSTRUM_PIPELINE" check by default, the variable
- *             naming bin/bluenostrum-pipeline for any command to call back
+ *             stamp; "$BLUENOSTRUM_DEV" check by default, the variable
+ *             naming bin/bluenostrum-dev for any command to call back
  *   watch     the existing paths whose content the stamps fingerprint
  *   doctor    nothing; exits non-zero, naming each problem on stderr, when
  *             the project does not take its hooks from this package
@@ -53,7 +53,7 @@ const DEFAULT_WATCH = [
 
 function fail(string $message): never
 {
-    fwrite(STDERR, sprintf('bluenostrum-pipeline: %s%s', $message, PHP_EOL));
+    fwrite(STDERR, sprintf('bluenostrum-dev: %s%s', $message, PHP_EOL));
 
     exit(2);
 }
@@ -84,15 +84,15 @@ function composer(): array
  */
 function commands(array $composer, string $key, array $default): array
 {
-    $configured = $composer['extra']['bluenostrum-pipeline'][$key] ?? $default;
+    $configured = $composer['extra']['bluenostrum-dev'][$key] ?? $default;
 
     if (! is_array($configured) || ! array_is_list($configured) || $configured === []) {
-        fail(sprintf('extra.bluenostrum-pipeline.%s must be a non-empty list of commands.', $key));
+        fail(sprintf('extra.bluenostrum-dev.%s must be a non-empty list of commands.', $key));
     }
 
     foreach ($configured as $command) {
         if (! is_string($command) || trim($command) === '' || str_contains($command, "\n")) {
-            fail(sprintf('extra.bluenostrum-pipeline.%s holds an entry that is not a one-line command.', $key));
+            fail(sprintf('extra.bluenostrum-dev.%s holds an entry that is not a one-line command.', $key));
         }
     }
 
@@ -101,7 +101,7 @@ function commands(array $composer, string $key, array $default): array
 
 /**
  * The autoload and autoload-dev directories of every PSR-4, PSR-0 and
- * classmap entry, then DEFAULT_WATCH and extra.bluenostrum-pipeline.watch,
+ * classmap entry, then DEFAULT_WATCH and extra.bluenostrum-dev.watch,
  * each once and only when it exists.
  *
  * @param array<string, mixed> $composer
@@ -123,10 +123,10 @@ function watched(array $composer): array
         array_push($paths, ...($composer[$section]['classmap'] ?? []));
     }
 
-    $extra = $composer['extra']['bluenostrum-pipeline']['watch'] ?? [];
+    $extra = $composer['extra']['bluenostrum-dev']['watch'] ?? [];
 
     if (! is_array($extra) || ! array_is_list($extra)) {
-        fail('extra.bluenostrum-pipeline.watch must be a list of paths.');
+        fail('extra.bluenostrum-dev.watch must be a list of paths.');
     }
 
     array_push($paths, ...DEFAULT_WATCH, ...$extra);
@@ -186,7 +186,7 @@ $composer = composer();
 $entries = match ($argv[1] ?? '') {
     'check' => commands($composer, 'check', DEFAULT_CHECK),
     'ci' => commands($composer, 'ci', commands($composer, 'check', DEFAULT_CHECK)),
-    'pre-push' => commands($composer, 'pre-push', ['"$BLUENOSTRUM_PIPELINE" check']),
+    'pre-push' => commands($composer, 'pre-push', ['"$BLUENOSTRUM_DEV" check']),
     'watch' => watched($composer),
     'doctor' => problems($composer),
     default => fail('usage: config.php check|ci|pre-push|watch|doctor'),

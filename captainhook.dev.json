@@ -38,7 +38,7 @@
         "enabled": true,
         "actions": [
             {
-                "action": "bin/bluenostrum-pipeline pre-commit"
+                "action": "bin/bluenostrum-dev pre-commit"
             }
         ]
     },
@@ -46,7 +46,7 @@
         "enabled": true,
         "actions": [
             {
-                "action": "bin/bluenostrum-pipeline pre-push"
+                "action": "bin/bluenostrum-dev pre-push"
             }
         ]
     }

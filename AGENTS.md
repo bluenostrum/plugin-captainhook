@@ -4,7 +4,7 @@ This file provides guidance to AI coding agents when working with code in this r
 
 ## Overview
 
-This is the shared hooks package (`bluenostrum/plugin-captainhook`): the CaptainHook configuration every bluenostrum PHP repository takes its git hooks from, and `bin/bluenostrum-pipeline`, which runs the `check`, `ci`, `pre-commit` and `pre-push` pipelines each repository configures under `extra.bluenostrum-pipeline` in its `composer.json`. `README.md` documents the consumer side.
+This is the shared hooks package (`bluenostrum/plugin-captainhook`): the CaptainHook configuration every bluenostrum PHP repository takes its git hooks from, and `bin/bluenostrum-dev`, which runs the `check`, `ci`, `pre-commit` and `pre-push` pipelines each repository configures under `extra.bluenostrum-dev` in its `composer.json`. `README.md` documents the consumer side.
 
 ## Commands
 
@@ -14,20 +14,20 @@ This repository runs its own pipelines straight from `bin/`, configured in its o
 
 | Pipeline | Runs | Use |
 |---|---|---|
-| `bin/bluenostrum-pipeline check` | Every tool in parallel; prints only failed logs and a summary line (`CHECK_VERBOSE=1` for all) | An answer without a stamp |
-| `bin/bluenostrum-pipeline pre-commit` | `check`, skipped when the tree is unchanged since its last pass | Once before committing; the commit hook trusts its stamp |
-| `bin/bluenostrum-pipeline pre-push` | `check`, same stamp rule under its own stamp | Push hook |
-| `bin/bluenostrum-pipeline ci` | Every tool serially | CI, on PHP 8.5 (`.github/workflows/test.yml`) |
+| `bin/bluenostrum-dev check` | Every tool in parallel; prints only failed logs and a summary line (`CHECK_VERBOSE=1` for all) | An answer without a stamp |
+| `bin/bluenostrum-dev pre-commit` | `check`, skipped when the tree is unchanged since its last pass | Once before committing; the commit hook trusts its stamp |
+| `bin/bluenostrum-dev pre-push` | `check`, same stamp rule under its own stamp | Push hook |
+| `bin/bluenostrum-dev ci` | Every tool serially | CI, on PHP 8.5 (`.github/workflows/test.yml`) |
 
 ### Validation Loop
 
-`composer phpunit` while iterating, then `bin/bluenostrum-pipeline pre-commit` once. Every step passes with zero errors.
+`composer phpunit` while iterating, then `bin/bluenostrum-dev pre-commit` once. Every step passes with zero errors.
 
 ## Architecture
 
-- `bin/bluenostrum-pipeline` — The entry point, a Composer `bin`. It exports its own path as `BLUENOSTRUM_PIPELINE`, validates the whole configuration before any tool runs, runs `doctor` before `check` and `ci`, and dispatches.
+- `bin/bluenostrum-dev` — The entry point, a Composer `bin`. It exports its own path as `BLUENOSTRUM_DEV`, validates the whole configuration before any tool runs, runs `doctor` before `check` and `ci`, and dispatches.
 - `lib/pipeline.sh` — `paint`, `run_parallel`, `run_serial` and `run_once`, sourced. `run_once` is the stamp: a git tree hash of the watched paths' working-tree content.
-- `lib/config.php` — Reads `extra.bluenostrum-pipeline` from the project's `composer.json` (the working directory) and prints one entry per line; `doctor` prints the problems on stderr. Plain PHP with no dependencies, since it runs inside every consumer.
+- `lib/config.php` — Reads `extra.bluenostrum-dev` from the project's `composer.json` (the working directory) and prints one entry per line; `doctor` prints the problems on stderr. Plain PHP with no dependencies, since it runs inside every consumer.
 - `bin/hook-block-self-credit` — The `commit-msg` action that blocks AI self-credit.
 - `captainhook.json` — The consumers' hook configuration; every action goes through `vendor/`. CaptainHook resolves `config.bootstrap` against this file's directory, so it is `../../autoload.php`, the project's autoloader, without which the PHAR build cannot load the commit-msg validator. `captainhook.dev.json` is the same with `bin/` paths and the default bootstrap, for this repository's own hooks; `doctor` exempts this package for that reason.
 - `tests/` — PHPUnit tests that run the real scripts. `Project` builds a throwaway git repository whose `composer.json` passes `doctor` unless a test overrides it.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # The pipelines every bluenostrum PHP repository runs, configured under
-# extra.bluenostrum-pipeline in its composer.json. Run from the project root.
+# extra.bluenostrum-dev in its composer.json. Run from the project root.
 #
 #   check       every check command at once; a line per tool, the log of
 #               each that failed and a summary line (CHECK_VERBOSE=1 prints
@@ -17,10 +17,10 @@
 # check and ci run doctor first, whatever the project configures.
 set -uo pipefail
 
-BLUENOSTRUM_PIPELINE=$(readlink -f "${BASH_SOURCE[0]}")
-export BLUENOSTRUM_PIPELINE
+BLUENOSTRUM_DEV=$(readlink -f "${BASH_SOURCE[0]}")
+export BLUENOSTRUM_DEV
 
-package_dir=$(dirname "$(dirname "$BLUENOSTRUM_PIPELINE")")
+package_dir=$(dirname "$(dirname "$BLUENOSTRUM_DEV")")
 
 . "$package_dir/lib/pipeline.sh"
 
@@ -31,7 +31,7 @@ config() {
 }
 
 usage() {
-    printf 'Usage: bluenostrum-pipeline check|ci|pre-commit|pre-push|doctor\n' >&2
+    printf 'Usage: bluenostrum-dev check|ci|pre-commit|pre-push|doctor\n' >&2
     exit 2
 }
 

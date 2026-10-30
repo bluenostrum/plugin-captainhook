@@ -27,7 +27,7 @@ final class ConfigTest extends TestCase
     {
         $project = new Project();
 
-        Assert::assertSame("\"\$BLUENOSTRUM_PIPELINE\" check\n", $project->config('pre-push')->getOutput());
+        Assert::assertSame("\"\$BLUENOSTRUM_DEV\" check\n", $project->config('pre-push')->getOutput());
     }
 
     #[TestDox('watch lists the autoload directories, the standard files and the extra paths that exist, each once')]
@@ -41,7 +41,7 @@ final class ConfigTest extends TestCase
             'autoload-dev' => [
                 'psr-4' => ['Acme\\Tests\\' => 'tests/', 'Acme\\Data\\' => 'data/'],
             ],
-            'extra' => ['bluenostrum-pipeline' => ['watch' => ['migrations/', 'src', 'missing/']]],
+            'extra' => ['bluenostrum-dev' => ['watch' => ['migrations/', 'src', 'missing/']]],
         ]);
 
         foreach (['src/A.php', 'lib/B.php', 'tests/CTest.php', 'migrations/V1.php', 'phpstan.neon'] as $file) {
@@ -97,8 +97,8 @@ final class ConfigTest extends TestCase
     #[TestDox('A command list that is empty or holds a multi-line entry is rejected')]
     public function testCommandListsMustHoldOneLineCommands(): void
     {
-        $empty = new Project(['extra' => ['bluenostrum-pipeline' => ['check' => []]]]);
-        $multiLine = new Project(['extra' => ['bluenostrum-pipeline' => ['check' => ["true\nfalse"]]]]);
+        $empty = new Project(['extra' => ['bluenostrum-dev' => ['check' => []]]]);
+        $multiLine = new Project(['extra' => ['bluenostrum-dev' => ['check' => ["true\nfalse"]]]]);
 
         Assert::assertSame(2, $empty->config('check')->getExitCode());
         Assert::assertSame(2, $multiLine->config('check')->getExitCode());

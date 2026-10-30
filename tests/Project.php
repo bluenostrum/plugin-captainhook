@@ -23,12 +23,12 @@ use const JSON_UNESCAPED_SLASHES;
 
 /**
  * A throwaway git repository with a composer.json, in which the tests run
- * bin/bluenostrum-pipeline as a project would. It takes its hooks from the
+ * bin/bluenostrum-dev as a project would. It takes its hooks from the
  * package unless a test says otherwise, so doctor passes by default.
  */
 final readonly class Project
 {
-    private const string PIPELINE = __DIR__ . '/../bin/bluenostrum-pipeline';
+    private const string PIPELINE = __DIR__ . '/../bin/bluenostrum-dev';
 
     private string $root;
 
@@ -37,7 +37,7 @@ final readonly class Project
      */
     public function __construct(array $composer = [])
     {
-        $this->root = sprintf('%s/bluenostrum-pipeline-test-%s', sys_get_temp_dir(), uniqid());
+        $this->root = sprintf('%s/bluenostrum-dev-test-%s', sys_get_temp_dir(), uniqid());
 
         mkdir($this->root);
 
@@ -77,7 +77,7 @@ final readonly class Project
     }
 
     /**
-     * Runs bin/bluenostrum-pipeline with the arguments from the project root,
+     * Runs bin/bluenostrum-dev with the arguments from the project root,
      * without colours.
      *
      * @param array<string, string> $environment

@@ -46,12 +46,12 @@ repository's old `captainhook.json` would keep them, and fail on its next commit
 | Hook | Runs |
 |---|---|
 | `commit-msg` | Conventional Commits, and a block on AI self-credit |
-| `pre-commit` | `bluenostrum-pipeline pre-commit` |
-| `pre-push` | `bluenostrum-pipeline pre-push` |
+| `pre-commit` | `bluenostrum-dev pre-commit` |
+| `pre-push` | `bluenostrum-dev pre-push` |
 
 ## Pipelines
 
-`vendor/bin/bluenostrum-pipeline <pipeline>`, from the project root:
+`vendor/bin/bluenostrum-dev <pipeline>`, from the project root:
 
 | Pipeline | Runs |
 |---|---|
@@ -66,24 +66,24 @@ the shared hooks fails its own checks. `doctor` requires `extra.captainhook.conf
 package's `captainhook.json`, no `captainhook.json` of the project's own, and
 `captainhook/plugin-composer` allowed.
 
-People, agents and CI call `vendor/bin/bluenostrum-pipeline` directly; a repository keeps no
+People, agents and CI call `vendor/bin/bluenostrum-dev` directly; a repository keeps no
 `bin/` scripts of its own for the pipelines. A fresh checkout or worktree runs `composer install`,
-which installs the hooks too, then `vendor/bin/bluenostrum-pipeline check`.
+which installs the hooks too, then `vendor/bin/bluenostrum-dev check`.
 
 ## Configuration
 
-Under `extra.bluenostrum-pipeline`; every key is optional:
+Under `extra.bluenostrum-dev`; every key is optional:
 
 | Key | Holds | Default |
 |---|---|---|
 | `check` | Commands, run in parallel | `composer audit`, `validate --strict`, `normalize --dry-run`, `lint`, `deps`, `phpcs`, `rector`, `phpstan`, `psalm`, `phpunit` |
 | `ci` | Commands, run in order | `check`'s |
-| `pre-push` | Commands, run in order under the stamp | `"$BLUENOSTRUM_PIPELINE" check` |
+| `pre-push` | Commands, run in order under the stamp | `"$BLUENOSTRUM_DEV" check` |
 | `watch` | Paths the stamps fingerprint, besides the defaults | none |
 
 A command is one line run by `bash -c`, so it may expand variables:
 `composer phpunit -- ${DATABASE_POSTGRESQL_URL:+--fail-on-skipped}` passes the flag only when the
-variable is set. `BLUENOSTRUM_PIPELINE` names the pipeline script, for a command that calls a
+variable is set. `BLUENOSTRUM_DEV` names the `bluenostrum-dev` script, for a command that calls a
 pipeline back. A step that needs setup and teardown around others, such as a database container
 started with a `trap`, belongs in a script of the repository's own that `pre-push` names.
 
@@ -94,7 +94,7 @@ The stamps fingerprint every `autoload` and `autoload-dev` directory, `bin/`, `c
 
 ```json
 "extra": {
-    "bluenostrum-pipeline": {
+    "bluenostrum-dev": {
         "check": [
             "composer audit",
             "composer validate --strict",
@@ -109,7 +109,7 @@ The stamps fingerprint every `autoload` and `autoload-dev` directory, `bin/`, `c
             "vendor/bin/bluenostrum container:lint"
         ],
         "pre-push": [
-            "\"$BLUENOSTRUM_PIPELINE\" check",
+            "\"$BLUENOSTRUM_DEV\" check",
             "composer migrations",
             "composer phpunit-integration"
         ],

@@ -1,7 +1,7 @@
 {
   "permissions": {
     "allow": [
-      "Bash(bin/bluenostrum-pipeline:*)",
+      "Bash(bin/bluenostrum-dev:*)",
       "Bash(bin/check:*)",
       "Bash(bin/ci:*)",
       "Bash(bin/pre-commit:*)",

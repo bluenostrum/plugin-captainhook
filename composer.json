@@ -27,7 +27,7 @@
         }
     },
     "bin": [
-        "bin/bluenostrum-pipeline"
+        "bin/bluenostrum-dev"
     ],
     "config": {
         "allow-plugins": {
@@ -38,7 +38,7 @@
         "sort-packages": true
     },
     "extra": {
-        "bluenostrum-pipeline": {
+        "bluenostrum-dev": {
             "check": [
                 "composer audit",
                 "composer validate --strict",
@@ -59,7 +59,7 @@
     "scripts": {
         "lint": [
             "@putenv XDEBUG_MODE=off",
-            "for script in bin/bluenostrum-pipeline bin/hook-block-self-credit lib/pipeline.sh; do bash -n \"$script\" || exit; done",
+            "for script in bin/bluenostrum-dev bin/hook-block-self-credit lib/pipeline.sh; do bash -n \"$script\" || exit; done",
             "php -l lib/config.php"
         ],
         "phpunit": [
