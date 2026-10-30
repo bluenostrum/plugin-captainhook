@@ -24,7 +24,8 @@ use const JSON_UNESCAPED_SLASHES;
 /**
  * A throwaway git repository with a composer.json, in which the tests run
  * bin/bluenostrum-dev as a project would. It takes its hooks from the
- * package unless a test says otherwise, so doctor passes by default.
+ * package unless a test says otherwise, so doctor passes by default. With
+ * $git false the directory is no git work tree at all.
  */
 final readonly class Project
 {
@@ -35,13 +36,16 @@ final readonly class Project
     /**
      * @param array<string, mixed> $composer merged over a composer.json that passes doctor
      */
-    public function __construct(array $composer = [])
+    public function __construct(array $composer = [], bool $git = true)
     {
         $this->root = sprintf('%s/bluenostrum-dev-test-%s', sys_get_temp_dir(), uniqid());
 
         mkdir($this->root);
 
-        $this->mustRun(['git', 'init', '--quiet']);
+        if ($git) {
+            $this->mustRun(['git', 'init', '--quiet']);
+        }
+
         $this->composer($composer);
     }
 

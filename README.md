@@ -62,7 +62,8 @@ repository's old `captainhook.json` would keep them, and fail on its next commit
 | `doctor` | Fails when the project does not take its hooks from this package |
 
 `check` and `ci` run `doctor` first, whatever the project configures, so a repository that drops
-the shared hooks fails its own checks. `doctor` requires `extra.captainhook.config` to name the
+the shared hooks fails its own checks. `pre-commit` and `pre-push` fingerprint the watched paths
+with git, so outside a git work tree they exit 2 and run nothing. `doctor` requires `extra.captainhook.config` to name the
 package's `captainhook.json`, no `captainhook.json` of the project's own, and
 `captainhook/plugin-composer` allowed.
 

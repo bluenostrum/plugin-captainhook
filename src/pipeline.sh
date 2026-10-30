@@ -114,6 +114,10 @@ run_serial() {
 #
 # The watched paths are those `config.php watch` lists, less any git
 # ignores, since git refuses to add an ignored path named outright.
+#
+# Outside a git work tree there is no fingerprint to compare, so it fails
+# with exit 2 and runs nothing, rather than stamp an empty hash every later
+# run would match.
 run_once() {
     local name=$1
     shift
@@ -121,6 +125,11 @@ run_once() {
     local stamp_file="var/.stamp-${name}"
     local -a watched_paths=()
     local path
+
+    if [[ "$(git rev-parse --is-inside-work-tree 2> /dev/null)" != true ]]; then
+        printf 'bluenostrum-dev: %s needs a git work tree; run it from the project root.\n' "$name" >&2
+        return 2
+    fi
 
     while IFS= read -r path; do
         if ! git check-ignore --quiet -- "$path"; then
@@ -131,10 +140,18 @@ run_once() {
     local scratch_index
     scratch_index=$(mktemp -u "${TMPDIR:-/tmp}/bluenostrum-index.XXXXXX")
 
-    GIT_INDEX_FILE="$scratch_index" git add --all -- "${watched_paths[@]}"
-    local fingerprint
-    fingerprint=$(GIT_INDEX_FILE="$scratch_index" git write-tree)
+    local fingerprint=''
+
+    if GIT_INDEX_FILE="$scratch_index" git add --all -- "${watched_paths[@]}"; then
+        fingerprint=$(GIT_INDEX_FILE="$scratch_index" git write-tree)
+    fi
+
     rm -f "$scratch_index"
+
+    if [[ -z "$fingerprint" ]]; then
+        printf 'bluenostrum-dev: %s could not fingerprint the watched paths.\n' "$name" >&2
+        return 2
+    fi
 
     if [[ -f "$stamp_file" && "$(cat "$stamp_file")" == "$fingerprint" ]]; then
         paint 32 "No changes since the last successful ${name} run; skipping."

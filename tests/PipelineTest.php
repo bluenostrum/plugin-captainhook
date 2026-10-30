@@ -7,10 +7,12 @@ namespace Bluenostrum\CaptainHook\Tests;
 use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\Attributes\CoversFile;
 use PHPUnit\Framework\Attributes\TestDox;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 use function file_exists;
 use function file_get_contents;
+use function sprintf;
 
 #[CoversFile(__DIR__ . '/../bin/bluenostrum-dev')]
 final class PipelineTest extends TestCase
@@ -142,6 +144,26 @@ final class PipelineTest extends TestCase
         $project->pipeline('pre-commit');
 
         Assert::assertSame("run\n", file_get_contents($project->path('runs')));
+    }
+
+    #[TestDox('pre-commit and pre-push refuse to run outside a git work tree, every time, and stamp nothing')]
+    #[TestWith(['pre-commit'])]
+    #[TestWith(['pre-push'])]
+    public function testStampedPipelinesFailOutsideAGitWorkTree(string $pipeline): void
+    {
+        $project = new Project(['extra' => ['bluenostrum-dev' => ['check' => ['echo run >> runs']]]], git: false);
+
+        $first  = $project->pipeline($pipeline);
+        $second = $project->pipeline($pipeline);
+
+        Assert::assertSame(2, $first->getExitCode());
+        Assert::assertSame(2, $second->getExitCode());
+        Assert::assertSame(
+            sprintf("bluenostrum-dev: %s needs a git work tree; run it from the project root.\n", $pipeline),
+            $second->getErrorOutput(),
+        );
+        Assert::assertFalse(file_exists($project->path('runs')));
+        Assert::assertFalse(file_exists($project->path(sprintf('var/.stamp-%s', $pipeline))));
     }
 
     #[TestDox('pre-commit leaves no stamp when check fails, so the next run tries again')]
