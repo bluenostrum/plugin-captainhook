@@ -6,6 +6,7 @@ namespace Bluenostrum\CaptainHook\Tests;
 
 use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\CoversFile;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
@@ -15,6 +16,7 @@ use function sys_get_temp_dir;
 use function tempnam;
 use function unlink;
 
+#[CoversFile(__DIR__ . '/../bin/hook-block-self-credit')]
 final class HookBlockSelfCreditTest extends TestCase
 {
     /**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bluenostrum\CaptainHook\Tests;
 
 use PHPUnit\Framework\Assert;
+use PHPUnit\Framework\Attributes\CoversFile;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
 
@@ -17,6 +18,7 @@ use function json_decode;
 
 use const JSON_THROW_ON_ERROR;
 
+#[CoversFile(__DIR__ . '/../captainhook.json')]
 final class HookConfigTest extends TestCase
 {
     private const string INSTALLED_AT = 'vendor/bluenostrum/plugin-captainhook/captainhook.json';

@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Bluenostrum\CaptainHook\Tests;
 
 use PHPUnit\Framework\Assert;
+use PHPUnit\Framework\Attributes\CoversFile;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
 
 use function file_exists;
 use function file_get_contents;
 
+#[CoversFile(__DIR__ . '/../bin/bluenostrum-dev')]
 final class PipelineTest extends TestCase
 {
     #[TestDox('check runs every command and ends with a summary when all pass')]
