@@ -19,6 +19,7 @@
         "ergebnis/composer-normalize": "^2.54",
         "phpunit/phpunit": "^13.4.4",
         "roave/security-advisories": "dev-latest",
+        "shipmonk/composer-dependency-analyser": "^1.8",
         "symfony/process": "^8.1"
     },
     "autoload-dev": {
@@ -44,6 +45,7 @@
                 "composer validate --strict",
                 "composer normalize --dry-run",
                 "composer lint",
+                "composer deps",
                 "composer phpunit"
             ],
             "watch": [
@@ -57,6 +59,10 @@
         }
     },
     "scripts": {
+        "deps": [
+            "@putenv XDEBUG_MODE=off",
+            "composer-dependency-analyser"
+        ],
         "lint": [
             "@putenv XDEBUG_MODE=off",
             "for script in bin/bluenostrum-dev bin/hook-block-self-credit src/pipeline.sh; do bash -n \"$script\" || exit; done",
