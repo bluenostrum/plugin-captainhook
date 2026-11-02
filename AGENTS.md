@@ -8,7 +8,7 @@ This is the shared hooks package (`bluenostrum/plugin-captainhook`): the Captain
 
 ## Commands
 
-A composer script runs one tool: `lint` (`bash -n` on the scripts, `php -l` on `src/config.php`), `deps` (configured in `composer-dependency-analyser.php`) and `phpunit`. Also `composer audit`, `composer validate --strict`, `composer normalize --dry-run`.
+A composer script runs one tool: `lint` (`bash -n` on the scripts, `php -l` on `src/config.php` and `src/doctor.php`), `deps` (configured in `composer-dependency-analyser.php`) and `phpunit`. Also `composer audit`, `composer validate --strict`, `composer normalize --dry-run`.
 
 This repository runs its own pipelines straight from `bin/`, configured in its own `composer.json`:
 
@@ -27,17 +27,18 @@ This repository runs its own pipelines straight from `bin/`, configured in its o
 
 - `bin/bluenostrum-dev` — The entry point, a Composer `bin`. It exports its own path as `BLUENOSTRUM_DEV`, validates the whole configuration before any tool runs, runs `doctor` before `check` and `ci`, and dispatches.
 - `src/pipeline.sh` — `paint`, `run_parallel`, `run_serial` and `run_once`, sourced. `run_once` is the stamp: a git tree hash of the watched paths' working-tree content.
-- `src/config.php` — Reads `extra.bluenostrum-dev` from the project's `composer.json` (the working directory) and prints one entry per line; `doctor` prints the problems on stderr, one line each with its fix. Plain PHP with no dependencies, since it runs inside every consumer. `doctor` is `problems()` plus one small `*Problems()` function per check: the hooks, the plugins in `require-dev`, the scripts the pipelines name, `minimum-stability`, the dependency analyser, the layout, and — only when `hasPhpCode()` finds a `*.php` under an `autoload` directory — mutation testing in `ci` and the tool configurations (`phpcs.xml.dist`, `phpstan.neon` and a local `extension.neon`, `rector.php`, `psalm.xml`, `phpunit.xml.dist`), read as text, JSON, XML (DOM) or NEON (`neon()`, an indentation reader just deep enough for `includes` and `parameters`). It never starts a tool and stays well under a second.
+- `src/config.php` — Reads `extra.bluenostrum-dev` from the project's `composer.json` (the working directory) and prints one entry per line; `doctor` prints the problems on stderr, one line each with its fix. Plain PHP with no dependencies, since it runs inside every consumer.
+- `src/doctor.php` — `doctor`'s checks, required by `config.php`: `problems()` plus one `*Problems()` function per check — the hooks, the plugins, the commands the pipelines must run, the scripts they name, `minimum-stability`, the dependency analyser, the layout, and, when `hasPhpCode()` finds a `*.php` under `src/` or an `autoload` path, mutation testing, the tool scripts' options and the tool configurations. It reads XML with DOM, NEON with `neon()` (a small reader for block and inline maps and lists, and quoted keys), `phpstan.neon` by walking its includes against the installed plugin-phpstan, and `rector.php` as PHP tokens. `coveredRoot()` tells a path that covers all of `src/`, `tests/` or the project from one that covers less. It never starts a tool and stays well under a second.
 - `bin/hook-block-self-credit` — The `commit-msg` action that blocks AI self-credit.
 - `captainhook.json` — The consumers' hook configuration; every action goes through `vendor/`. CaptainHook resolves `config.bootstrap` against this file's directory, so it is `../../autoload.php`, the project's autoloader, without which the PHAR build cannot load the commit-msg validator. `captainhook.dev.json` is the same with `bin/` paths and the default bootstrap, for this repository's own hooks; `doctor` exempts this package for that reason.
-- `tests/` — PHPUnit tests that run the real scripts. `Project` builds a throwaway git repository whose `composer.json` passes `doctor` unless a test overrides it.
+- `tests/` — PHPUnit tests that run the real scripts. `Project` builds a throwaway git repository whose `composer.json` passes `doctor` unless a test overrides it (`Project::merge()`: maps merge, lists replace, null removes a key). `DoctorTest` builds the PHP project that passes; `PipelineTest` names its projects as the package, which `doctor` exempts, so they run whatever a test configures.
 
 ## Rules
 
 - A change to the consumers' interface (the `extra` keys, the pipeline names, the hook configuration path, what `doctor` requires) changes every repository: update `README.md` in the same commit.
 - A behaviour of `bin/` or `src/` gets a test in `tests/` that runs it through `Project`; assert whole outputs, not fragments, where the output is the behaviour.
-- `src/config.php` stays free of Composer dependencies: it runs before the consumer's autoloader is relevant and must work from `vendor/` as is. PHP extensions it uses (`ext-dom`, `ext-libxml`) go in `require`.
-- `doctor` has no opt-out key. A difference a repository legitimately needs changes the rule here, for every repository; each check gets a passing and a failing case in `tests/ConfigTest.php`, asserting the exact message.
+- `src/config.php` and `src/doctor.php` stay free of Composer dependencies: they run before the consumer's autoloader is relevant and must work from `vendor/` as is. PHP extensions they use (`ext-dom`, `ext-libxml`, `ext-tokenizer`) go in `require`.
+- `doctor` has no opt-out key. A difference a repository legitimately needs changes the rule here, for every repository; each check gets a passing and a failing case in `tests/DoctorTest.php`, asserting the exact message. Before a release, run `src/config.php doctor` from the root of each consumer repository.
 - `captainhook.json` and `captainhook.dev.json` differ only in their paths and bootstrap; change both together.
 
 ## Commits

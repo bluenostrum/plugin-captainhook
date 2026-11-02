@@ -13,6 +13,7 @@
         "php": "^8.5.12",
         "ext-dom": "*",
         "ext-libxml": "*",
+        "ext-tokenizer": "*",
         "captainhook/captainhook-phar": "^5.29",
         "captainhook/plugin-composer": "^5.3",
         "ramsey/conventional-commits": "^1.7"
@@ -68,7 +69,8 @@
         "lint": [
             "@putenv XDEBUG_MODE=off",
             "for script in bin/bluenostrum-dev bin/hook-block-self-credit src/pipeline.sh; do bash -n \"$script\" || exit; done",
-            "php -l src/config.php"
+            "php -l src/config.php",
+            "php -l src/doctor.php"
         ],
         "phpunit": [
             "@putenv XDEBUG_MODE=off",

@@ -7,8 +7,9 @@ namespace Bluenostrum\CaptainHook\Tests;
 use RuntimeException;
 use Symfony\Component\Process\Process;
 
-use function array_replace_recursive;
+use function array_is_list;
 use function dirname;
+use function is_array;
 use function file_put_contents;
 use function is_dir;
 use function json_encode;
@@ -60,7 +61,8 @@ final readonly class Project
     }
 
     /**
-     * @param array<string, mixed> $composer merged over a composer.json that passes doctor
+     * @param array<string, mixed> $composer merged over a composer.json that passes doctor, by merge();
+     *                                       null removes a key
      */
     public function composer(array $composer): void
     {
@@ -81,19 +83,58 @@ final readonly class Project
             ],
             'scripts' => [
                 'deps' => ['@putenv XDEBUG_MODE=off', 'composer-dependency-analyser'],
-                'lint' => 'true',
-                'phpcs' => 'true',
-                'phpstan' => 'true',
-                'phpunit' => 'true',
-                'psalm' => 'true',
-                'rector' => 'true',
+                'lint' => 'parallel-lint ./src',
+                'phpcs' => 'php -d memory_limit=2G vendor/bin/phpcs -s --colors --cache',
+                'phpstan' => 'phpstan analyse --memory-limit 2G',
+                'phpunit' => 'phpunit --configuration phpunit.xml.dist --no-coverage',
+                'psalm' => 'psalm --config psalm.xml',
+                'rector' => 'rector process --dry-run',
             ],
         ];
 
         $this->write('composer.json', json_encode(
-            array_replace_recursive($base, $composer),
+            self::prune(self::merge($base, $composer)),
             JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR,
         ));
+    }
+
+    /**
+     * $override over $base: maps merge key by key, a list replaces the
+     * value whole, and null stays, for composer() to remove the key.
+     *
+     * @param array<array-key, mixed> $base
+     * @param array<array-key, mixed> $override
+     *
+     * @return array<array-key, mixed>
+     */
+    public static function merge(array $base, array $override): array
+    {
+        foreach ($override as $key => $value) {
+            $current = $base[$key] ?? null;
+            $maps = is_array($value) && is_array($current) && ! array_is_list($value) && ! array_is_list($current);
+
+            $base[$key] = $maps ? self::merge($current, $value) : $value;
+        }
+
+        return $base;
+    }
+
+    /**
+     * @param array<array-key, mixed> $composer
+     *
+     * @return array<array-key, mixed>
+     */
+    private static function prune(array $composer): array
+    {
+        foreach ($composer as $key => $value) {
+            if ($value === null) {
+                unset($composer[$key]);
+            } elseif (is_array($value) && $value !== [] && ! array_is_list($value)) {
+                $composer[$key] = self::prune($value);
+            }
+        }
+
+        return $composer;
     }
 
     public function path(string $path): string

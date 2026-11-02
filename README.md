@@ -71,9 +71,14 @@ requires:
 
 - **Hooks:** `extra.captainhook.config` naming the package's `captainhook.json`, no
   `captainhook.json` of the project's own, and `captainhook/plugin-composer` allowed.
-- **Plugins:** `bluenostrum/plugin-captainhook` in `require-dev`; with PHP code also
-  `plugin-infection`, `plugin-phpcs`, `plugin-phpstan` and `plugin-rector`. A plugin does not
-  require itself.
+- **Plugins:** `bluenostrum/plugin-captainhook` in `require-dev` on a released version (not `*`
+  or `dev-…`); with PHP code also `plugin-infection`, `plugin-phpcs`, `plugin-phpstan` and
+  `plugin-rector`. A plugin does not require itself, and none sits in `require`.
+- **Pipelines:** `check`, and `ci` when the project sets it, each run `composer audit`,
+  `composer validate --strict`, `composer normalize --dry-run`, `composer lint` and
+  `composer deps`, and with PHP code `composer phpcs`, `rector`, `phpstan`, `psalm` and `phpunit`;
+  more commands are fine. `pre-push` runs `"$BLUENOSTRUM_DEV" check`, directly or from a script
+  of the project's own (such as one that starts a database first).
 - **Scripts:** every `composer <name>` in the resolved `check`, `ci` and `pre-push` names a script
   in `scripts`; `audit`, `validate` and `normalize` are Composer's own.
 - **Stability:** `minimum-stability` absent or `stable`.
@@ -83,17 +88,24 @@ requires:
   `docs/`, `public/`, `resources/`, `src/` and `tests/`, dot directories aside. Anything else
   (Docker files, migrations, fixtures) goes under `resources/` or `tests/`.
 
-A project has PHP code when a `*.php` file sits under an `autoload` (not `autoload-dev`) directory.
-Then `doctor` also requires mutation testing and the shared tool configurations, unweakened:
+A project has PHP code when a `*.php` file sits under `src/` or an `autoload` (not
+`autoload-dev`) path. Then `doctor` also requires mutation testing, every tool on its shared
+configuration, and none of them weakened. Ignoring, skipping and excluding stay allowed for the
+paths that need it; a sniff, rule or issue may be scoped away from tests, but nothing may cover all
+of `src/`, and nothing but a single sniff, rule or issue may cover all of `tests/`.
 
-| File | Must | Must not |
+| Where | Must | Must not |
 |---|---|---|
-| `composer.json` | run `composer infection` in `ci`, with an `infection` script that starts with `Composer\\Config::disableProcessTimeout` and passes `--configuration=vendor/bluenostrum/plugin-infection/infection.json` | — |
-| `phpcs.xml.dist` | hold `<rule ref="Bluenostrum"/>` | `<exclude name="…">` inside that rule, or `<severity>0</severity>` on any rule; scope a sniff with `<exclude-pattern>` instead |
-| `phpstan.neon` | include `extension.neon` from `bluenostrum/plugin-phpstan` or `bluenostrum/framework`, or the project's own `extension.neon`, which then includes plugin-phpstan's | set `parameters.level`, or set to false an option plugin-phpstan enables (`checkBenevolentUnionTypes`, `checkMissingCallableSignature`, `checkTooWideReturnTypesInProtectedAndPublicMethods`, `checkUninitializedProperties`, `reportAnyTypeWideningInVarTag`, `reportPossiblyNonexistentConstantArrayOffset`, `reportPossiblyNonexistentGeneralArrayOffset`, any `strictRules.*`); the same holds for the project's own `extension.neon` |
-| `rector.php` | return `Preset::for(__DIR__)` | call `withPaths()` or `withPhpSets()` |
-| `psalm.xml` | set `errorLevel="1"` and list `src` and `tests` under `<projectFiles>` | set `errorBaseline` |
+| `composer.json` | run `composer infection` in `ci`, with an `infection` script that starts with `Composer\\Config::disableProcessTimeout` and passes `--configuration=vendor/bluenostrum/plugin-infection/infection.json`; give each tool script its tool, and `rector` `--dry-run` | pass a tool, in its script or from a pipeline command, an option that narrows it: phpcs `--standard`, `--sniffs`, `--exclude`, `--ignore`, `--severity`, `--error-severity`, `--warning-severity`, `--runtime-set`, `-n`; phpstan `--level`/`-l`, `--generate-baseline`/`-b`; psalm `--error-level` and the baseline options; rector `--only`; phpunit `--no-configuration`, `--group`, `--exclude-group`, `--filter`, `--exclude-filter`, `--covers`, `--uses`, `--test-suffix`, `--exclude-testsuite`; infection `--min-msi`, `--min-covered-msi`, `--mutators`, `--filter`, `--ignore-msi-with-no-mutations`, `--git-diff-*`; or point a tool at another configuration than the one below |
+| The root | — | hold `phpunit.xml`, `phpcs.xml`, `.phpcs.xml` or `.phpcs.xml.dist`, which the tools read before the files below |
+| `phpcs.xml.dist` | hold `<rule ref="Bluenostrum"/>` | `<exclude name="…">` inside that rule, `<severity>0</severity>` on any rule, an `<exclude-pattern>` that switches a sniff off for all of `src/`, a project-wide `<exclude-pattern>` or `<arg name="ignore">` covering `src/` or `tests/`, `<arg name="standard">`, `sniffs`, `exclude`, `severity`, `error-severity` or `warning-severity`, `-n`, or `ignore_errors_on_exit`/`ignore_warnings_on_exit` |
+| `phpstan.neon` | reach plugin-phpstan's `extension.neon` through its includes, directly or through `bluenostrum/framework`'s or the project's own `extension.neon`; plugin-phpstan its own | in any file it includes, plugin-phpstan's aside: set a parameter plugin-phpstan's `extension.neon` sets (`level`, the `check*`/`report*` options, `type_coverage.*`) to another value, as read from the installed file; set `treatPhpDocTypesAsCertain`, `reportUnmatchedIgnoredErrors` or any `strictRules.*` to false; replace a parameter with `key!:`; include a baseline; give an `ignoreErrors` entry no `path`/`paths`, or one covering all of `src/`; exclude all of `src/` or `tests/` |
+| `rector.php` | hold only `use` statements and return `Preset::for(__DIR__)`, with `Bluenostrum\Rector\Preset` imported or named in full, read as PHP tokens so comments and strings do not count | call anything on the preset but `withSkip()` and `withSkipPath()`, skip a rule without paths (`Rule::class => [__DIR__ . '/path']`), skip a rule for all of `src/`, or skip all of `src/` or `tests/` |
+| `psalm.xml` | set `errorLevel="1"` and list `src` and `tests` under `<projectFiles>` | set `errorBaseline`, ignore all of `src/` or `tests/` under `<ignoreFiles>`, or suppress an issue (`suppress` or `info`) everywhere or for all of `src/` |
 | `phpunit.xml.dist` | set `requireCoverageMetadata`, `beStrictAboutChangesToGlobalState`, `beStrictAboutOutputDuringTests`, `failOnDeprecation`, `failOnNotice`, `failOnPhpunitDeprecation`, `failOnPhpunitNotice`, `failOnPhpunitWarning`, `failOnRisky` and `failOnWarning` to `true`, and `executionOrder="random"` | — |
+
+`doctor` checks `phpstan.neon` against the installed plugin-phpstan, so it needs `composer install`
+first, as every pipeline does.
 
 People, agents and CI call `vendor/bin/bluenostrum-dev` directly; a repository keeps no
 `bin/` scripts of its own for the pipelines. A fresh checkout or worktree runs `composer install`,

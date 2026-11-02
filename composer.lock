@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "4de42e56d48b7a112c08290112550088",
+    "content-hash": "fef8d2370f0782f6218f281897c7e144",
     "packages": [
         {
             "name": "captainhook/captainhook",
@@ -5746,7 +5746,8 @@
     "platform": {
         "php": "^8.5.12",
         "ext-dom": "*",
-        "ext-libxml": "*"
+        "ext-libxml": "*",
+        "ext-tokenizer": "*"
     },
     "platform-dev": {},
     "plugin-api-version": "2.9.0"
