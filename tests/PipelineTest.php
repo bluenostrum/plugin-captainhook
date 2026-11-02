@@ -34,15 +34,18 @@ final class PipelineTest extends TestCase
     #[TestDox('check prints the log of each failed command and names the failed tools')]
     public function testCheckReportsFailedToolsWithTheirLogs(): void
     {
-        $project = new Project(['extra' => ['bluenostrum-dev' => [
-            'check' => ['true', 'echo broken; exit 3', 'composer phpstan-missing --ansi'],
-        ]]]);
+        $project = new Project([
+            'extra' => ['bluenostrum-dev' => [
+                'check' => ['true', 'echo broken; exit 3', 'composer phpstan-broken --ansi'],
+            ]],
+            'scripts' => ['phpstan-broken' => 'exit 5'],
+        ]);
 
         $process = $project->pipeline('check');
 
         Assert::assertSame(1, $process->getExitCode());
         Assert::assertStringContainsString("[fail] echo broken; exit 3 (0s)\nbroken\n", $process->getOutput());
-        Assert::assertStringEndsWith("2 of 3 failed: echo, phpstan-missing\n", $process->getOutput());
+        Assert::assertStringEndsWith("2 of 3 failed: echo, phpstan-broken\n", $process->getOutput());
     }
 
     #[TestDox('check prints the logs of passing commands too under CHECK_VERBOSE=1')]
@@ -122,13 +125,13 @@ final class PipelineTest extends TestCase
     public function testPreCommitRunsAgainWhenAWatchedFileChanges(): void
     {
         $project = new Project([
-            'autoload' => ['psr-4' => ['Acme\\' => 'src/']],
+            'autoload-dev' => ['psr-4' => ['Acme\\Tests\\' => 'tests/']],
             'extra' => ['bluenostrum-dev' => ['check' => ['echo run >> runs']]],
         ]);
-        $project->write('src/Thing.php', '<?php');
+        $project->write('tests/ThingTest.php', '<?php');
 
         $project->pipeline('pre-commit');
-        $project->write('src/Thing.php', '<?php // changed');
+        $project->write('tests/ThingTest.php', '<?php // changed');
         $project->pipeline('pre-commit');
 
         Assert::assertSame("run\nrun\n", file_get_contents($project->path('runs')));

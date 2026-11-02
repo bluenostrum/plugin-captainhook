@@ -16,6 +16,7 @@ use function mkdir;
 use function sprintf;
 use function sys_get_temp_dir;
 use function uniqid;
+use function unlink;
 
 use const JSON_PRETTY_PRINT;
 use const JSON_THROW_ON_ERROR;
@@ -24,9 +25,10 @@ use const JSON_UNESCAPED_SLASHES;
 /**
  * A throwaway git repository with a composer.json, in which the tests run
  * bin/bluenostrum-dev as a project would. It takes its hooks from the
- * package and ignores var/ and vendor/ unless a test says otherwise, so
- * doctor passes by default. With $git false the directory is no git work
- * tree at all.
+ * package, requires the shared plugins, defines the scripts the default
+ * check runs, holds no PHP code and ignores var/ and vendor/ unless a test
+ * says otherwise, so doctor passes by default. With $git false the
+ * directory is no git work tree at all.
  */
 final readonly class Project
 {
@@ -49,6 +51,7 @@ final readonly class Project
         }
 
         $this->composer($composer);
+        $this->write('composer-dependency-analyser.php', '<?php');
     }
 
     public function __destruct()
@@ -63,11 +66,27 @@ final readonly class Project
     {
         $base = [
             'name' => 'acme/project',
+            'require-dev' => [
+                'bluenostrum/plugin-captainhook' => '^1.4',
+                'bluenostrum/plugin-infection' => '^1.1',
+                'bluenostrum/plugin-phpcs' => '^1.12',
+                'bluenostrum/plugin-phpstan' => '^1.31',
+                'bluenostrum/plugin-rector' => '^1.2',
+            ],
             'config' => [
                 'allow-plugins' => ['captainhook/plugin-composer' => true],
             ],
             'extra' => [
                 'captainhook' => ['config' => 'vendor/bluenostrum/plugin-captainhook/captainhook.json'],
+            ],
+            'scripts' => [
+                'deps' => ['@putenv XDEBUG_MODE=off', 'composer-dependency-analyser'],
+                'lint' => 'true',
+                'phpcs' => 'true',
+                'phpstan' => 'true',
+                'phpunit' => 'true',
+                'psalm' => 'true',
+                'rector' => 'true',
             ],
         ];
 
@@ -122,6 +141,11 @@ final readonly class Project
         }
 
         file_put_contents($this->path($path), $content);
+    }
+
+    public function remove(string $path): void
+    {
+        unlink($this->path($path));
     }
 
     /**

@@ -59,16 +59,41 @@ repository's old `captainhook.json` would keep them, and fail on its next commit
 | `ci` | Every `ci` command one after another, stopping at the first failure |
 | `pre-commit` | `check`, skipped when no watched path changed since its last pass |
 | `pre-push` | The `pre-push` commands one after another, same stamp rule |
-| `doctor` | Fails when the project does not take its hooks from this package |
+| `doctor` | Fails when the project leaves the shared hooks, plugins, tool configurations or layout |
 
 `check` and `ci` run `doctor` first, whatever the project configures, so a repository that drops
-the shared hooks fails its own checks. `pre-commit` and `pre-push` fingerprint the watched paths
-with git, so outside a git work tree they exit 2 and run nothing. `doctor` requires `extra.captainhook.config` to name the
-package's `captainhook.json`, no `captainhook.json` of the project's own,
-`captainhook/plugin-composer` allowed, and the standard layout: every root directory holding a file
-git does not ignore is one of `bin/`, `config/`, `docs/`, `public/`, `resources/`, `src/` and
-`tests/`, dot directories aside. Anything else (Docker files, migrations, fixtures) goes under
-`resources/` or `tests/`.
+the shared hooks or weakens a shared tool fails its own checks. `pre-commit` and `pre-push`
+fingerprint the watched paths with git, so outside a git work tree they exit 2 and run nothing.
+
+`doctor` reads files only, starts no tool, and prints every problem at once, one line each with its
+fix. There is no opt-out: a difference every repository may need belongs in the rules here. It
+requires:
+
+- **Hooks:** `extra.captainhook.config` naming the package's `captainhook.json`, no
+  `captainhook.json` of the project's own, and `captainhook/plugin-composer` allowed.
+- **Plugins:** `bluenostrum/plugin-captainhook` in `require-dev`; with PHP code also
+  `plugin-infection`, `plugin-phpcs`, `plugin-phpstan` and `plugin-rector`. A plugin does not
+  require itself.
+- **Scripts:** every `composer <name>` in the resolved `check`, `ci` and `pre-push` names a script
+  in `scripts`; `audit`, `validate` and `normalize` are Composer's own.
+- **Stability:** `minimum-stability` absent or `stable`.
+- **Dependencies:** `composer-dependency-analyser.php`, and a `deps` script that runs
+  `composer-dependency-analyser`.
+- **Layout:** every root directory holding a file git does not ignore is one of `bin/`, `config/`,
+  `docs/`, `public/`, `resources/`, `src/` and `tests/`, dot directories aside. Anything else
+  (Docker files, migrations, fixtures) goes under `resources/` or `tests/`.
+
+A project has PHP code when a `*.php` file sits under an `autoload` (not `autoload-dev`) directory.
+Then `doctor` also requires mutation testing and the shared tool configurations, unweakened:
+
+| File | Must | Must not |
+|---|---|---|
+| `composer.json` | run `composer infection` in `ci`, with an `infection` script that starts with `Composer\\Config::disableProcessTimeout` and passes `--configuration=vendor/bluenostrum/plugin-infection/infection.json` | — |
+| `phpcs.xml.dist` | hold `<rule ref="Bluenostrum"/>` | `<exclude name="…">` inside that rule, or `<severity>0</severity>` on any rule; scope a sniff with `<exclude-pattern>` instead |
+| `phpstan.neon` | include `extension.neon` from `bluenostrum/plugin-phpstan` or `bluenostrum/framework`, or the project's own `extension.neon`, which then includes plugin-phpstan's | set `parameters.level`, or set to false an option plugin-phpstan enables (`checkBenevolentUnionTypes`, `checkMissingCallableSignature`, `checkTooWideReturnTypesInProtectedAndPublicMethods`, `checkUninitializedProperties`, `reportAnyTypeWideningInVarTag`, `reportPossiblyNonexistentConstantArrayOffset`, `reportPossiblyNonexistentGeneralArrayOffset`, any `strictRules.*`); the same holds for the project's own `extension.neon` |
+| `rector.php` | return `Preset::for(__DIR__)` | call `withPaths()` or `withPhpSets()` |
+| `psalm.xml` | set `errorLevel="1"` and list `src` and `tests` under `<projectFiles>` | set `errorBaseline` |
+| `phpunit.xml.dist` | set `requireCoverageMetadata`, `beStrictAboutChangesToGlobalState`, `beStrictAboutOutputDuringTests`, `failOnDeprecation`, `failOnNotice`, `failOnPhpunitDeprecation`, `failOnPhpunitNotice`, `failOnPhpunitWarning`, `failOnRisky` and `failOnWarning` to `true`, and `executionOrder="random"` | — |
 
 People, agents and CI call `vendor/bin/bluenostrum-dev` directly; a repository keeps no
 `bin/` scripts of its own for the pipelines. A fresh checkout or worktree runs `composer install`,
