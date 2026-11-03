@@ -81,6 +81,12 @@ const SHARED_PHPSTAN = 'vendor/bluenostrum/plugin-phpstan/extension.neon';
 // checks what the PHPStan configuration holds.
 const PLUGIN_PHPSTAN_GUARD = '1.32.0';
 
+const PLUGIN_RECTOR = 'bluenostrum/plugin-rector';
+
+// The first plugin-rector release with ConfigurationGuard, which checks what
+// the Rector configuration holds.
+const PLUGIN_RECTOR_GUARD = '1.3.0';
+
 // The <phpunit> attributes phpunit.xml.dist must set, in the order reported.
 const PHPUNIT_ATTRIBUTES = [
     'requireCoverageMetadata' => 'true',
@@ -141,7 +147,7 @@ function problems(array $composer): array
             ...overridingConfigProblems(),
             ...phpcsProblems(),
             ...phpstanProblems($composer),
-            ...rectorProblems(),
+            ...rectorProblems($composer),
             ...psalmProblems(),
             ...phpunitProblems(),
         ] : []),
@@ -978,8 +984,8 @@ function neonInclude(string $include, string $from): string
  * the shared one; what that configuration holds is left to the rule. So
  * phpstan.neon reaches plugin-phpstan's extension.neon through its
  * includes, directly or through another bluenostrum package's or the
- * project's own; no file on the way replaces a whole section with key!:,
- * which could drop the rule; and the installed plugin-phpstan has the rule.
+ * project's own; no file on the way replaces services with services!:,
+ * which would drop the rule; and the installed plugin-phpstan has the rule.
  * plugin-phpstan reaches its own extension.neon.
  *
  * @param array<string, mixed> $composer
@@ -994,7 +1000,7 @@ function phpstanProblems(array $composer): array
 
     $own = ($composer['name'] ?? null) === PLUGIN_PHPSTAN;
     $shared = $own ? 'extension.neon' : SHARED_PHPSTAN;
-    $problems = $own ? [] : pluginPhpstanVersionProblems();
+    $problems = $own ? [] : guardVersionProblems(PLUGIN_PHPSTAN, PLUGIN_PHPSTAN_GUARD, 'NoWeakenedConfigurationRule');
     $reached = false;
     $queue = ['phpstan.neon'];
     $seen = ['phpstan.neon' => true];
@@ -1048,26 +1054,21 @@ function phpstanProblems(array $composer): array
 }
 
 /**
- * A problem when the installed plugin-phpstan predates
- * NoWeakenedConfigurationRule, or is not installed.
+ * A problem when the installed package predates its configuration guard,
+ * first released in $minimum, or is not installed.
  *
  * @return list<string>
  */
-function pluginPhpstanVersionProblems(): array
+function guardVersionProblems(string $package, string $minimum, string $guard): array
 {
-    $version = installedVersion(PLUGIN_PHPSTAN);
+    $version = installedVersion($package);
 
     if ($version === null) {
-        return [sprintf('%s is not installed: run composer install.', PLUGIN_PHPSTAN)];
+        return [sprintf('%s is not installed: run composer install.', $package)];
     }
 
-    if (preg_match('/^v?(\d+\.\d+\.\d+)/', $version, $match) === 1 && version_compare($match[1], PLUGIN_PHPSTAN_GUARD, '<')) {
-        return [sprintf(
-            '%1$s is %2$s, which lacks NoWeakenedConfigurationRule: composer require --dev %1$s:^%3$s.',
-            PLUGIN_PHPSTAN,
-            $version,
-            PLUGIN_PHPSTAN_GUARD,
-        )];
+    if (preg_match('/^v?(\d+\.\d+\.\d+)/', $version, $match) === 1 && version_compare($match[1], $minimum, '<')) {
+        return [sprintf('%1$s is %2$s, which lacks %4$s: composer require --dev %1$s:^%3$s.', $package, $version, $minimum, $guard)];
     }
 
     return [];
@@ -1156,32 +1157,19 @@ function phpText(array $tokens): string
 }
 
 /**
- * The path a skip names, its string literals joined and __DIR__ dropped.
+ * Rector runs plugin-rector's ConfigurationGuard, which fails the run
+ * whenever the configuration Rector runs with is weaker than Preset::for()
+ * alone; what that configuration holds is left to the guard. So rector.php
+ * holds use statements and returns Preset::for(__DIR__), which registers the
+ * guard, followed only by method calls, none of them withBootstrapFiles(),
+ * which would replace it; and the installed plugin-rector has the guard.
+ * plugin-rector runs its own.
  *
- * @param list<array{int|string, string}> $tokens
- */
-function phpPath(array $tokens): string
-{
-    $path = '';
-
-    foreach ($tokens as [$id, $text]) {
-        if ($id === T_CONSTANT_ENCAPSED_STRING) {
-            $path .= substr($text, 1, -1);
-        }
-    }
-
-    return $path;
-}
-
-/**
- * rector.php holds use statements and returns Preset::for(__DIR__),
- * followed by nothing but withSkip() and withSkipPath(). A rule is skipped
- * only for paths, not all of src/; a path skipped is not all of src/ or
- * tests/.
+ * @param array<string, mixed> $composer
  *
  * @return list<string>
  */
-function rectorProblems(): array
+function rectorProblems(array $composer): array
 {
     if (! is_file('rector.php')) {
         return ['rector.php must exist: the project has PHP code to check.'];
@@ -1189,7 +1177,7 @@ function rectorProblems(): array
 
     $imported = false;
     $return = null;
-    $problems = [];
+    $problems = ($composer['name'] ?? null) === PLUGIN_RECTOR ? [] : guardVersionProblems(PLUGIN_RECTOR, PLUGIN_RECTOR_GUARD, 'ConfigurationGuard');
 
     foreach (phpSplit(phpTokens((string) file_get_contents('rector.php')), ';') as $statement) {
         $first = $statement[0][0];
@@ -1199,7 +1187,7 @@ function rectorProblems(): array
         } elseif ($first === T_RETURN && $return === null) {
             $return = array_slice($statement, 1);
         } elseif ($first !== T_DECLARE && $first !== T_NAMESPACE) {
-            $problems[] = 'rector.php must hold only use statements and the return of Preset::for(__DIR__); configure the rest through withSkip().';
+            $problems[] = 'rector.php must hold only use statements and the return of Preset::for(__DIR__); configure the rest on the preset.';
 
             break;
         }
@@ -1217,14 +1205,16 @@ function rectorProblems(): array
 
     while ($chain !== []) {
         if (! in_array($chain[0][0], [T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR], true) || ($chain[1][0] ?? null) !== T_STRING || ($chain[2][1] ?? null) !== '(') {
-            $problems[] = 'rector.php must return Preset::for(__DIR__) followed only by withSkip() and withSkipPath() calls.';
+            $problems[] = 'rector.php must return Preset::for(__DIR__) followed only by method calls.';
 
             break;
         }
 
-        $method = $chain[1][1];
+        if (strcasecmp($chain[1][1], 'withBootstrapFiles') === 0) {
+            $problems[] = sprintf('rector.php must not call %s() on the preset: it replaces the bootstrap file that runs plugin-rector\'s ConfigurationGuard.', $chain[1][1]);
+        }
+
         $depth = 0;
-        $arguments = [];
 
         foreach (array_slice($chain, 2) as $index => $token) {
             $depth += match ($token[1]) {
@@ -1238,86 +1228,14 @@ function rectorProblems(): array
 
                 break;
             }
-
-            if ($index > 0) {
-                $arguments[] = $token;
-            }
         }
 
         if ($depth !== 0) {
             break;
         }
-
-        array_push($problems, ...match (strtolower($method)) {
-            'withskip' => rectorSkipProblems($arguments),
-            'withskippath' => rectorPathProblems($arguments),
-            default => [sprintf('rector.php must not call %s() on the preset: only withSkip() and withSkipPath() may follow Preset::for(__DIR__).', $method)],
-        });
     }
 
     return $problems;
-}
-
-/**
- * @param list<array{int|string, string}> $arguments the tokens of withSkip()'s array
- *
- * @return list<string>
- */
-function rectorSkipProblems(array $arguments): array
-{
-    $problems = [];
-    $first = $arguments[0][1] ?? '';
-    $last = $arguments[array_key_last($arguments) ?? 0][1] ?? '';
-    $entries = $first === '[' && $last === ']' ? phpSplit(array_slice($arguments, 1, -1), ',') : [];
-
-    foreach ($entries as $entry) {
-        $arrow = array_search(T_DOUBLE_ARROW, array_column($entry, 0), true);
-
-        if ($arrow !== false) {
-            $rule = phpText(array_slice($entry, 0, (int) $arrow));
-            $paths = array_slice($entry, (int) $arrow + 1);
-            $paths = ($paths[0][1] ?? '') === '[' ? phpSplit(array_slice($paths, 1, -1), ',') : [$paths];
-
-            foreach ($paths as $path) {
-                $root = coveredRoot(phpPath($path), ['src']);
-
-                if ($root !== null) {
-                    $problems[] = sprintf('rector.php must not skip %s for %s: skip it only for the files that need it.', $rule, scope($root));
-                }
-            }
-
-            continue;
-        }
-
-        $path = phpPath($entry);
-        $isClass = strtolower(phpText(array_slice($entry, -2))) === '::class' || ($path !== '' && ! str_contains($path, '/') && ! in_array(T_DIR, array_column($entry, 0), true));
-
-        if ($isClass) {
-            $problems[] = sprintf('rector.php must not skip %1$s everywhere: name the paths it skips, %1$s => [__DIR__ . \'/path\'].', phpText($entry));
-
-            continue;
-        }
-
-        $root = coveredRoot($path, ['src', 'tests']);
-
-        if ($root !== null) {
-            $problems[] = sprintf('rector.php must not skip %s: skip only the files that need it.', scope($root));
-        }
-    }
-
-    return $problems;
-}
-
-/**
- * @param list<array{int|string, string}> $arguments
- *
- * @return list<string>
- */
-function rectorPathProblems(array $arguments): array
-{
-    $root = coveredRoot(phpPath($arguments), ['src', 'tests']);
-
-    return $root === null ? [] : [sprintf('rector.php must not skip %s: skip only the files that need it.', scope($root))];
 }
 
 /**

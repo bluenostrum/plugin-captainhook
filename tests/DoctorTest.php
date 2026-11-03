@@ -317,9 +317,10 @@ final class DoctorTest extends TestCase
                 . "        - identifier: argument.type\n          paths:\n              - src/Legacy/Thing.php\n"],
         ];
 
-        yield 'plugin-phpstan is listed the Composer 1 way, at a later tagged version' => [
+        yield 'the plugins are listed the Composer 1 way, at later tagged versions' => [
             [],
-            ['vendor/composer/installed.json' => '[{"name": "phpstan/phpstan", "version": "2.3.4"}, {"name": "bluenostrum/plugin-phpstan", "version": "v1.33.0"}]'],
+            ['vendor/composer/installed.json' => '[{"name": "phpstan/phpstan", "version": "2.3.4"},'
+                . ' {"name": "bluenostrum/plugin-phpstan", "version": "v1.33.0"}, {"name": "bluenostrum/plugin-rector", "version": "v1.4.0"}]'],
         ];
 
         yield 'phpstan replaces the rules and parameters, which NoWeakenedConfigurationRule judges itself' => [
@@ -330,7 +331,7 @@ final class DoctorTest extends TestCase
             ],
         ];
 
-        yield 'rector skips paths, and rules for paths' => [
+        yield 'rector skips and reconfigures the preset, which ConfigurationGuard judges itself' => [
             [],
             ['rector.php' => <<<'PHP'
                 <?php
@@ -340,18 +341,24 @@ final class DoctorTest extends TestCase
                 use Bluenostrum\Rector\Preset;
                 use Rector\Php81\Rector\Property\ReadOnlyPropertyRector;
 
-                // Preset::for() is the whole configuration; withPaths() would replace its paths.
+                // Preset::for() is the whole configuration; withBootstrapFiles() would replace its guard.
                 return Preset::for( __DIR__ )
                     ->withSkip([
-                        __DIR__ . '/tests/Fixture/*',
-                        ReadOnlyPropertyRector::class => [__DIR__ . '/src/Entity.php'],
-                        ReadOnlyPropertyRector::class => [__DIR__ . '/tests'],
+                        ReadOnlyPropertyRector::class,
+                        __DIR__ . '/src',
                     ])
-                    ->withSkipPath(__DIR__ . '/tests/Stub');
+                    ->withSkipPath(__DIR__ . '/tests/')
+                    ->withPaths([__DIR__ . '/src'])
+                    ?->withPreparedSets(deadCode: false);
                 PHP],
         ];
 
         yield 'rector names the preset in full' => [[], ['rector.php' => "<?php\n\nreturn \\Bluenostrum\\Rector\\Preset::for(__DIR__);\n"]];
+
+        yield 'plugin-rector runs its own guard' => [
+            ['name' => 'bluenostrum/plugin-rector', 'require-dev' => ['bluenostrum/plugin-rector' => null]],
+            ['vendor/composer/installed.json' => '{"packages": [{"name": "bluenostrum/plugin-phpstan", "version": "1.32.0"}]}'],
+        ];
 
         yield 'psalm spells its directories as paths and suppresses issues where they occur' => [
             [],
@@ -585,14 +592,18 @@ final class DoctorTest extends TestCase
             ['vendor/bluenostrum/plugin-phpstan/extension.neon' => null, 'vendor/composer/installed.json' => null],
             "bluenostrum/plugin-phpstan is not installed: run composer install.\n"
             . 'phpstan.neon includes vendor/bluenostrum/plugin-phpstan/extension.neon, which does not exist:'
-            . " run composer install.\n",
+            . " run composer install.\n"
+            . "bluenostrum/plugin-rector is not installed: run composer install.\n",
         ];
 
-        yield 'plugin-phpstan predates NoWeakenedConfigurationRule' => [
+        yield 'plugin-phpstan predates NoWeakenedConfigurationRule, plugin-rector ConfigurationGuard' => [
             [],
-            ['vendor/composer/installed.json' => '{"packages": [{"name": "bluenostrum/plugin-phpstan", "version": "1.31.2"}]}'],
+            ['vendor/composer/installed.json' => '{"packages": [{"name": "bluenostrum/plugin-phpstan", "version": "1.31.2"},'
+                . ' {"name": "bluenostrum/plugin-rector", "version": "v1.2.2"}]}'],
             'bluenostrum/plugin-phpstan is 1.31.2, which lacks NoWeakenedConfigurationRule:'
-            . " composer require --dev bluenostrum/plugin-phpstan:^1.32.0.\n",
+            . " composer require --dev bluenostrum/plugin-phpstan:^1.32.0.\n"
+            . 'bluenostrum/plugin-rector is v1.2.2, which lacks ConfigurationGuard:'
+            . " composer require --dev bluenostrum/plugin-rector:^1.3.0.\n",
         ];
 
         yield 'rector configures itself' => [
@@ -614,11 +625,11 @@ final class DoctorTest extends TestCase
                 return $config;
                 PHP],
             'rector.php must hold only use statements and the return of Preset::for(__DIR__);'
-            . " configure the rest through withSkip().\n"
+            . " configure the rest on the preset.\n"
             . "rector.php must return Preset::for(__DIR__), with Bluenostrum\\Rector\\Preset imported.\n",
         ];
 
-        yield 'rector reconfigures the preset and skips rules everywhere' => [
+        yield 'rector replaces the bootstrap files, twice' => [
             [],
             ['rector.php' => <<<'PHP'
                 <?php
@@ -626,23 +637,20 @@ final class DoctorTest extends TestCase
                 use Bluenostrum\Rector\Preset;
 
                 return Preset::for(__DIR__)
-                    ->WITHPATHS([__DIR__ . '/src'])
-                    ->withPreparedSets(deadCode: false)
-                    ->withSkip([
-                        SomeRector::class,
-                        'Rector\Foo',
-                        __DIR__ . '/src',
-                        OtherRector::class => [__DIR__ . '/src/*'],
-                    ])
-                    ->withSkipPath(__DIR__ . '/tests/');
+                    ->WITHBOOTSTRAPFILES([])
+                    ->withSkip([__DIR__ . '/tests/Fixture'])
+                    ->withBootstrapFiles([__DIR__ . '/bootstrap.php']);
                 PHP],
-            "rector.php must not call WITHPATHS() on the preset: only withSkip() and withSkipPath() may follow Preset::for(__DIR__).\n"
-            . "rector.php must not call withPreparedSets() on the preset: only withSkip() and withSkipPath() may follow Preset::for(__DIR__).\n"
-            . "rector.php must not skip SomeRector::class everywhere: name the paths it skips, SomeRector::class => [__DIR__ . '/path'].\n"
-            . "rector.php must not skip 'Rector\\Foo' everywhere: name the paths it skips, 'Rector\\Foo' => [__DIR__ . '/path'].\n"
-            . "rector.php must not skip all of src/: skip only the files that need it.\n"
-            . "rector.php must not skip OtherRector::class for all of src/: skip it only for the files that need it.\n"
-            . "rector.php must not skip all of tests/: skip only the files that need it.\n",
+            'rector.php must not call WITHBOOTSTRAPFILES() on the preset:'
+            . " it replaces the bootstrap file that runs plugin-rector's ConfigurationGuard.\n"
+            . 'rector.php must not call withBootstrapFiles() on the preset:'
+            . " it replaces the bootstrap file that runs plugin-rector's ConfigurationGuard.\n",
+        ];
+
+        yield 'rector returns more than the preset' => [
+            [],
+            ['rector.php' => "<?php\n\nuse Bluenostrum\\Rector\\Preset;\n\nreturn Preset::for(__DIR__)->withSkip([]) ?: null;\n"],
+            "rector.php must return Preset::for(__DIR__) followed only by method calls.\n",
         ];
 
         yield 'psalm lowers its level, baselines, ignores and suppresses issues wholesale' => [
@@ -719,7 +727,8 @@ final class DoctorTest extends TestCase
             'phpcs.xml.dist' => '<?xml version="1.0"?><ruleset><rule ref="Bluenostrum"/><file>src</file></ruleset>',
             'phpstan.neon' => "includes:\n    - vendor/bluenostrum/plugin-phpstan/extension.neon\n",
             'vendor/bluenostrum/plugin-phpstan/extension.neon' => self::SHARED_PHPSTAN,
-            'vendor/composer/installed.json' => '{"packages": [{"name": "bluenostrum/plugin-phpstan", "version": "1.32.0"}]}',
+            'vendor/composer/installed.json' => '{"packages": [{"name": "bluenostrum/plugin-phpstan", "version": "1.32.0"},'
+                . ' {"name": "bluenostrum/plugin-rector", "version": "1.3.0"}]}',
             'rector.php' => "<?php\n\ndeclare(strict_types=1);\n\nuse Bluenostrum\\Rector\\Preset;\n\nreturn Preset::for(__DIR__);\n",
             'psalm.xml' => self::PSALM_OPEN . '<projectFiles><directory name="src"/><directory name="tests"/></projectFiles></psalm>',
             'phpunit.xml.dist' => self::PHPUNIT,

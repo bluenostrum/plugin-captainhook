@@ -100,14 +100,15 @@ of `src/`, and nothing but a single sniff, rule or issue may cover all of `tests
 | The root | — | hold `phpunit.xml`, `phpcs.xml`, `.phpcs.xml` or `.phpcs.xml.dist`, which the tools read before the files below |
 | `phpcs.xml.dist` | hold `<rule ref="Bluenostrum"/>` | `<exclude name="…">` inside that rule, `<severity>0</severity>` on any rule, an `<exclude-pattern>` that switches a sniff off for all of `src/`, a project-wide `<exclude-pattern>` or `<arg name="ignore">` covering `src/` or `tests/`, `<arg name="standard">`, `sniffs`, `exclude`, `severity`, `error-severity` or `warning-severity`, `-n`, or `ignore_errors_on_exit`/`ignore_warnings_on_exit` |
 | `phpstan.neon` | reach plugin-phpstan's `extension.neon` through its includes, directly or through `bluenostrum/framework`'s or the project's own `extension.neon` (plugin-phpstan its own), with plugin-phpstan 1.32.0 or later installed | replace `services` with `services!:` in any file it includes, which unregisters the rule below |
-| `rector.php` | hold only `use` statements and return `Preset::for(__DIR__)`, with `Bluenostrum\Rector\Preset` imported or named in full, read as PHP tokens so comments and strings do not count | call anything on the preset but `withSkip()` and `withSkipPath()`, skip a rule without paths (`Rule::class => [__DIR__ . '/path']`), skip a rule for all of `src/`, or skip all of `src/` or `tests/` |
+| `rector.php` | hold only `use` statements and return `Preset::for(__DIR__)` followed only by method calls, with `Bluenostrum\Rector\Preset` imported or named in full, read as PHP tokens so comments and strings do not count, with plugin-rector 1.3.0 or later installed | call `withBootstrapFiles()` on the preset, which replaces the bootstrap file that runs the guard below |
 | `psalm.xml` | set `errorLevel="1"` and list `src` and `tests` under `<projectFiles>` | set `errorBaseline`, ignore all of `src/` or `tests/` under `<ignoreFiles>`, or suppress an issue (`suppress` or `info`) everywhere or for all of `src/` |
 | `phpunit.xml.dist` | set `requireCoverageMetadata`, `beStrictAboutChangesToGlobalState`, `beStrictAboutOutputDuringTests`, `failOnDeprecation`, `failOnNotice`, `failOnPhpunitDeprecation`, `failOnPhpunitNotice`, `failOnPhpunitWarning`, `failOnRisky` and `failOnWarning` to `true`, and `executionOrder="random"` | — |
 
-What `phpstan.neon` sets is not `doctor`'s to check: plugin-phpstan's `NoWeakenedConfigurationRule`
-fails PHPStan itself, unignorably, when the configuration it runs with is weaker than the shared one,
-however that is spelled. `doctor` only makes sure the rule is installed and loaded, reading the
-installed versions, so it needs `composer install` first, as every pipeline does.
+What `phpstan.neon` and `rector.php` set is not `doctor`'s to check: plugin-phpstan's
+`NoWeakenedConfigurationRule` fails PHPStan itself, unignorably, and plugin-rector's
+`ConfigurationGuard` fails Rector, when the configuration the tool runs with is weaker than the
+shared one, however that is spelled. `doctor` only makes sure each is installed and loaded, reading
+the installed versions, so it needs `composer install` first, as every pipeline does.
 
 People, agents and CI call `vendor/bin/bluenostrum-dev` directly; a repository keeps no
 `bin/` scripts of its own for the pipelines. A fresh checkout or worktree runs `composer install`,

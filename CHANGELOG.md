@@ -24,11 +24,13 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
   - Every tool in `check` and `ci`, and `composer infection` in `ci`.
   - Tool scripts without options that narrow them.
   - No local `phpunit.xml` or `phpcs.xml` overriding the checked files.
-  - Unweakened `phpcs.xml.dist`, `rector.php` (read as PHP tokens), `psalm.xml` and
-    `phpunit.xml.dist`.
+  - Unweakened `phpcs.xml.dist`, `psalm.xml` and `phpunit.xml.dist`.
   - A `phpstan.neon` that loads plugin-phpstan's `NoWeakenedConfigurationRule`, at plugin-phpstan
     1.32.0 or later: it reaches the shared `extension.neon` and never replaces `services` with `services!:`.
     The rule checks what the PHPStan configuration holds, inside PHPStan.
+  - A `rector.php` that runs plugin-rector's `ConfigurationGuard`, at plugin-rector 1.3.0 or later:
+    read as PHP tokens, it returns `Preset::for(__DIR__)` and never calls `withBootstrapFiles()` on it.
+    The guard checks what the Rector configuration holds, inside Rector.
 
   Skips, ignores and excludes stay allowed for the paths that need them. See the README for each
   rule.
