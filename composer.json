@@ -19,7 +19,7 @@
         "ramsey/conventional-commits": "^1.7"
     },
     "require-dev": {
-        "bluenostrum/plugin-dependency-analyser": "^1.1",
+        "bluenostrum/plugin-dependency-analyser": "^1.2",
         "ergebnis/composer-normalize": "^2.56",
         "phpunit/phpunit": "^13.4.6",
         "roave/security-advisories": "dev-latest",
@@ -72,11 +72,9 @@
                             "unused-dependency"
                         ],
                         "packages": [
-                            "captainhook/captainhook-phar",
-                            "captainhook/plugin-composer",
                             "ramsey/conventional-commits"
                         ],
-                        "reason": "Used from captainhook.json and the Composer plugin hooks, never from PHP code."
+                        "reason": "captainhook.json names its commit-msg validator; no PHP code does."
                     }
                 ]
             }
