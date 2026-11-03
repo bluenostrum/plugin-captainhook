@@ -87,7 +87,7 @@ requires:
   `--config=vendor/bluenostrum/plugin-dependency-analyser/composer-dependency-analyser.php`, without
   `--composer-json`, `--disable-ext-analysis` or any `--ignore-…` option, in the script or from a
   pipeline command; and no `composer-dependency-analyser.php` at the root. The ignores the analyser
-  needs go under `extra.bluenostrum-dependency-analyser.ignore` in `composer.json`, where
+  needs go under `extra.bluenostrum.dependency-analyser.ignore` in `composer.json`, where
   plugin-dependency-analyser refuses those that would weaken the analysis.
 - **Layout:** every root directory holding a file git does not ignore is one of `bin/`, `config/`,
   `docs/`, `public/`, `resources/`, `src/` and `tests/`, dot directories aside. Anything else
@@ -123,7 +123,7 @@ which installs the hooks too, then `vendor/bin/bluenostrum-dev check`.
 
 ## Configuration
 
-Under `extra.bluenostrum-dev`; every key is optional:
+Under `extra.bluenostrum.captainhook`; every key is optional:
 
 | Key | Holds | Default |
 |---|---|---|
@@ -145,26 +145,32 @@ The stamps fingerprint every `autoload` and `autoload-dev` directory, `bin/`, `c
 
 ```json
 "extra": {
-    "bluenostrum-dev": {
-        "check": [
-            "composer audit",
-            "composer validate --strict",
-            "composer normalize --dry-run",
-            "composer lint",
-            "composer deps",
-            "composer phpcs",
-            "composer rector",
-            "composer phpstan",
-            "composer psalm",
-            "composer phpunit",
-            "vendor/bin/bluenostrum container:lint"
-        ],
-        "pre-push": [
-            "\"$BLUENOSTRUM_DEV\" check",
-            "composer migrations",
-            "composer phpunit-integration"
-        ],
-        "watch": ["config/", "migrations/", "public/", "resources/"]
+    "bluenostrum": {
+        "captainhook": {
+            "check": [
+                "composer audit",
+                "composer validate --strict",
+                "composer normalize --dry-run",
+                "composer lint",
+                "composer deps",
+                "composer phpcs",
+                "composer rector",
+                "composer phpstan",
+                "composer psalm",
+                "composer phpunit",
+                "vendor/bin/bluenostrum container:lint"
+            ],
+            "pre-push": [
+                "\"$BLUENOSTRUM_DEV\" check",
+                "composer migrations",
+                "composer phpunit-integration"
+            ],
+            "watch": ["config/", "migrations/", "public/", "resources/"]
+        }
     }
 }
 ```
+
+The settings lived under `extra.bluenostrum-dev` up to 1.3; a project that still sets that key
+fails every pipeline until it moves them. Each bluenostrum package reads its own key under
+`extra.bluenostrum`, such as `dependency-analyser` for `bluenostrum/plugin-dependency-analyser`.

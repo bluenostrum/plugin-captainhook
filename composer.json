@@ -19,7 +19,7 @@
         "ramsey/conventional-commits": "^1.7"
     },
     "require-dev": {
-        "bluenostrum/plugin-dependency-analyser": "^1.0",
+        "bluenostrum/plugin-dependency-analyser": "^1.1",
         "ergebnis/composer-normalize": "^2.56",
         "phpunit/phpunit": "^13.4.6",
         "roave/security-advisories": "dev-latest",
@@ -49,35 +49,37 @@
         "sort-packages": true
     },
     "extra": {
-        "bluenostrum-dependency-analyser": {
-            "ignore": [
-                {
-                    "errors": [
-                        "unused-dependency"
-                    ],
-                    "packages": [
-                        "captainhook/captainhook-phar",
-                        "captainhook/plugin-composer",
-                        "ramsey/conventional-commits"
-                    ],
-                    "reason": "Used from captainhook.json and the Composer plugin hooks, never from PHP code."
-                }
-            ]
-        },
-        "bluenostrum-dev": {
-            "check": [
-                "composer audit",
-                "composer validate --strict",
-                "composer normalize --dry-run",
-                "composer lint",
-                "composer deps",
-                "composer phpunit"
-            ],
-            "watch": [
-                "src/",
-                "captainhook.json",
-                "captainhook.dev.json"
-            ]
+        "bluenostrum": {
+            "captainhook": {
+                "check": [
+                    "composer audit",
+                    "composer validate --strict",
+                    "composer normalize --dry-run",
+                    "composer lint",
+                    "composer deps",
+                    "composer phpunit"
+                ],
+                "watch": [
+                    "src/",
+                    "captainhook.json",
+                    "captainhook.dev.json"
+                ]
+            },
+            "dependency-analyser": {
+                "ignore": [
+                    {
+                        "errors": [
+                            "unused-dependency"
+                        ],
+                        "packages": [
+                            "captainhook/captainhook-phar",
+                            "captainhook/plugin-composer",
+                            "ramsey/conventional-commits"
+                        ],
+                        "reason": "Used from captainhook.json and the Composer plugin hooks, never from PHP code."
+                    }
+                ]
+            }
         },
         "captainhook": {
             "config": "captainhook.dev.json"

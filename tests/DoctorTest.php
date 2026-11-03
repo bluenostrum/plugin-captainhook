@@ -132,7 +132,7 @@ final class DoctorTest extends TestCase
             'require-dev' => ['bluenostrum/plugin-phpcs' => null],
             'extra' => [
                 'captainhook' => ['config' => 'captainhook.dev.json'],
-                'bluenostrum-dev' => ['check' => ['composer lint'], 'pre-push' => ['true']],
+                'bluenostrum' => ['captainhook' => ['check' => ['composer lint'], 'pre-push' => ['true']]],
             ],
         ]);
         $project->write('src/Thing.php', '<?php');
@@ -165,13 +165,13 @@ final class DoctorTest extends TestCase
                 'bluenostrum/plugin-rector' => null,
             ],
             'autoload-dev' => ['psr-4' => ['Acme\\Tests\\' => 'tests/']],
-            'extra' => ['bluenostrum-dev' => ['check' => [
+            'extra' => ['bluenostrum' => ['captainhook' => ['check' => [
                 'composer audit',
                 'composer validate --strict',
                 'composer normalize --dry-run',
                 'composer lint',
                 'composer deps',
-            ]]],
+            ]]]],
             'scripts' => ['phpstan' => 'true'],
         ]);
         $project->write('tests/ThingTest.php', '<?php');
@@ -193,7 +193,7 @@ final class DoctorTest extends TestCase
 
         Assert::assertSame(1, $process->getExitCode());
         Assert::assertSame(
-            "extra.bluenostrum-dev.ci must run \"composer infection\": the project has PHP code, so CI mutation-tests it.\n"
+            "extra.bluenostrum.captainhook.ci must run \"composer infection\": the project has PHP code, so CI mutation-tests it.\n"
             . "phpcs.xml.dist must exist: the project has PHP code to check.\n"
             . "phpstan.neon must exist: the project has PHP code to check.\n"
             . "rector.php must exist: the project has PHP code to check.\n"
@@ -242,7 +242,7 @@ final class DoctorTest extends TestCase
         ];
 
         yield 'pipelines pass arguments, run other programs, and push through a script of its own that runs check' => [
-            ['extra' => ['bluenostrum-dev' => [
+            ['extra' => ['bluenostrum' => ['captainhook' => [
                 'check' => [...self::CHECK, 'vendor/bin/tool lint'],
                 'ci' => [
                     ...self::CHECK,
@@ -250,12 +250,12 @@ final class DoctorTest extends TestCase
                     'composer infection',
                 ],
                 'pre-push' => ['bin/check-against-postgres'],
-            ]]],
+            ]]]],
             ['bin/check-against-postgres' => "#!/usr/bin/env bash\ndocker compose up -d --wait\n\"\${BLUENOSTRUM_DEV:-vendor/bin/bluenostrum-dev}\" check\n"],
         ];
 
         yield 'ci is check\'s, with mutation testing in it' => [
-            ['extra' => ['bluenostrum-dev' => ['check' => self::CI, 'ci' => null]]],
+            ['extra' => ['bluenostrum' => ['captainhook' => ['check' => self::CI, 'ci' => null]]]],
             [],
         ];
 
@@ -442,36 +442,36 @@ final class DoctorTest extends TestCase
         ];
 
         yield 'pipelines drop tools and pre-push skips check' => [
-            ['extra' => ['bluenostrum-dev' => [
+            ['extra' => ['bluenostrum' => ['captainhook' => [
                 'check' => ['composer audit', 'composer validate', 'composer lint', 'composer deps', 'composer phpunit'],
                 'pre-push' => ['true', 'bin/integration'],
-            ]]],
+            ]]]],
             ['bin/integration' => "#!/usr/bin/env bash\n# runs after check\ncomposer phpunit-integration\n"],
-            "extra.bluenostrum-dev.check must run \"composer validate --strict\".\n"
-            . "extra.bluenostrum-dev.check must run \"composer normalize --dry-run\".\n"
-            . "extra.bluenostrum-dev.check must run \"composer phpcs\".\n"
-            . "extra.bluenostrum-dev.check must run \"composer rector\".\n"
-            . "extra.bluenostrum-dev.check must run \"composer phpstan\".\n"
-            . "extra.bluenostrum-dev.check must run \"composer psalm\".\n"
-            . "extra.bluenostrum-dev.pre-push must run \"\$BLUENOSTRUM_DEV\" check, directly or from a script of the project's own.\n",
+            "extra.bluenostrum.captainhook.check must run \"composer validate --strict\".\n"
+            . "extra.bluenostrum.captainhook.check must run \"composer normalize --dry-run\".\n"
+            . "extra.bluenostrum.captainhook.check must run \"composer phpcs\".\n"
+            . "extra.bluenostrum.captainhook.check must run \"composer rector\".\n"
+            . "extra.bluenostrum.captainhook.check must run \"composer phpstan\".\n"
+            . "extra.bluenostrum.captainhook.check must run \"composer psalm\".\n"
+            . "extra.bluenostrum.captainhook.pre-push must run \"\$BLUENOSTRUM_DEV\" check, directly or from a script of the project's own.\n",
         ];
 
         yield 'pipelines run scripts it does not define' => [
-            ['extra' => ['bluenostrum-dev' => [
+            ['extra' => ['bluenostrum' => ['captainhook' => [
                 'check' => [...self::CHECK, 'composer typos'],
                 'pre-push' => ['"$BLUENOSTRUM_DEV" check', 'composer typos -- --fix', 'composer e2e'],
-            ]]],
+            ]]]],
             [],
-            'extra.bluenostrum-dev.check runs "composer typos", but composer.json has no "typos" script:'
+            'extra.bluenostrum.captainhook.check runs "composer typos", but composer.json has no "typos" script:'
             . " add it to scripts, or drop the command.\n"
-            . 'extra.bluenostrum-dev.pre-push runs "composer e2e", but composer.json has no "e2e" script:'
+            . 'extra.bluenostrum.captainhook.pre-push runs "composer e2e", but composer.json has no "e2e" script:'
             . " add it to scripts, or drop the command.\n",
         ];
 
         yield 'ci runs no mutation testing' => [
-            ['extra' => ['bluenostrum-dev' => ['ci' => self::CHECK]]],
+            ['extra' => ['bluenostrum' => ['captainhook' => ['ci' => self::CHECK]]]],
             [],
-            "extra.bluenostrum-dev.ci must run \"composer infection\": the project has PHP code, so CI mutation-tests it.\n",
+            "extra.bluenostrum.captainhook.ci must run \"composer infection\": the project has PHP code, so CI mutation-tests it.\n",
         ];
 
         yield 'infection script drops the timeout and the shared configuration, and lowers the bar' => [
@@ -486,11 +486,11 @@ final class DoctorTest extends TestCase
 
         yield 'tool scripts and pipeline arguments weaken the tools' => [
             [
-                'extra' => ['bluenostrum-dev' => ['ci' => [
+                'extra' => ['bluenostrum' => ['captainhook' => ['ci' => [
                     ...self::CHECK,
                     'composer phpunit -- --filter Smoke tests/Unit',
                     'composer infection',
-                ]]],
+                ]]]],
                 'scripts' => [
                     'phpcs' => 'phpcs -n --runtime-set ignore_warnings_on_exit 1 src/Legacy',
                     'phpstan' => 'php vendor/bin/phpstan analyse --level=0 -c other.neon src',
@@ -512,8 +512,8 @@ final class DoctorTest extends TestCase
             . "scripts.rector must pass --dry-run, so check reports what Rector would change.\n"
             . "scripts.phpunit must not pass --no-configuration to phpunit: it narrows what the tool checks.\n"
             . "scripts.phpunit must not pass --exclude-group to phpunit: it narrows what the tool checks.\n"
-            . "extra.bluenostrum-dev.ci must not pass --filter to phpunit: it narrows what the tool checks.\n"
-            . 'extra.bluenostrum-dev.ci must not pass the path tests/Unit to phpunit:'
+            . "extra.bluenostrum.captainhook.ci must not pass --filter to phpunit: it narrows what the tool checks.\n"
+            . 'extra.bluenostrum.captainhook.ci must not pass the path tests/Unit to phpunit:'
             . " a path narrows what the tool checks to it; the configuration names the paths.\n",
         ];
 
@@ -535,20 +535,20 @@ final class DoctorTest extends TestCase
             "require-dev must hold bluenostrum/plugin-dependency-analyser: composer require --dev bluenostrum/plugin-dependency-analyser.\n"
             . 'composer-dependency-analyser.php must not exist: the analyser runs'
             . ' vendor/bluenostrum/plugin-dependency-analyser/composer-dependency-analyser.php; move its ignores to'
-            . " extra.bluenostrum-dependency-analyser.ignore in composer.json, and delete it.\n"
+            . " extra.bluenostrum.dependency-analyser.ignore in composer.json, and delete it.\n"
             . 'scripts.deps must pass --config=vendor/bluenostrum/plugin-dependency-analyser/composer-dependency-analyser.php,'
             . " so the analyser runs the shared configuration.\n",
         ];
 
         yield 'dependency analysis points elsewhere and ignores errors everywhere' => [
             [
-                'extra' => ['bluenostrum-dev' => ['ci' => [...self::CI, 'composer deps -- --ignore-shadow-deps']]],
+                'extra' => ['bluenostrum' => ['captainhook' => ['ci' => [...self::CI, 'composer deps -- --ignore-shadow-deps']]]],
                 'scripts' => ['deps' => 'composer-dependency-analyser --config=deps.php --disable-ext-analysis --composer-json=other.json'],
             ],
             [],
             "scripts.deps must not pass --disable-ext-analysis to composer-dependency-analyser: it narrows what the tool checks.\n"
             . "scripts.deps must not pass --composer-json to composer-dependency-analyser: it narrows what the tool checks.\n"
-            . "extra.bluenostrum-dev.ci must not pass --ignore-shadow-deps to composer-dependency-analyser: it narrows what the tool checks.\n"
+            . "extra.bluenostrum.captainhook.ci must not pass --ignore-shadow-deps to composer-dependency-analyser: it narrows what the tool checks.\n"
             . "scripts.deps must not point composer-dependency-analyser at deps.php: it reads vendor/bluenostrum/plugin-dependency-analyser/composer-dependency-analyser.php.\n",
         ];
 
@@ -767,7 +767,7 @@ final class DoctorTest extends TestCase
         $project = new Project(Project::merge(
             [
                 'autoload' => ['psr-4' => ['Acme\\' => 'src/']],
-                'extra' => ['bluenostrum-dev' => ['ci' => self::CI]],
+                'extra' => ['bluenostrum' => ['captainhook' => ['ci' => self::CI]]],
                 'scripts' => ['infection' => [
                     'Composer\\Config::disableProcessTimeout',
                     'infection --configuration=vendor/bluenostrum/plugin-infection/infection.json --threads=max',

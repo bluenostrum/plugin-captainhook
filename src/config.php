@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /*
- * Reads the pipeline configuration from extra.bluenostrum-dev in the
+ * Reads the pipeline configuration from extra.bluenostrum.captainhook in the
  * project's composer.json, in the working directory, for
  * bin/bluenostrum-dev. Prints one entry per line.
  *
@@ -81,6 +81,30 @@ function composer(): array
 }
 
 /**
+ * What extra.bluenostrum.captainhook holds. The settings lived under
+ * extra.bluenostrum-dev before; a project that still keeps them there is
+ * stopped, rather than run on the defaults.
+ *
+ * @param array<string, mixed> $composer
+ *
+ * @return array<array-key, mixed>
+ */
+function settings(array $composer): array
+{
+    if (isset($composer['extra']['bluenostrum-dev'])) {
+        fail('extra.bluenostrum-dev moved to extra.bluenostrum.captainhook: move the settings there.');
+    }
+
+    $settings = $composer['extra']['bluenostrum']['captainhook'] ?? [];
+
+    if (! is_array($settings)) {
+        fail('extra.bluenostrum.captainhook must be an object of settings.');
+    }
+
+    return $settings;
+}
+
+/**
  * @param array<string, mixed> $composer
  * @param list<string> $default
  *
@@ -88,15 +112,15 @@ function composer(): array
  */
 function commands(array $composer, string $key, array $default): array
 {
-    $configured = $composer['extra']['bluenostrum-dev'][$key] ?? $default;
+    $configured = settings($composer)[$key] ?? $default;
 
     if (! is_array($configured) || ! array_is_list($configured) || $configured === []) {
-        fail(sprintf('extra.bluenostrum-dev.%s must be a non-empty list of commands.', $key));
+        fail(sprintf('extra.bluenostrum.captainhook.%s must be a non-empty list of commands.', $key));
     }
 
     foreach ($configured as $command) {
         if (! is_string($command) || trim($command) === '' || str_contains($command, "\n")) {
-            fail(sprintf('extra.bluenostrum-dev.%s holds an entry that is not a one-line command.', $key));
+            fail(sprintf('extra.bluenostrum.captainhook.%s holds an entry that is not a one-line command.', $key));
         }
     }
 
@@ -123,7 +147,7 @@ function pipelines(array $composer): array
 
 /**
  * The autoload and autoload-dev directories of every PSR-4, PSR-0 and
- * classmap entry, then DEFAULT_WATCH and extra.bluenostrum-dev.watch,
+ * classmap entry, then DEFAULT_WATCH and extra.bluenostrum.captainhook.watch,
  * each once and only when it exists.
  *
  * @param array<string, mixed> $composer
@@ -138,10 +162,10 @@ function watched(array $composer): array
         array_push($paths, ...autoloadPaths($composer, $section));
     }
 
-    $extra = $composer['extra']['bluenostrum-dev']['watch'] ?? [];
+    $extra = settings($composer)['watch'] ?? [];
 
     if (! is_array($extra) || ! array_is_list($extra)) {
-        fail('extra.bluenostrum-dev.watch must be a list of paths.');
+        fail('extra.bluenostrum.captainhook.watch must be a list of paths.');
     }
 
     array_push($paths, ...DEFAULT_WATCH, ...$extra);

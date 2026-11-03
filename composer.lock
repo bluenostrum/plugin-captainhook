@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "63ab37e58855e281027888a3dd983e2e",
+    "content-hash": "8641c34d348c13467b3f72162b72e038",
     "packages": [
         {
             "name": "captainhook/captainhook",
@@ -1975,16 +1975,16 @@
     "packages-dev": [
         {
             "name": "bluenostrum/plugin-dependency-analyser",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "source": {
                 "type": "git",
                 "url": "git@github.com:bluenostrum/plugin-dependency-analyser.git",
-                "reference": "5daae73d81a5f0b70edad90c5b190566b6265b88"
+                "reference": "a739e6d53e9599a4c9b0fc70566a079848002a6a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/bluenostrum/plugin-dependency-analyser/zipball/5daae73d81a5f0b70edad90c5b190566b6265b88",
-                "reference": "5daae73d81a5f0b70edad90c5b190566b6265b88",
+                "url": "https://api.github.com/repos/bluenostrum/plugin-dependency-analyser/zipball/a739e6d53e9599a4c9b0fc70566a079848002a6a",
+                "reference": "a739e6d53e9599a4c9b0fc70566a079848002a6a",
                 "shasum": ""
             },
             "require": {
@@ -2101,10 +2101,10 @@
             ],
             "description": "The bluenostrum dependency analysis standard, shipped as the configuration every repository runs composer-dependency-analyser with",
             "support": {
-                "source": "https://github.com/bluenostrum/plugin-dependency-analyser/tree/1.0.0",
+                "source": "https://github.com/bluenostrum/plugin-dependency-analyser/tree/1.1.0",
                 "issues": "https://github.com/bluenostrum/plugin-dependency-analyser/issues"
             },
-            "time": "2026-11-03T11:22:15+00:00"
+            "time": "2026-11-03T12:54:06+00:00"
         },
         {
             "name": "ergebnis/composer-normalize",

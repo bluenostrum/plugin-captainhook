@@ -320,7 +320,7 @@ function composerScript(string $command): ?string
 function pipelineProblems(array $composer, array $pipelines, bool $php): array
 {
     $problems = [];
-    $keys = isset($composer['extra']['bluenostrum-dev']['ci']) ? ['check', 'ci'] : ['check'];
+    $keys = isset($composer['extra']['bluenostrum']['captainhook']['ci']) ? ['check', 'ci'] : ['check'];
     $scripts = $php ? [...REQUIRED_SCRIPTS, ...TOOL_SCRIPTS] : REQUIRED_SCRIPTS;
 
     foreach ($keys as $key) {
@@ -329,19 +329,19 @@ function pipelineProblems(array $composer, array $pipelines, bool $php): array
 
         foreach (REQUIRED_COMMANDS as $command) {
             if (! in_array($command, $commands, true)) {
-                $problems[] = sprintf('extra.bluenostrum-dev.%s must run "%s".', $key, $command);
+                $problems[] = sprintf('extra.bluenostrum.captainhook.%s must run "%s".', $key, $command);
             }
         }
 
         foreach ($scripts as $script) {
             if (! in_array($script, $run, true)) {
-                $problems[] = sprintf('extra.bluenostrum-dev.%s must run "composer %s".', $key, $script);
+                $problems[] = sprintf('extra.bluenostrum.captainhook.%s must run "composer %s".', $key, $script);
             }
         }
     }
 
     if (array_filter($pipelines['pre-push'], runsCheck(...)) === []) {
-        $problems[] = 'extra.bluenostrum-dev.pre-push must run "$BLUENOSTRUM_DEV" check, directly or from a script of the project\'s own.';
+        $problems[] = 'extra.bluenostrum.captainhook.pre-push must run "$BLUENOSTRUM_DEV" check, directly or from a script of the project\'s own.';
     }
 
     return $problems;
@@ -387,7 +387,7 @@ function scriptProblems(array $composer, array $pipelines): array
             }
 
             $problems[$script] = sprintf(
-                'extra.bluenostrum-dev.%1$s runs "composer %2$s", but composer.json has no "%2$s" script: add it to scripts, or drop the command.',
+                'extra.bluenostrum.captainhook.%1$s runs "composer %2$s", but composer.json has no "%2$s" script: add it to scripts, or drop the command.',
                 $key,
                 $script,
             );
@@ -430,7 +430,7 @@ function infectionProblems(array $composer, array $pipelines): array
     $problems = [];
 
     if (! in_array('infection', array_map(composerScript(...), $pipelines['ci']), true)) {
-        $problems[] = 'extra.bluenostrum-dev.ci must run "composer infection": the project has PHP code, so CI mutation-tests it.';
+        $problems[] = 'extra.bluenostrum.captainhook.ci must run "composer infection": the project has PHP code, so CI mutation-tests it.';
     }
 
     $script = script($composer, 'infection');
@@ -550,7 +550,7 @@ function scriptArguments(array $script, array $pipelines, string $name, string $
                 static fn (string $word): bool => $word !== '--',
             ));
             array_push($arguments, ...$passed);
-            array_push($sources, ...array_fill(0, count($passed), sprintf('extra.bluenostrum-dev.%s', $key)));
+            array_push($sources, ...array_fill(0, count($passed), sprintf('extra.bluenostrum.captainhook.%s', $key)));
         }
     }
 
@@ -683,7 +683,7 @@ function dependencyAnalyserProblems(array $composer, array $pipelines): array
 
     if (! $own && file_exists(DEPENDENCY_ANALYSER_FILE)) {
         $problems[] = sprintf(
-            '%s must not exist: the analyser runs %s; move its ignores to extra.bluenostrum-dependency-analyser.ignore in composer.json, and delete it.',
+            '%s must not exist: the analyser runs %s; move its ignores to extra.bluenostrum.dependency-analyser.ignore in composer.json, and delete it.',
             DEPENDENCY_ANALYSER_FILE,
             DEPENDENCY_ANALYSER_CONFIG,
         );

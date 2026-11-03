@@ -44,6 +44,10 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
 
 ### Changed
 
+- The pipeline settings move from `extra.bluenostrum-dev` to `extra.bluenostrum.captainhook`,
+  beside the other bluenostrum packages' settings. A project that still sets
+  `extra.bluenostrum-dev` fails every pipeline with the fix, rather than run on the defaults.
+
 - `doctor` moves to `src/doctor.php`, which `src/config.php` requires.
 - The package requires `ext-dom`, `ext-libxml` and `ext-tokenizer`, which `doctor` reads the XML
   and PHP configurations with.

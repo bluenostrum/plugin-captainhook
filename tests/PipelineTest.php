@@ -32,7 +32,7 @@ final class PipelineTest extends TestCase
     #[TestDox('check runs every command and ends with a summary when all pass')]
     public function testCheckSummarisesWhenEveryCommandPasses(): void
     {
-        $project = self::project(['extra' => ['bluenostrum-dev' => ['check' => ['true', 'echo hidden']]]]);
+        $project = self::project(['extra' => ['bluenostrum' => ['captainhook' => ['check' => ['true', 'echo hidden']]]]]);
 
         $process = $project->pipeline('check');
 
@@ -47,9 +47,9 @@ final class PipelineTest extends TestCase
     public function testCheckReportsFailedToolsWithTheirLogs(): void
     {
         $project = self::project([
-            'extra' => ['bluenostrum-dev' => [
+            'extra' => ['bluenostrum' => ['captainhook' => [
                 'check' => ['true', 'echo broken; exit 3', 'composer phpstan-broken --ansi'],
-            ]],
+            ]]],
             'scripts' => ['phpstan-broken' => 'exit 5'],
         ]);
 
@@ -63,7 +63,7 @@ final class PipelineTest extends TestCase
     #[TestDox('check prints the logs of passing commands too under CHECK_VERBOSE=1')]
     public function testCheckPrintsPassingLogsWhenVerbose(): void
     {
-        $project = self::project(['extra' => ['bluenostrum-dev' => ['check' => ['echo shown']]]]);
+        $project = self::project(['extra' => ['bluenostrum' => ['captainhook' => ['check' => ['echo shown']]]]]);
 
         $process = $project->pipeline('check', ['CHECK_VERBOSE' => '1']);
 
@@ -76,7 +76,7 @@ final class PipelineTest extends TestCase
         $project = new Project([
             'extra' => [
                 'captainhook' => ['config' => 'captainhook.json'],
-                'bluenostrum-dev' => ['check' => ['touch ran']],
+                'bluenostrum' => ['captainhook' => ['check' => ['touch ran']]],
             ],
         ]);
 
@@ -89,9 +89,9 @@ final class PipelineTest extends TestCase
     #[TestDox('ci runs the commands in order and stops at the first that fails')]
     public function testCiStopsAtTheFirstFailure(): void
     {
-        $project = self::project(['extra' => ['bluenostrum-dev' => [
+        $project = self::project(['extra' => ['bluenostrum' => ['captainhook' => [
             'ci' => ['echo one >> order', 'exit 4', 'echo three >> order'],
-        ]]]);
+        ]]]]);
 
         $process = $project->pipeline('ci');
 
@@ -102,7 +102,7 @@ final class PipelineTest extends TestCase
     #[TestDox('ci runs the check commands when it has none of its own')]
     public function testCiFallsBackToTheCheckCommands(): void
     {
-        $project = self::project(['extra' => ['bluenostrum-dev' => ['check' => ['echo from-check >> order']]]]);
+        $project = self::project(['extra' => ['bluenostrum' => ['captainhook' => ['check' => ['echo from-check >> order']]]]]);
 
         $project->pipeline('ci');
 
@@ -112,7 +112,7 @@ final class PipelineTest extends TestCase
     #[TestDox('ci runs no command when doctor fails')]
     public function testCiRunsNothingWhenDoctorFails(): void
     {
-        $project = new Project(['extra' => ['bluenostrum-dev' => ['ci' => ['touch ran']]]]);
+        $project = new Project(['extra' => ['bluenostrum' => ['captainhook' => ['ci' => ['touch ran']]]]]);
         $project->write('captainhook.json', '{}');
 
         $process = $project->pipeline('ci');
@@ -124,7 +124,7 @@ final class PipelineTest extends TestCase
     #[TestDox('pre-commit skips check when no watched path changed since its last pass')]
     public function testPreCommitSkipsWhenNothingWatchedChanged(): void
     {
-        $project = self::project(['extra' => ['bluenostrum-dev' => ['check' => ['echo run >> runs']]]]);
+        $project = self::project(['extra' => ['bluenostrum' => ['captainhook' => ['check' => ['echo run >> runs']]]]]);
 
         $project->pipeline('pre-commit');
         $second = $project->pipeline('pre-commit');
@@ -138,7 +138,7 @@ final class PipelineTest extends TestCase
     {
         $project = self::project([
             'autoload-dev' => ['psr-4' => ['Acme\\Tests\\' => 'tests/']],
-            'extra' => ['bluenostrum-dev' => ['check' => ['echo run >> runs']]],
+            'extra' => ['bluenostrum' => ['captainhook' => ['check' => ['echo run >> runs']]]],
         ]);
         $project->write('tests/ThingTest.php', '<?php');
 
@@ -152,7 +152,7 @@ final class PipelineTest extends TestCase
     #[TestDox('pre-commit still skips when only an unwatched file changes')]
     public function testPreCommitIgnoresUnwatchedChanges(): void
     {
-        $project = self::project(['extra' => ['bluenostrum-dev' => ['check' => ['echo run >> runs']]]]);
+        $project = self::project(['extra' => ['bluenostrum' => ['captainhook' => ['check' => ['echo run >> runs']]]]]);
 
         $project->pipeline('pre-commit');
         $project->write('README.md', 'docs only');
@@ -166,7 +166,7 @@ final class PipelineTest extends TestCase
     #[TestWith(['pre-push'])]
     public function testStampedPipelinesFailOutsideAGitWorkTree(string $pipeline): void
     {
-        $project = self::project(['extra' => ['bluenostrum-dev' => ['check' => ['echo run >> runs']]]], git: false);
+        $project = self::project(['extra' => ['bluenostrum' => ['captainhook' => ['check' => ['echo run >> runs']]]]], git: false);
 
         $first  = $project->pipeline($pipeline);
         $second = $project->pipeline($pipeline);
@@ -184,7 +184,7 @@ final class PipelineTest extends TestCase
     #[TestDox('pre-commit leaves no stamp when check fails, so the next run tries again')]
     public function testPreCommitWritesNoStampWhenCheckFails(): void
     {
-        $project = self::project(['extra' => ['bluenostrum-dev' => ['check' => ['echo run >> runs; false']]]]);
+        $project = self::project(['extra' => ['bluenostrum' => ['captainhook' => ['check' => ['echo run >> runs; false']]]]]);
 
         $first = $project->pipeline('pre-commit');
         $project->pipeline('pre-commit');
@@ -197,7 +197,7 @@ final class PipelineTest extends TestCase
     #[TestDox('pre-commit fingerprints a watched path that git ignores without failing')]
     public function testPreCommitLeavesIgnoredWatchedPathsOut(): void
     {
-        $project = self::project(['extra' => ['bluenostrum-dev' => ['check' => ['true']]]]);
+        $project = self::project(['extra' => ['bluenostrum' => ['captainhook' => ['check' => ['true']]]]]);
         $project->write('.gitignore', "composer.lock\n");
         $project->write('composer.lock', '{}');
 
@@ -209,9 +209,9 @@ final class PipelineTest extends TestCase
     #[TestDox('pre-push runs the configured commands in order under its own stamp')]
     public function testPrePushRunsTheConfiguredCommands(): void
     {
-        $project = self::project(['extra' => ['bluenostrum-dev' => [
+        $project = self::project(['extra' => ['bluenostrum' => ['captainhook' => [
             'pre-push' => ['echo first >> order', 'echo second >> order'],
-        ]]]);
+        ]]]]);
 
         $project->pipeline('pre-push');
         $project->pipeline('pre-push');
@@ -223,7 +223,7 @@ final class PipelineTest extends TestCase
     #[TestDox('pre-push runs check when it has no commands of its own')]
     public function testPrePushRunsCheckByDefault(): void
     {
-        $project = self::project(['extra' => ['bluenostrum-dev' => ['check' => ['echo checked >> order']]]]);
+        $project = self::project(['extra' => ['bluenostrum' => ['captainhook' => ['check' => ['echo checked >> order']]]]]);
 
         $process = $project->pipeline('pre-push');
 
@@ -234,15 +234,15 @@ final class PipelineTest extends TestCase
     #[TestDox('An invalid configuration stops any pipeline before a tool runs')]
     public function testInvalidConfigurationStopsEveryPipeline(): void
     {
-        $project = self::project(['extra' => ['bluenostrum-dev' => [
+        $project = self::project(['extra' => ['bluenostrum' => ['captainhook' => [
             'check' => ['touch ran'],
             'ci' => 'not a list',
-        ]]]);
+        ]]]]);
 
         $process = $project->pipeline('check');
 
         Assert::assertSame(2, $process->getExitCode());
-        Assert::assertStringContainsString('extra.bluenostrum-dev.ci must be', $process->getErrorOutput());
+        Assert::assertStringContainsString('extra.bluenostrum.captainhook.ci must be', $process->getErrorOutput());
         Assert::assertFalse(file_exists($project->path('ran')));
     }
 
