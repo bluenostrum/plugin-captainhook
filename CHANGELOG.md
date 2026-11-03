@@ -9,6 +9,13 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
 
 ## [Unreleased]
 
+### Added
+
+- The package requires `ergebnis/composer-normalize`, which `check` and `ci` run as
+  `composer normalize --dry-run`, so a repository drops its own requirement on it.
+- `doctor` requires `config.allow-plugins` to allow `ergebnis/composer-normalize`, without which
+  `composer normalize` is no command.
+
 ## [1.4.0] - 2026-11-03
 
 ### Added

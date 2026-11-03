@@ -76,7 +76,7 @@ final readonly class Project
                 'bluenostrum/plugin-rector' => '^1.2',
             ],
             'config' => [
-                'allow-plugins' => ['captainhook/plugin-composer' => true],
+                'allow-plugins' => ['captainhook/plugin-composer' => true, 'ergebnis/composer-normalize' => true],
             ],
             'extra' => [
                 'captainhook' => ['config' => 'vendor/bluenostrum/plugin-captainhook/captainhook.json'],

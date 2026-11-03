@@ -59,7 +59,7 @@ final class DoctorTest extends TestCase
     public function testDoctorNamesEveryHookProblem(): void
     {
         $project = new Project([
-            'config' => ['allow-plugins' => ['captainhook/plugin-composer' => false]],
+            'config' => ['allow-plugins' => ['captainhook/plugin-composer' => false, 'ergebnis/composer-normalize' => null]],
             'extra' => ['captainhook' => ['config' => 'captainhook.json']],
         ]);
         $project->write('captainhook.json', '{}');
@@ -71,7 +71,9 @@ final class DoctorTest extends TestCase
             'extra.captainhook.config must be "vendor/bluenostrum/plugin-captainhook/captainhook.json",'
             . " so the hooks come from bluenostrum/plugin-captainhook.\n"
             . "captainhook.json must not exist: the hooks come from vendor/bluenostrum/plugin-captainhook/captainhook.json.\n"
-            . "config.allow-plugins must allow captainhook/plugin-composer, or Composer never installs the hooks.\n",
+            . "config.allow-plugins must allow captainhook/plugin-composer, or Composer never installs the hooks.\n"
+            . 'config.allow-plugins must allow ergebnis/composer-normalize, the package\'s plugin behind'
+            . " \"composer normalize\", which check and ci run.\n",
             $process->getErrorOutput(),
         );
     }

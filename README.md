@@ -21,14 +21,16 @@ The package is private; declare it as a VCS repository next to the other plugins
 composer require --dev bluenostrum/plugin-captainhook
 ```
 
-It brings CaptainHook, its Composer plugin and the conventional-commit validator with it. Allow the
-plugin and point it at the package's hook configuration, then delete the repository's own
-`captainhook.json`:
+It brings CaptainHook, its Composer plugin, the conventional-commit validator and
+`ergebnis/composer-normalize`, which the pipelines run as `composer normalize`, with it; the
+repository drops its own requirements on them. Allow both plugins and point CaptainHook at the
+package's hook configuration, then delete the repository's own `captainhook.json`:
 
 ```json
 "config": {
     "allow-plugins": {
-        "captainhook/plugin-composer": true
+        "captainhook/plugin-composer": true,
+        "ergebnis/composer-normalize": true
     }
 },
 "extra": {
@@ -70,7 +72,8 @@ fix. There is no opt-out: a difference every repository may need belongs in the 
 requires:
 
 - **Hooks:** `extra.captainhook.config` naming the package's `captainhook.json`, no
-  `captainhook.json` of the project's own, and `captainhook/plugin-composer` allowed.
+  `captainhook.json` of the project's own, and `captainhook/plugin-composer` and
+  `ergebnis/composer-normalize` allowed.
 - **Plugins:** `bluenostrum/plugin-captainhook` and `bluenostrum/plugin-dependency-analyser` in
   `require-dev` on a released version (not `*` or `dev-…`); with PHP code also `plugin-infection`,
   `plugin-phpcs`, `plugin-phpstan` and `plugin-rector`. A plugin does not require itself, and none

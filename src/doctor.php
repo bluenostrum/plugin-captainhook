@@ -219,6 +219,10 @@ function hookProblems(array $composer): array
         $problems[] = 'config.allow-plugins must allow captainhook/plugin-composer, or Composer never installs the hooks.';
     }
 
+    if (($composer['config']['allow-plugins']['ergebnis/composer-normalize'] ?? false) !== true) {
+        $problems[] = 'config.allow-plugins must allow ergebnis/composer-normalize, the package\'s plugin behind "composer normalize", which check and ci run.';
+    }
+
     return $problems;
 }
 
