@@ -4,18 +4,35 @@ declare(strict_types=1);
 
 namespace Bluenostrum\CaptainHook\Tests;
 
+use Bluenostrum\CaptainHook\Composer\Plugin;
 use RuntimeException;
 use Symfony\Component\Process\Process;
 
+use function array_combine;
+use function array_filter;
 use function array_is_list;
+use function array_key_exists;
+use function array_keys;
+use function array_map;
+use function array_unique;
+use function array_values;
 use function dirname;
-use function is_array;
+use function explode;
+use function file_get_contents;
 use function file_put_contents;
+use function getenv;
+use function implode;
+use function is_array;
 use function is_dir;
+use function is_file;
+use function is_string;
 use function json_encode;
 use function mkdir;
+use function sort;
 use function sprintf;
+use function strval;
 use function sys_get_temp_dir;
+use function trim;
 use function uniqid;
 use function unlink;
 
@@ -24,22 +41,23 @@ use const JSON_THROW_ON_ERROR;
 use const JSON_UNESCAPED_SLASHES;
 
 /**
- * A throwaway git repository with a composer.json, in which the tests run
- * bin/bluenostrum-dev as a project would. It takes its hooks from the
- * package, requires the shared plugins, defines the scripts the default
- * check runs, holds no PHP code and ignores var/ and vendor/ unless a test
- * says otherwise, so doctor passes by default. With $git false the
- * directory is no git work tree at all.
+ * A throwaway git repository with a composer.json, in which the tests run the package's commands
+ * as a project runs "composer <command>": through bin/bluenostrum-dev, with tests/bin/composer
+ * standing in for Composer, on the PATH and as COMPOSER_BINARY, so a pipeline logs what it would
+ * run instead of running it. The project takes its hooks from the package, requires the shared
+ * plugins and the tools, holds no PHP code and ignores var/ and vendor/, so doctor passes unless a
+ * test says otherwise. Installed plugins are what the test writes to vendor/composer/installed.json.
+ * With $git false the directory is no git work tree at all.
  */
 final readonly class Project
 {
-    private const string PIPELINE = __DIR__ . '/../bin/bluenostrum-dev';
+    private const string RUNNER = __DIR__ . '/../bin/bluenostrum-dev';
+
+    private const string BIN = __DIR__ . '/bin';
 
     private string $root;
 
-    /**
-     * @param array<string, mixed> $composer merged over a composer.json that passes doctor
-     */
+    /** @param array<string, mixed> $composer merged over a composer.json that passes doctor */
     public function __construct(array $composer = [], bool $git = true)
     {
         $this->root = sprintf('%s/bluenostrum-dev-test-%s', sys_get_temp_dir(), uniqid());
@@ -48,6 +66,7 @@ final readonly class Project
 
         if ($git) {
             $this->mustRun(['git', 'init', '--quiet']);
+
             $this->write('.gitignore', "/var/\n/vendor/\n");
         }
 
@@ -68,30 +87,30 @@ final readonly class Project
         $base = [
             'name' => 'acme/project',
             'require-dev' => [
-                'bluenostrum/plugin-captainhook' => '^1.4',
-                'bluenostrum/plugin-dependency-analyser' => '^1.0',
-                'bluenostrum/plugin-infection' => '^1.1',
-                'bluenostrum/plugin-phpcs' => '^1.12',
-                'bluenostrum/plugin-phpstan' => '^1.31',
-                'bluenostrum/plugin-rector' => '^1.2',
+                'bluenostrum/plugin-captainhook' => '^2.0',
+                'bluenostrum/plugin-dependency-analyser' => '^2.0',
+                'bluenostrum/plugin-infection' => '^2.0',
+                'bluenostrum/plugin-phpcs' => '^2.0',
+                'bluenostrum/plugin-phpstan' => '^2.0',
+                'bluenostrum/plugin-rector' => '^2.0',
+                'php-parallel-lint/php-parallel-lint' => '^1.4',
+                'phpunit/phpunit' => '^13.4',
+                'vimeo/psalm' => '^7.0',
             ],
             'config' => [
-                'allow-plugins' => ['captainhook/plugin-composer' => true, 'ergebnis/composer-normalize' => true],
+                'allow-plugins' => [
+                    'bluenostrum/plugin-captainhook' => true,
+                    'bluenostrum/plugin-dependency-analyser' => true,
+                    'bluenostrum/plugin-infection' => true,
+                    'bluenostrum/plugin-phpcs' => true,
+                    'bluenostrum/plugin-phpstan' => true,
+                    'bluenostrum/plugin-rector' => true,
+                    'captainhook/plugin-composer' => true,
+                    'ergebnis/composer-normalize' => true,
+                ],
             ],
             'extra' => [
                 'captainhook' => ['config' => 'vendor/bluenostrum/plugin-captainhook/captainhook.json'],
-            ],
-            'scripts' => [
-                'deps' => [
-                    '@putenv XDEBUG_MODE=off',
-                    'composer-dependency-analyser --config=vendor/bluenostrum/plugin-dependency-analyser/composer-dependency-analyser.php',
-                ],
-                'lint' => 'parallel-lint ./src',
-                'phpcs' => 'php -d memory_limit=2G vendor/bin/phpcs -s --colors --cache',
-                'phpstan' => 'phpstan analyse --memory-limit 2G',
-                'phpunit' => 'phpunit --configuration phpunit.xml.dist --no-coverage',
-                'psalm' => 'psalm --config psalm.xml',
-                'rector' => 'rector process --dry-run',
             ],
         ];
 
@@ -102,42 +121,101 @@ final readonly class Project
     }
 
     /**
-     * $override over $base: maps merge key by key, a list replaces the
-     * value whole, and null stays, for composer() to remove the key.
+     * Installs plugins, as far as the commands see them: vendor/composer/installed.json lists each
+     * with what it declares under extra.bluenostrum.plugin, and each has its directory, which
+     * Composer checks before it counts a package as installed.
      *
-     * @param array<array-key, mixed> $base
-     * @param array<array-key, mixed> $override
-     *
-     * @return array<array-key, mixed>
+     * @param array<string, array<string, mixed>> $plugins         each package's declaration, by name
+     * @param bool                                $composerPlugins whether Composer loads them, as plugins of this
+     *                                                             package's class
      */
-    public static function merge(array $base, array $override): array
+    public function install(array $plugins, bool $composerPlugins = false): void
     {
-        foreach ($override as $key => $value) {
-            $current = $base[$key] ?? null;
-            $maps = is_array($value) && is_array($current) && ! array_is_list($value) && ! array_is_list($current);
+        $packages = [];
 
-            $base[$key] = $maps ? self::merge($current, $value) : $value;
+        foreach ($plugins as $name => $declaration) {
+            $packages[] = [
+                'name' => $name,
+                'version' => '2.0.0',
+                'version_normalized' => '2.0.0.0',
+                'type' => $composerPlugins ? 'composer-plugin' : 'library',
+                'require' => $composerPlugins ? ['composer-plugin-api' => '^2.6'] : [],
+                'extra' => [
+                    'bluenostrum' => ['plugin' => $declaration],
+                    'class' => Plugin::class,
+                ],
+                'install-path' => '../' . $name,
+            ];
+
+            $this->write(
+                sprintf('vendor/%s/composer.json', $name),
+                json_encode(['name' => $name], JSON_THROW_ON_ERROR),
+            );
         }
 
-        return $base;
+        $this->write('vendor/composer/installed.json', json_encode(
+            ['packages' => $packages, 'dev' => true, 'dev-package-names' => []],
+            JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR,
+        ));
+    }
+
+    /** The calls the fake Composer logged, one line each, in order. */
+    public function log(): string
+    {
+        return is_file($this->path('composer.log')) ? (string) file_get_contents($this->path('composer.log')) : '';
+    }
+
+    /** The calls the fake Composer logged, one line each, sorted: a parallel run logs them in any order. */
+    public function logged(): string
+    {
+        $lines = explode("\n", trim($this->log()));
+
+        sort($lines);
+
+        return $this->log() === '' ? '' : implode("\n", $lines) . "\n";
     }
 
     /**
-     * @param array<array-key, mixed> $composer
+     * $override over $base: maps merge key by key, a list replaces the value whole, and null stays,
+     * for composer() to remove the key.
      *
-     * @return array<array-key, mixed>
+     * @param array<string, mixed> $base
+     * @param array<string, mixed> $override
+     *
+     * @return array<string, mixed>
      */
-    private static function prune(array $composer): array
+    public static function merge(array $base, array $override): array
     {
-        foreach ($composer as $key => $value) {
-            if ($value === null) {
-                unset($composer[$key]);
-            } elseif (is_array($value) && $value !== [] && ! array_is_list($value)) {
-                $composer[$key] = self::prune($value);
-            }
+        $keys = array_values(array_unique([...array_keys($base), ...array_keys($override)]));
+
+        return array_combine($keys, array_map(
+            static fn (string $key): mixed => array_key_exists($key, $override)
+                ? self::merged($base[$key] ?? null, $override[$key])
+                : $base[$key] ?? null,
+            $keys,
+        ));
+    }
+
+    /** $override over $current: two maps merge key by key; anything else is replaced whole. */
+    private static function merged(mixed $current, mixed $override): mixed
+    {
+        if (! is_array($override) || ! is_array($current) || array_is_list($override) || array_is_list($current)) {
+            return $override;
         }
 
-        return $composer;
+        return self::merge(self::stringKeys($current), self::stringKeys($override));
+    }
+
+    /** @param list<string> $command */
+    private function mustRun(array $command): void
+    {
+        $process = new Process($command, $this->root);
+
+        $process->run();
+
+        if (! $process->isSuccessful()) {
+            throw new RuntimeException(sprintf('%s failed: %s', implode(' ', $command), $process->getErrorOutput()));
+        }
     }
 
     public function path(string $path): string
@@ -146,17 +224,51 @@ final readonly class Project
     }
 
     /**
-     * Runs bin/bluenostrum-dev with the arguments from the project root,
-     * without colours.
+     * The map without its null entries, at every depth.
      *
+     * @param array<string, mixed> $composer
+     *
+     * @return array<string, mixed>
+     */
+    private static function prune(array $composer): array
+    {
+        return array_map(
+            static fn (mixed $value): mixed => is_array($value) && $value !== [] && ! array_is_list($value)
+                ? self::prune(self::stringKeys($value))
+                : $value,
+            array_filter($composer, static fn (mixed $value): bool => $value !== null),
+        );
+    }
+
+    public function remove(string $path): void
+    {
+        unlink($this->path($path));
+    }
+
+    /**
+     * Runs a command of the package from the project root, as "composer <command>" runs it, with
+     * the fake Composer standing in for Composer, no colours, and a root version Composer need not
+     * guess from git.
+     *
+     * @param list<string>          $arguments
      * @param array<string, string> $environment
      */
-    public function pipeline(string $pipeline, array $environment = []): Process
+    public function run(string $command, array $arguments = [], array $environment = []): Process
     {
+        $path = getenv('PATH');
+
         $process = new Process(
-            [self::PIPELINE, $pipeline],
+            [self::RUNNER, $command, ...$arguments],
             $this->root,
-            ['NO_COLOR' => '1', ...$environment],
+            [
+                'NO_COLOR' => '1',
+                'COMPOSER_BINARY' => self::BIN . '/composer',
+                'PATH' => self::BIN . ':' . (is_string($path) ? $path : ''),
+                'COMPOSER_ROOT_VERSION' => '1.0.0',
+                'FAKE_COMPOSER_FAILS' => '',
+                ...$environment,
+            ],
+            timeout: null,
         );
 
         $process->run();
@@ -165,15 +277,13 @@ final readonly class Project
     }
 
     /**
-     * Runs src/config.php with the key from the project root.
+     * @param array<mixed> $map
+     *
+     * @return array<string, mixed>
      */
-    public function config(string $key): Process
+    private static function stringKeys(array $map): array
     {
-        $process = new Process(['php', __DIR__ . '/../src/config.php', $key], $this->root);
-
-        $process->run();
-
-        return $process;
+        return array_combine(array_map(strval(...), array_keys($map)), array_values($map));
     }
 
     public function write(string $path, string $content): void
@@ -185,23 +295,5 @@ final readonly class Project
         }
 
         file_put_contents($this->path($path), $content);
-    }
-
-    public function remove(string $path): void
-    {
-        unlink($this->path($path));
-    }
-
-    /**
-     * @param list<string> $command
-     */
-    private function mustRun(array $command): void
-    {
-        $process = new Process($command, $this->root);
-        $process->run();
-
-        if (! $process->isSuccessful()) {
-            throw new RuntimeException(sprintf('%s failed: %s', $command[0], $process->getErrorOutput()));
-        }
     }
 }

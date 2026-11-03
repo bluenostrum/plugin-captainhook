@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+#
+# Stands in for Composer in the tests: logs each call, one line of arguments
+# per call, to composer.log in the working directory, and fails with exit 3
+# and "broken" on its output when its first argument is one of the words
+# FAKE_COMPOSER_FAILS lists, separated by spaces.
+set -uo pipefail
+
+printf '%s\n' "$*" >> composer.log
+
+for failing in ${FAKE_COMPOSER_FAILS:-}; do
+    if [[ "${1:-}" == "$failing" ]]; then
+        printf 'broken\n'
+        exit 3
+    fi
+done
+
+exit 0

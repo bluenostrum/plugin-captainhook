@@ -136,4 +136,4 @@ jobs:
         run: composer show --direct --no-dev
 
       - name: Run PHPUnit against lowest versions
-        run: composer phpunit
+        run: bin/bluenostrum-dev phpunit

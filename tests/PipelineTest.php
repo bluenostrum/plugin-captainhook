@@ -4,70 +4,81 @@ declare(strict_types=1);
 
 namespace Bluenostrum\CaptainHook\Tests;
 
+use Bluenostrum\CaptainHook\Composer\CheckCommand;
+use Bluenostrum\CaptainHook\Composer\CiCommand;
+use Bluenostrum\CaptainHook\Composer\PreCommitCommand;
+use Bluenostrum\CaptainHook\Composer\PrePushCommand;
+use Bluenostrum\CaptainHook\Pipelines;
+use Bluenostrum\CaptainHook\Runner;
+use Bluenostrum\CaptainHook\Stamp;
 use PHPUnit\Framework\Assert;
-use PHPUnit\Framework\Attributes\CoversFile;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
-use function file_exists;
 use function file_get_contents;
 use function sprintf;
 
-#[CoversFile(__DIR__ . '/../bin/bluenostrum-dev')]
+#[CoversClass(CheckCommand::class)]
+#[CoversClass(CiCommand::class)]
+#[CoversClass(PreCommitCommand::class)]
+#[CoversClass(PrePushCommand::class)]
+#[CoversClass(Pipelines::class)]
+#[CoversClass(Runner::class)]
+#[CoversClass(Stamp::class)]
 final class PipelineTest extends TestCase
 {
-    /**
-     * A project named as the package, which doctor exempts, so the
-     * pipelines run whatever a test configures; ConfigTest covers doctor,
-     * and the tests here that need it to fail build a Project of their own.
-     *
-     * @param array<string, mixed> $composer
-     */
-    private static function project(array $composer = [], bool $git = true): Project
+    /** What check logs on the fake Composer for a project without PHP code and without plugins. */
+    private const string SHARED = "audit\nlint\nnormalize --dry-run\nvalidate --strict\n";
+
+    /** The plugins declaring their commands, as the tests install them. */
+    private const array PLUGINS = [
+        'bluenostrum/plugin-rector' => ['settings' => 'rector', 'check' => ['rector']],
+        'bluenostrum/plugin-phpstan' => [
+            'settings' => 'phpstan',
+            'check' => ['phpstan'],
+            'generates' => ['phpstan.neon'],
+        ],
+        'bluenostrum/plugin-infection' => ['ci' => ['infection']],
+        'bluenostrum/plugin-phpcs' => [
+            'settings' => 'phpcs',
+            'check' => ['phpcs'],
+            'generates' => ['phpcs.xml.dist'],
+        ],
+        'bluenostrum/plugin-dependency-analyser' => ['settings' => 'dependency-analyser', 'check' => ['deps']],
+    ];
+
+    /** @param array<string, mixed> $settings extra.bluenostrum.captainhook */
+    private function project(array $settings = [], bool $git = true): Project
     {
-        return new Project(['name' => 'bluenostrum/plugin-captainhook', ...$composer], $git);
-    }
-
-    #[TestDox('check runs every command and ends with a summary when all pass')]
-    public function testCheckSummarisesWhenEveryCommandPasses(): void
-    {
-        $project = self::project(['extra' => ['bluenostrum' => ['captainhook' => ['check' => ['true', 'echo hidden']]]]]);
-
-        $process = $project->pipeline('check');
-
-        Assert::assertSame(0, $process->getExitCode());
-        Assert::assertSame(
-            "[ok]   true (0s)\n[ok]   echo hidden (0s)\nAll 2 passed.\n",
-            $process->getOutput(),
-        );
-    }
-
-    #[TestDox('check prints the log of each failed command and names the failed tools')]
-    public function testCheckReportsFailedToolsWithTheirLogs(): void
-    {
-        $project = self::project([
-            'extra' => ['bluenostrum' => ['captainhook' => [
-                'check' => ['true', 'echo broken; exit 3', 'composer phpstan-broken --ansi'],
-            ]]],
-            'scripts' => ['phpstan-broken' => 'exit 5'],
-        ]);
-
-        $process = $project->pipeline('check');
-
-        Assert::assertSame(1, $process->getExitCode());
-        Assert::assertStringContainsString("[fail] echo broken; exit 3 (0s)\nbroken\n", $process->getOutput());
-        Assert::assertStringEndsWith("2 of 3 failed: echo, phpstan-broken\n", $process->getOutput());
+        return new Project(['extra' => ['bluenostrum' => ['captainhook' => $settings]]], $git);
     }
 
     #[TestDox('check prints the logs of passing commands too under CHECK_VERBOSE=1')]
     public function testCheckPrintsPassingLogsWhenVerbose(): void
     {
-        $project = self::project(['extra' => ['bluenostrum' => ['captainhook' => ['check' => ['echo shown']]]]]);
+        $project = $this->project(['check' => ['echo shown']]);
 
-        $process = $project->pipeline('check', ['CHECK_VERBOSE' => '1']);
+        $process = $project->run('check', environment: ['CHECK_VERBOSE' => '1']);
 
-        Assert::assertSame("[ok]   echo shown (0s)\nshown\nAll 1 passed.\n", $process->getOutput());
+        Assert::assertStringContainsString("[ok]   echo shown (0s)\nshown\nAll 5 passed.\n", $process->getOutput());
+    }
+
+    #[TestDox('check prints the log of each failed command and names the failed tools')]
+    public function testCheckReportsFailedToolsWithTheirLogs(): void
+    {
+        $project = $this->project(['check' => ['echo broken; exit 3', 'true']]);
+
+        $process = $project->run('check', environment: ['FAKE_COMPOSER_FAILS' => 'lint']);
+
+        Assert::assertSame(1, $process->getExitCode());
+
+        Assert::assertStringContainsString("[fail] composer lint (0s)\nbroken\n", $process->getOutput());
+
+        Assert::assertStringContainsString("[fail] echo broken; exit 3 (0s)\nbroken\n", $process->getOutput());
+
+        Assert::assertStringEndsWith("2 of 6 failed: lint, echo\n", $process->getOutput());
     }
 
     #[TestDox('check runs no command when doctor fails, even with commands configured')]
@@ -80,85 +91,250 @@ final class PipelineTest extends TestCase
             ],
         ]);
 
-        $process = $project->pipeline('check');
+        $process = $project->run('check');
 
         Assert::assertSame(1, $process->getExitCode());
-        Assert::assertFalse(file_exists($project->path('ran')));
+
+        Assert::assertFileDoesNotExist($project->path('ran'));
+
+        Assert::assertSame('', $project->log());
     }
 
-    #[TestDox('ci runs the commands in order and stops at the first that fails')]
-    public function testCiStopsAtTheFirstFailure(): void
+    #[TestDox("check runs the plugins' commands in the tools' order, and psalm and phpunit with PHP code")]
+    public function testCheckRunsThePluginCommands(): void
     {
-        $project = self::project(['extra' => ['bluenostrum' => ['captainhook' => [
-            'ci' => ['echo one >> order', 'exit 4', 'echo three >> order'],
-        ]]]]);
+        $project = $this->project();
 
-        $process = $project->pipeline('ci');
+        $project->install(self::PLUGINS);
 
-        Assert::assertSame(4, $process->getExitCode());
-        Assert::assertSame("one\n", file_get_contents($project->path('order')));
+        $project->write('.gitignore', "/var/\n/vendor/\n/phpcs.xml.dist\n/phpstan.neon\n");
+
+        $project->composer(['autoload' => ['psr-4' => ['Acme\\' => 'src/']]]);
+
+        $project->write('src/Thing.php', '<?php');
+
+        $project->write('psalm.xml', DoctorTest::PSALM);
+
+        $project->write('phpunit.xml.dist', DoctorTest::PHPUNIT);
+
+        $process = $project->run('check');
+
+        Assert::assertSame(0, $process->getExitCode(), $process->getErrorOutput() . $process->getOutput());
+
+        Assert::assertSame(
+            "[ok]   composer audit (0s)\n[ok]   composer validate --strict (0s)\n"
+            . "[ok]   composer normalize --dry-run (0s)\n[ok]   composer lint (0s)\n[ok]   composer deps (0s)\n"
+            . "[ok]   composer phpcs (0s)\n[ok]   composer rector (0s)\n[ok]   composer phpstan (0s)\n"
+            . "[ok]   composer psalm (0s)\n[ok]   composer phpunit (0s)\nAll 10 passed.\n",
+            $process->getOutput(),
+        );
     }
 
-    #[TestDox('ci runs the check commands when it has none of its own')]
-    public function testCiFallsBackToTheCheckCommands(): void
+    #[TestDox("check runs Composer's checks, lint and the project's additions at once, and ends with a summary")]
+    public function testCheckRunsTheSharedCommandsAndTheAdditions(): void
     {
-        $project = self::project(['extra' => ['bluenostrum' => ['captainhook' => ['check' => ['echo from-check >> order']]]]]);
+        $project = $this->project(['check' => ['true', 'echo hidden']]);
 
-        $project->pipeline('ci');
+        $process = $project->run('check');
 
-        Assert::assertSame("from-check\n", file_get_contents($project->path('order')));
+        Assert::assertSame(0, $process->getExitCode(), $process->getErrorOutput());
+
+        Assert::assertSame(
+            "[ok]   composer audit (0s)\n[ok]   composer validate --strict (0s)\n"
+            . "[ok]   composer normalize --dry-run (0s)\n[ok]   composer lint (0s)\n[ok]   true (0s)\n"
+            . "[ok]   echo hidden (0s)\nAll 6 passed.\n",
+            $process->getOutput(),
+        );
+
+        Assert::assertSame(self::SHARED, $project->logged());
+    }
+
+    #[TestDox("ci runs check's commands, the ci additions and the plugins' ci commands in order, and stops at a fail")]
+    public function testCiRunsInOrderAndStopsAtTheFirstFailure(): void
+    {
+        $project = $this->project([
+            'check' => ['echo one >> order'],
+            'ci' => ['echo two >> order', 'exit 4', 'echo four >> order'],
+        ]);
+
+        $project->install(['bluenostrum/plugin-infection' => ['ci' => ['infection']]]);
+
+        $process = $project->run('ci');
+
+        Assert::assertSame(4, $process->getExitCode(), $process->getErrorOutput());
+
+        Assert::assertSame("one\ntwo\n", file_get_contents($project->path('order')));
+
+        Assert::assertSame("audit\nvalidate --strict\nnormalize --dry-run\nlint\n", $project->log());
     }
 
     #[TestDox('ci runs no command when doctor fails')]
     public function testCiRunsNothingWhenDoctorFails(): void
     {
         $project = new Project(['extra' => ['bluenostrum' => ['captainhook' => ['ci' => ['touch ran']]]]]);
+
         $project->write('captainhook.json', '{}');
 
-        $process = $project->pipeline('ci');
+        $process = $project->run('ci');
 
         Assert::assertSame(1, $process->getExitCode());
-        Assert::assertFalse(file_exists($project->path('ran')));
+
+        Assert::assertFileDoesNotExist($project->path('ran'));
     }
 
-    #[TestDox('pre-commit skips check when no watched path changed since its last pass')]
-    public function testPreCommitSkipsWhenNothingWatchedChanged(): void
+    #[TestDox("ci runs the plugins' ci commands last")]
+    public function testCiRunsThePluginCiCommandsLast(): void
     {
-        $project = self::project(['extra' => ['bluenostrum' => ['captainhook' => ['check' => ['echo run >> runs']]]]]);
+        $project = $this->project(['ci' => ['echo addition >> order']]);
 
-        $project->pipeline('pre-commit');
-        $second = $project->pipeline('pre-commit');
+        $project->install(['bluenostrum/plugin-infection' => ['ci' => ['infection']]]);
 
-        Assert::assertSame("run\n", file_get_contents($project->path('runs')));
-        Assert::assertSame("No changes since the last successful pre-commit run; skipping.\n", $second->getOutput());
+        $process = $project->run('ci');
+
+        Assert::assertSame(0, $process->getExitCode(), $process->getErrorOutput());
+
+        Assert::assertSame("audit\nvalidate --strict\nnormalize --dry-run\nlint\ninfection\n", $project->log());
     }
 
-    #[TestDox('pre-commit runs check again once a watched file changes')]
-    public function testPreCommitRunsAgainWhenAWatchedFileChanges(): void
+    #[TestDox('Malformed settings stop any pipeline before a tool runs')]
+    public function testInvalidSettingsStopEveryPipeline(): void
     {
-        $project = self::project([
-            'autoload-dev' => ['psr-4' => ['Acme\\Tests\\' => 'tests/']],
-            'extra' => ['bluenostrum' => ['captainhook' => ['check' => ['echo run >> runs']]]],
-        ]);
-        $project->write('tests/ThingTest.php', '<?php');
+        $project = $this->project(['check' => ['touch ran'], 'ci' => 'not a list']);
 
-        $project->pipeline('pre-commit');
-        $project->write('tests/ThingTest.php', '<?php // changed');
-        $project->pipeline('pre-commit');
+        $process = $project->run('check');
 
-        Assert::assertSame("run\nrun\n", file_get_contents($project->path('runs')));
+        Assert::assertSame(2, $process->getExitCode());
+
+        Assert::assertSame(
+            $project->path('composer.json') . " holds settings the pipelines cannot run with:\n"
+            . "- extra.bluenostrum.captainhook.ci must be a list of commands.\n",
+            $process->getErrorOutput(),
+        );
+
+        Assert::assertFileDoesNotExist($project->path('ran'));
     }
 
     #[TestDox('pre-commit still skips when only an unwatched file changes')]
     public function testPreCommitIgnoresUnwatchedChanges(): void
     {
-        $project = self::project(['extra' => ['bluenostrum' => ['captainhook' => ['check' => ['echo run >> runs']]]]]);
+        $project = $this->project(['check' => ['echo run >> runs']]);
 
-        $project->pipeline('pre-commit');
+        $project->run('pre-commit');
+
         $project->write('README.md', 'docs only');
-        $project->pipeline('pre-commit');
+
+        $project->run('pre-commit');
 
         Assert::assertSame("run\n", file_get_contents($project->path('runs')));
+    }
+
+    #[TestDox('pre-commit fingerprints a watched path that git ignores without failing')]
+    public function testPreCommitLeavesIgnoredWatchedPathsOut(): void
+    {
+        $project = $this->project(['check' => ['true']]);
+
+        $project->write('.gitignore', "composer.lock\n");
+
+        $project->write('composer.lock', '{}');
+
+        $process = $project->run('pre-commit');
+
+        Assert::assertSame(0, $process->getExitCode(), $process->getErrorOutput());
+    }
+
+    #[TestDox('pre-commit runs check again once a watched file changes')]
+    public function testPreCommitRunsAgainWhenAWatchedFileChanges(): void
+    {
+        $project = new Project([
+            'autoload-dev' => ['psr-4' => ['Acme\\Tests\\' => 'tests/']],
+            'extra' => ['bluenostrum' => ['captainhook' => ['check' => ['echo run >> runs']]]],
+        ]);
+
+        $project->write('tests/ThingTest.php', '<?php');
+
+        $project->run('pre-commit');
+
+        $project->write('tests/ThingTest.php', '<?php // changed');
+
+        $project->run('pre-commit');
+
+        Assert::assertSame("run\nrun\n", file_get_contents($project->path('runs')));
+    }
+
+    #[TestDox('pre-commit skips check when no watched path changed since its last pass')]
+    public function testPreCommitSkipsWhenNothingWatchedChanged(): void
+    {
+        $project = $this->project(['check' => ['echo run >> runs']]);
+
+        $project->run('pre-commit');
+
+        $second = $project->run('pre-commit');
+
+        Assert::assertSame("run\n", file_get_contents($project->path('runs')));
+
+        Assert::assertSame("No changes since the last successful pre-commit run; skipping.\n", $second->getOutput());
+    }
+
+    #[TestDox('pre-commit leaves no stamp when check fails, so the next run tries again')]
+    public function testPreCommitWritesNoStampWhenCheckFails(): void
+    {
+        $project = $this->project(['check' => ['echo run >> runs; false']]);
+
+        $first = $project->run('pre-commit');
+
+        $project->run('pre-commit');
+
+        Assert::assertSame(1, $first->getExitCode());
+
+        Assert::assertFileDoesNotExist($project->path('var/.stamp-pre-commit'));
+
+        Assert::assertSame("run\nrun\n", file_get_contents($project->path('runs')));
+    }
+
+    #[TestDox('pre-push runs check when it has no commands of its own')]
+    public function testPrePushRunsCheckByDefault(): void
+    {
+        $project = $this->project(['check' => ['echo checked >> order']]);
+
+        $process = $project->run('pre-push');
+
+        Assert::assertSame(0, $process->getExitCode());
+
+        Assert::assertSame("checked\n", file_get_contents($project->path('order')));
+
+        Assert::assertSame(self::SHARED, $project->logged());
+    }
+
+    #[TestDox('pre-push runs the configured commands in order under its own stamp')]
+    public function testPrePushRunsTheConfiguredCommands(): void
+    {
+        $project = $this->project(['pre-push' => ['composer check', 'echo first >> order', 'echo second >> order']]);
+
+        $project->run('pre-push');
+
+        $project->run('pre-push');
+
+        Assert::assertSame("first\nsecond\n", file_get_contents($project->path('order')));
+
+        Assert::assertSame("check\n", $project->log());
+
+        Assert::assertFileExists($project->path('var/.stamp-pre-push'));
+    }
+
+    #[TestDox('Settings left under the old extra.bluenostrum-dev key stop every pipeline, with the fix')]
+    public function testSettingsUnderTheOldKeyAreRefused(): void
+    {
+        $project = new Project(['extra' => ['bluenostrum-dev' => ['check' => ['true']]]]);
+
+        $process = $project->run('doctor');
+
+        Assert::assertSame(2, $process->getExitCode());
+
+        Assert::assertSame(
+            $project->path('composer.json') . " holds settings the pipelines cannot run with:\n"
+            . "- extra.bluenostrum-dev moved to extra.bluenostrum.captainhook: move the settings there.\n",
+            $process->getErrorOutput(),
+        );
     }
 
     #[TestDox('pre-commit and pre-push refuse to run outside a git work tree, every time, and stamp nothing')]
@@ -166,97 +342,23 @@ final class PipelineTest extends TestCase
     #[TestWith(['pre-push'])]
     public function testStampedPipelinesFailOutsideAGitWorkTree(string $pipeline): void
     {
-        $project = self::project(['extra' => ['bluenostrum' => ['captainhook' => ['check' => ['echo run >> runs']]]]], git: false);
+        $project = $this->project(['check' => ['echo run >> runs']], git: false);
 
-        $first  = $project->pipeline($pipeline);
-        $second = $project->pipeline($pipeline);
+        $first = $project->run($pipeline);
+
+        $second = $project->run($pipeline);
 
         Assert::assertSame(2, $first->getExitCode());
+
         Assert::assertSame(2, $second->getExitCode());
+
         Assert::assertSame(
-            sprintf("bluenostrum-dev: %s needs a git work tree; run it from the project root.\n", $pipeline),
+            sprintf("%s needs a git work tree; run it from the project root.\n", $pipeline),
             $second->getErrorOutput(),
         );
-        Assert::assertFalse(file_exists($project->path('runs')));
-        Assert::assertFalse(file_exists($project->path(sprintf('var/.stamp-%s', $pipeline))));
-    }
 
-    #[TestDox('pre-commit leaves no stamp when check fails, so the next run tries again')]
-    public function testPreCommitWritesNoStampWhenCheckFails(): void
-    {
-        $project = self::project(['extra' => ['bluenostrum' => ['captainhook' => ['check' => ['echo run >> runs; false']]]]]);
+        Assert::assertFileDoesNotExist($project->path('runs'));
 
-        $first = $project->pipeline('pre-commit');
-        $project->pipeline('pre-commit');
-
-        Assert::assertSame(1, $first->getExitCode());
-        Assert::assertFalse(file_exists($project->path('var/.stamp-pre-commit')));
-        Assert::assertSame("run\nrun\n", file_get_contents($project->path('runs')));
-    }
-
-    #[TestDox('pre-commit fingerprints a watched path that git ignores without failing')]
-    public function testPreCommitLeavesIgnoredWatchedPathsOut(): void
-    {
-        $project = self::project(['extra' => ['bluenostrum' => ['captainhook' => ['check' => ['true']]]]]);
-        $project->write('.gitignore', "composer.lock\n");
-        $project->write('composer.lock', '{}');
-
-        $process = $project->pipeline('pre-commit');
-
-        Assert::assertSame(0, $process->getExitCode());
-    }
-
-    #[TestDox('pre-push runs the configured commands in order under its own stamp')]
-    public function testPrePushRunsTheConfiguredCommands(): void
-    {
-        $project = self::project(['extra' => ['bluenostrum' => ['captainhook' => [
-            'pre-push' => ['echo first >> order', 'echo second >> order'],
-        ]]]]);
-
-        $project->pipeline('pre-push');
-        $project->pipeline('pre-push');
-
-        Assert::assertSame("first\nsecond\n", file_get_contents($project->path('order')));
-        Assert::assertTrue(file_exists($project->path('var/.stamp-pre-push')));
-    }
-
-    #[TestDox('pre-push runs check when it has no commands of its own')]
-    public function testPrePushRunsCheckByDefault(): void
-    {
-        $project = self::project(['extra' => ['bluenostrum' => ['captainhook' => ['check' => ['echo checked >> order']]]]]);
-
-        $process = $project->pipeline('pre-push');
-
-        Assert::assertSame(0, $process->getExitCode());
-        Assert::assertSame("checked\n", file_get_contents($project->path('order')));
-    }
-
-    #[TestDox('An invalid configuration stops any pipeline before a tool runs')]
-    public function testInvalidConfigurationStopsEveryPipeline(): void
-    {
-        $project = self::project(['extra' => ['bluenostrum' => ['captainhook' => [
-            'check' => ['touch ran'],
-            'ci' => 'not a list',
-        ]]]]);
-
-        $process = $project->pipeline('check');
-
-        Assert::assertSame(2, $process->getExitCode());
-        Assert::assertStringContainsString('extra.bluenostrum.captainhook.ci must be', $process->getErrorOutput());
-        Assert::assertFalse(file_exists($project->path('ran')));
-    }
-
-    #[TestDox('An unknown pipeline prints the usage and exits 2')]
-    public function testUnknownPipelinePrintsUsage(): void
-    {
-        $project = self::project();
-
-        $process = $project->pipeline('deploy');
-
-        Assert::assertSame(2, $process->getExitCode());
-        Assert::assertSame(
-            "Usage: bluenostrum-dev check|ci|pre-commit|pre-push|doctor\n",
-            $process->getErrorOutput(),
-        );
+        Assert::assertFileDoesNotExist($project->path(sprintf('var/.stamp-%s', $pipeline)));
     }
 }

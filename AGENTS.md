@@ -4,42 +4,47 @@ This file provides guidance to AI coding agents when working with code in this r
 
 ## Overview
 
-This is the shared hooks package (`bluenostrum/plugin-captainhook`): the CaptainHook configuration every bluenostrum PHP repository takes its git hooks from, and `bin/bluenostrum-dev`, which runs the `check`, `ci`, `pre-commit` and `pre-push` pipelines each repository configures under `extra.bluenostrum.captainhook` in its `composer.json`. `README.md` documents the consumer side.
+This is the shared hooks package (`bluenostrum/plugin-captainhook`): a Composer plugin providing the `check`, `ci`, `pre-commit`, `pre-push`, `doctor`, `lint`, `psalm`, `phpunit`, `coverage` and `fix` commands to every bluenostrum PHP repository, and the CaptainHook configuration those repositories take their git hooks from. `README.md` documents the consumer side, the configuration under `extra.bluenostrum.captainhook` and the contract a plugin declares under `extra.bluenostrum.plugin`.
 
 ## Commands
 
-A composer script runs one tool: `lint` (`bash -n` on the scripts, `php -l` on `src/config.php` and `src/doctor.php`), `deps` (the shared configuration of `bluenostrum/plugin-dependency-analyser`, with the ignores under `extra.bluenostrum.dependency-analyser` in `composer.json`) and `phpunit`. Also `composer audit`, `composer validate --strict`, `composer normalize --dry-run`.
+Composer never loads a root package as a plugin, so this repository runs its own commands through `bin/bluenostrum-dev <command>`, Composer's application with the commands added. The other tools run as composer scripts, since the released plugins providing them as commands are not installed here yet: `phpcs`, `phpcbf`, `rector` (dry run), `fix` (rector then phpcbf), `phpstan`, `deps` (the shared configuration of `bluenostrum/plugin-dependency-analyser`, with the ignores under `extra.bluenostrum.dependency-analyser` in `composer.json`), `infection` and `infection-diff`. Also `composer audit`, `composer validate --strict`, `composer normalize --dry-run`.
 
-This repository runs its own pipelines straight from `bin/`, configured in its own `composer.json`:
-
-| Pipeline | Runs | Use |
+| Command | Runs | Use |
 |---|---|---|
-| `bin/bluenostrum-dev check` | Every tool in parallel; prints only failed logs and a summary line (`CHECK_VERBOSE=1` for all) | An answer without a stamp |
+| `composer install` | The dependencies, then the git hooks from `captainhook.dev.json` | Fresh checkout or worktree, before any pipeline |
+| `bin/bluenostrum-dev check` | `doctor`, then every tool in parallel; prints only failed logs and a summary line (`CHECK_VERBOSE=1` for all) | An answer without a stamp |
 | `bin/bluenostrum-dev pre-commit` | `check`, skipped when the tree is unchanged since its last pass | Once before committing; the commit hook trusts its stamp |
 | `bin/bluenostrum-dev pre-push` | `check`, same stamp rule under its own stamp | Push hook |
-| `bin/bluenostrum-dev ci` | Every tool serially | CI, on PHP 8.5 (`.github/workflows/test.yml`) |
+| `bin/bluenostrum-dev ci` | Every tool serially, then Infection | CI, on PHP 8.5 (`.github/workflows/test.yml`) |
+| `bin/bluenostrum-dev phpunit`, `psalm`, `lint` | One tool | While iterating |
 
 ### Validation Loop
 
-`composer phpunit` while iterating, then `bin/bluenostrum-dev pre-commit` once. Every step passes with zero errors.
+`bin/bluenostrum-dev phpunit` while iterating, then `bin/bluenostrum-dev pre-commit` once. Every step passes with zero errors.
 
 ## Architecture
 
-- `bin/bluenostrum-dev` — The entry point, a Composer `bin`. It exports its own path as `BLUENOSTRUM_DEV`, validates the whole configuration before any tool runs, runs `doctor` before `check` and `ci`, and dispatches.
-- `src/pipeline.sh` — `paint`, `run_parallel`, `run_serial` and `run_once`, sourced. `run_once` is the stamp: a git tree hash of the watched paths' working-tree content.
-- `src/config.php` — Reads `extra.bluenostrum.captainhook` from the project's `composer.json` (the working directory) and prints one entry per line; `doctor` prints the problems on stderr, one line each with its fix. Plain PHP with no dependencies, since it runs inside every consumer.
-- `src/doctor.php` — `doctor`'s checks, required by `config.php`: `problems()` plus one `*Problems()` function per check — the hooks, the plugins, the commands the pipelines must run, the scripts they name, `minimum-stability`, the dependency analyser (plugin-dependency-analyser's `--config` in `deps`, none of `DEPENDENCY_ANALYSER_FORBIDDEN`, no root `composer-dependency-analyser.php`; what the ignores hold is left to the plugin), the layout, and, when `hasPhpCode()` finds a `*.php` under `src/` or an `autoload` path, mutation testing, the tool scripts' options and paths and the tool configurations. `TOOLS` lists per tool its forbidden options, the options whose value follows as a word of its own and its subcommands, from which `pathArguments()` tells a path from the rest. It reads XML with DOM, `phpcs.xml.dist` only for what keeps plugin-phpcs's `ConfigurationGuard` running (the `Bluenostrum` rule, no `<exclude name>` of `PHPCS_GUARD_CODES`, no `<arg name="standard">`, plugin-phpcs at `PLUGIN_PHPCS_GUARD` or later), NEON with `neon()` (a small reader for block and inline maps and lists, and quoted keys), `phpstan.neon` by walking its includes to plugin-phpstan's `extension.neon` (what PHPStan's configuration holds is left to plugin-phpstan's `NoWeakenedConfigurationRule`; `doctor` checks only that it is loaded, reached and not unregistered by `services!:`, and that `vendor/composer/installed.json` has plugin-phpstan at `PLUGIN_PHPSTAN_GUARD` or later), and `rector.php` as PHP tokens (what Rector's configuration holds is left to plugin-rector's `ConfigurationGuard`; `doctor` checks only that `rector.php` returns `Preset::for(__DIR__)`, which registers it, never followed by `withBootstrapFiles()`, and that plugin-rector is at `PLUGIN_RECTOR_GUARD` or later; `guardVersionProblems()` reads the three versions). `coveredRoot()` tells a path that covers all of `src/`, `tests/` or the project from one that covers less. It never starts a tool and stays well under a second.
+- `src/Composer/` — The Composer plugin (`Plugin`, `extra.class` in `composer.json`; the package's type is `composer-plugin`), its `Commands` capability, `Context` (the project in the working directory, its `Settings`, the installed `Plugins`, the `Pipelines` they make, Composer's bin directory and `COMPOSER_BINARY`, which Composer sets to itself and the pipelines call the commands back through) and one command per class on `PipelineCommand`, which builds the context, stops with exit 2 on malformed settings, runs `doctor` for `check` and `ci`, and runs a tool from the bin directory through `tool()`, failing with the package to require when it is missing. `composer/composer` is a dev requirement for the analysis and the tests: Composer provides its own classes, `symfony/console` and `symfony/process` to a plugin at run time.
+- `src/Pipelines.php` — What each pipeline runs: Composer's own checks, the package's `lint`, `psalm` and `phpunit` (`own()`), the commands the installed plugins declare, sorted by `ORDER`, then the project's additions; `ci` adds the project's `ci` commands and the plugins' `ci` commands last; `pre-push` is the project's list or `check`. `watch()` lists the stamped paths. `automatic()` names the commands an addition may not repeat, and `prePushRunsCheck()` finds `composer check` in a command or a script of the project's own.
+- `src/Plugins.php`, `src/Plugin.php` — The installed bluenostrum plugins (`bluenostrum/plugin-*` in Composer's local repository) with what each declares under `extra.bluenostrum.plugin`: `settings`, `check`, `ci`, `generates`, and whether Composer loads it (`composer-plugin`). A plugin declaring nothing provides no command and reads the key its name ends in.
+- `src/Settings.php`, `src/InvalidSettings.php` — The project's `extra.bluenostrum.captainhook` (`check`, `ci`, `pre-push`, `watch`) and `extra.bluenostrum.phpunit` (`testsuite`), refused with every problem at once; the old `extra.bluenostrum-dev` key stops every command with the fix.
+- `src/Runner.php`, `src/Run.php`, `src/Command.php` — `Command` is one step, a Composer command through `COMPOSER_BINARY` or a shell line through `bash -c`, with its label. `Runner::parallel()` starts every step at once (`Run` captures each one's output in order and its duration as the runner collected it) and prints the lines, the failed logs and the summary; `serial()` and `passthrough()` run one after another with the output straight through, on the terminal when there is one.
+- `src/Stamp.php` — The stamp of `pre-commit` and `pre-push`: a git tree hash of the watched paths' working-tree content, built in a scratch index, compared with `var/.stamp-<name>` and written after a success. Outside a git work tree it fails with exit 2.
+- `src/Doctor.php`, `src/Doctor/` — `doctor`'s checks, one class per concern, each `problems()` returning one line per problem with its fix: `Hooks` (the hook configuration, `captainhook.json`, `allow-plugins`), `Requirements` (the plugins and tools in `require-dev`, `minimum-stability`), `Commands` (scripts shadowing commands, unknown `extra.bluenostrum` keys, additions repeating the pipeline, `pre-push` running check), `Files` (generated files ignored and untracked, the tool configurations an installed plugin owns, `psalm.xml`, `phpunit.xml.dist`) and `Layout` (the root directories, from `git ls-files`). The package itself is exempt from the hook rules and may keep scripts named as its own commands.
+- `src/Project.php` — The project's `composer.json` as the tools read it: the sections, `extra.bluenostrum`, the autoload paths, whether it has PHP code, and the paths `lint` checks.
+- `bin/bluenostrum-dev` — Composer's application with the package's commands added, restarted without Xdebug as Composer is, setting `COMPOSER_BINARY` to itself; for this repository and the tests.
 - `bin/hook-block-self-credit` — The `commit-msg` action that blocks AI self-credit.
-- `captainhook.json` — The consumers' hook configuration; every action goes through `vendor/`. CaptainHook resolves `config.bootstrap` against this file's directory, so it is `../../autoload.php`, the project's autoloader, without which the PHAR build cannot load the commit-msg validator. `captainhook.dev.json` is the same with `bin/` paths and the default bootstrap, for this repository's own hooks; `doctor` exempts this package for that reason.
-- `tests/` — PHPUnit tests that run the real scripts. `Project` builds a throwaway git repository whose `composer.json` passes `doctor` unless a test overrides it (`Project::merge()`: maps merge, lists replace, null removes a key). `DoctorTest` builds the PHP project that passes; `PipelineTest` names its projects as the package, which `doctor` exempts, so they run whatever a test configures.
+- `captainhook.json` — The consumers' hook configuration; the pipelines run as `composer pre-commit` and `composer pre-push`, the commit-msg validator through `vendor/`. CaptainHook resolves `config.bootstrap` against this file's directory, so it is `../../autoload.php`, the project's autoloader, without which the PHAR build cannot load the validator. `captainhook.dev.json` is the same with `bin/` paths and the default bootstrap, for this repository's own hooks.
+- `tests/` — PHPUnit tests that run the commands through `bin/bluenostrum-dev` in a throwaway git repository (`Project`), with `tests/bin/composer` standing in for Composer on the `PATH` and as `COMPOSER_BINARY`: it logs each call to `composer.log` and fails on the commands `FAKE_COMPOSER_FAILS` names, so a pipeline test asserts what would run. `Project::install()` writes `vendor/composer/installed.json` with the plugins a test declares, as libraries or as Composer plugins of this package's class. `Project::merge()` merges maps, replaces lists and removes a key set to null. `DoctorTest` builds the PHP project that passes and asserts each refusal's exact message; `PipelineTest` the pipelines and the stamps; `ToolCommandTest` the tool commands against scripts that log their arguments.
 
 ## Rules
 
-- A change to the consumers' interface (the `extra` keys, the pipeline names, the hook configuration path, what `doctor` requires) changes every repository: update `README.md` in the same commit.
-- A behaviour of `bin/` or `src/` gets a test in `tests/` that runs it through `Project`; assert whole outputs, not fragments, where the output is the behaviour.
-- `src/config.php` and `src/doctor.php` stay free of Composer dependencies: they run before the consumer's autoloader is relevant and must work from `vendor/` as is. PHP extensions they use (`ext-dom`, `ext-libxml`, `ext-tokenizer`) go in `require`.
-- `doctor` has no opt-out key. A difference a repository legitimately needs changes the rule here, for every repository; each check gets a passing and a failing case in `tests/DoctorTest.php`, asserting the exact message. Before a release, run `src/config.php doctor` from the root of each consumer repository.
+- A change to the consumers' interface (the `extra` keys, the commands, the hook configuration path, what `doctor` requires, the plugin contract) changes every repository: update `README.md` in the same commit.
+- A behaviour of a command gets a test in `tests/` that runs it through `Project`; assert whole outputs, not fragments, where the output is the behaviour.
+- `doctor` has no opt-out key. A difference a repository legitimately needs changes the rule here, for every repository; each check gets a passing and a failing case in `tests/DoctorTest.php`, asserting the exact message. Before a release, run `composer doctor` from the root of each consumer repository.
 - `captainhook.json` and `captainhook.dev.json` differ only in their paths and bootstrap; change both together.
+- No command takes an argument or option that narrows a run; the configuration and `composer.json` name what runs.
 
 ## Commits
 
@@ -48,4 +53,6 @@ Conventional commits, validated by CaptainHook. No self-credit (enforced by `bin
 ## Development Standards
 
 - PHP 8.5.12+ with strict types
-- Bash with `set -uo pipefail` in entry points; functions return the status of what failed
+- The `Bluenostrum` coding standard of `bluenostrum/plugin-phpcs`
+- PHPStan level max with the shared rules of `bluenostrum/plugin-phpstan`, Psalm level 1
+- Rector from `bluenostrum/plugin-rector`'s `Preset`

@@ -9,6 +9,13 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
 
 ## [Unreleased]
 
+### Changed
+
+- The package is a Composer plugin providing the pipelines as commands: `composer check`, `ci`, `pre-commit`, `pre-push` and `doctor`, and the tool commands `lint`, `psalm`, `phpunit` (`--fail-on-skipped`), `coverage` and `fix`. The hooks run `composer pre-commit` and `composer pre-push`; `vendor/bin/bluenostrum-dev` and the bash pipelines are gone, and a repository deletes the scripts the commands replace.
+- The pipelines are built from what is installed rather than configured: `check` runs Composer's checks, the package's `lint`, `psalm` and `phpunit`, and the commands each installed bluenostrum plugin declares under `extra.bluenostrum.plugin` of its own composer.json (`deps`, `phpcs`, `rector`, `phpstan`); `ci` adds the commands declared for ci alone (`infection`) last. `extra.bluenostrum.captainhook.check` and `ci` add to the pipelines and no longer replace them; `pre-push` keeps its list, running `composer check` by default. `extra.bluenostrum.phpunit.testsuite` names the suite the unit tests are.
+- `doctor` no longer parses scripts, command lines or the tool configurations, which the plugins own and validate themselves. It requires instead that no script shadows a command a plugin provides, that every key under `extra.bluenostrum` is one an installed plugin reads, that no addition repeats what the pipeline runs, that each file a plugin generates is ignored by git and never tracked, that no tool configuration an installed plugin owns sits at the root, and that `php-parallel-lint/php-parallel-lint`, `phpunit/phpunit` and `vimeo/psalm` are required for development. The rules on the hooks, the plugins, `minimum-stability`, `psalm.xml`, `phpunit.xml.dist` and the layout stay.
+- Composer provides `symfony/console` and `symfony/process` to the plugin; `composer/composer` is a dev requirement for the analysis and the tests, and `ext-tokenizer` is no requirement any more.
+
 ## [1.5.0] - 2026-11-03
 
 ### Added

@@ -41,7 +41,7 @@
         "enabled": true,
         "actions": [
             {
-                "action": "vendor/bin/bluenostrum-dev pre-commit"
+                "action": "composer pre-commit"
             }
         ]
     },
@@ -49,7 +49,7 @@
         "enabled": true,
         "actions": [
             {
-                "action": "vendor/bin/bluenostrum-dev pre-push"
+                "action": "composer pre-push"
             }
         ]
     }

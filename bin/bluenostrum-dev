@@ -1,81 +1,32 @@
-#!/usr/bin/env bash
-#
-# The pipelines every bluenostrum PHP repository runs, configured under
-# extra.bluenostrum-dev in its composer.json. Run from the project root.
-#
-#   check       every check command at once; a line per tool, the log of
-#               each that failed and a summary line (CHECK_VERBOSE=1 prints
-#               every log)
-#   ci          every ci command one after another, stopping at the first
-#               failure
-#   pre-commit  check, skipped when the watched paths are unchanged since
-#               its last pass
-#   pre-push    the pre-push commands one after another, same stamp rule
-#   doctor      fails when the project does not take its hooks from
-#               bluenostrum/plugin-captainhook, lacks a shared plugin or a
-#               script its pipelines run, weakens a shared tool
-#               configuration, or leaves the standard layout
-#
-# check and ci run doctor first, whatever the project configures.
-set -uo pipefail
+#!/usr/bin/env php
+<?php
 
-BLUENOSTRUM_DEV=$(readlink -f "${BASH_SOURCE[0]}")
-export BLUENOSTRUM_DEV
+declare(strict_types=1);
 
-package_dir=$(dirname "$(dirname "$BLUENOSTRUM_DEV")")
+use Bluenostrum\CaptainHook\Composer\Commands;
+use Composer\Console\Application;
+use Composer\Util\Platform;
+use Composer\XdebugHandler\XdebugHandler;
 
-. "$package_dir/src/pipeline.sh"
+// Runs the package's commands in this repository and in its tests, where Composer cannot load the
+// package as a plugin (a root package never is one): Composer's own application with the commands
+// added, restarted without Xdebug as Composer restarts itself. COMPOSER_BINARY names this script,
+// so a pipeline calls the commands back through it, as Composer names itself for a project that
+// installed the package.
+require dirname(__DIR__) . '/vendor/autoload.php';
 
-# config <key>: the entries config.php prints, one per line; exits the
-# pipeline when the configuration is invalid.
-config() {
-    php "$package_dir/src/config.php" "$1" || exit
+$xdebug = new XdebugHandler('Composer');
+
+$xdebug->check();
+
+unset($xdebug);
+
+if (Platform::getEnv('COMPOSER_BINARY') === false) {
+    Platform::putEnv('COMPOSER_BINARY', (string) realpath(__FILE__));
 }
 
-usage() {
-    printf 'Usage: bluenostrum-dev check|ci|pre-commit|pre-push|doctor\n' >&2
-    exit 2
-}
+$application = new Application();
 
-doctor() {
-    php "$package_dir/src/config.php" doctor
-}
+$application->addCommands(new Commands()->getCommands());
 
-check() {
-    local -a commands
-    mapfile -t commands < <(config check)
-
-    doctor || return
-    run_parallel "${commands[@]}"
-}
-
-ci() {
-    local -a commands
-    mapfile -t commands < <(config ci)
-
-    doctor || return
-    run_serial "${commands[@]}"
-}
-
-pre_push() {
-    local -a commands
-    mapfile -t commands < <(config pre-push)
-
-    run_serial "${commands[@]}"
-}
-
-# Read up front, so an invalid configuration stops the pipeline before any
-# tool runs: process substitution would swallow config's exit.
-config check > /dev/null
-config ci > /dev/null
-config pre-push > /dev/null
-config watch > /dev/null
-
-case "${1:-}" in
-    check) check ;;
-    ci) ci ;;
-    pre-commit) run_once pre-commit check ;;
-    pre-push) run_once pre-push pre_push ;;
-    doctor) doctor ;;
-    *) usage ;;
-esac
+$application->run();
