@@ -8,7 +8,7 @@ This is the shared hooks package (`bluenostrum/plugin-captainhook`): a Composer 
 
 ## Commands
 
-Composer never loads a root package as a plugin, so this repository runs its own commands through `bin/bluenostrum-dev <command>`, Composer's application with the commands added. The other tools run as composer scripts, since the released plugins providing them as commands are not installed here yet: `phpcs`, `phpcbf`, `rector` (dry run), `fix` (rector then phpcbf), `phpstan`, `deps` (the shared configuration of `bluenostrum/plugin-dependency-analyser`, with the ignores under `extra.bluenostrum.dependency-analyser` in `composer.json`), `infection` and `infection-diff`. Also `composer audit`, `composer validate --strict`, `composer normalize --dry-run`.
+Composer never loads a root package as a plugin, so this repository runs its own commands through `bin/bluenostrum-dev <command>`, Composer's application with the commands added. The other tools come as commands from the sibling plugins installed here (`composer phpcs`, `rector`, `phpstan`, `deps`, `infection`, each with its `--fix` or `--diff` where it has one), reading this repository's additions under `extra.bluenostrum` in `composer.json`; `phpcs.xml.dist` and `phpstan.neon` are generated on every run and ignored by git. Also `composer audit`, `composer validate --strict`, `composer normalize --dry-run`.
 
 | Command | Runs | Use |
 |---|---|---|

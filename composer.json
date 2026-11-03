@@ -20,11 +20,11 @@
         "ramsey/conventional-commits": "^1.7"
     },
     "require-dev": {
-        "bluenostrum/plugin-dependency-analyser": "^1.2",
-        "bluenostrum/plugin-infection": "^1.1",
-        "bluenostrum/plugin-phpcs": "^1.14",
-        "bluenostrum/plugin-phpstan": "^1.32",
-        "bluenostrum/plugin-rector": "^1.3",
+        "bluenostrum/plugin-dependency-analyser": "^2.0",
+        "bluenostrum/plugin-infection": "^2.0",
+        "bluenostrum/plugin-phpcs": "^2.0",
+        "bluenostrum/plugin-phpstan": "^2.0",
+        "bluenostrum/plugin-rector": "^2.0",
         "composer/composer": "^2.10",
         "php-parallel-lint/php-parallel-lint": "^1.4",
         "phpunit/phpunit": "^13.4.6",
@@ -74,6 +74,11 @@
     ],
     "config": {
         "allow-plugins": {
+            "bluenostrum/plugin-dependency-analyser": true,
+            "bluenostrum/plugin-infection": true,
+            "bluenostrum/plugin-phpcs": true,
+            "bluenostrum/plugin-phpstan": true,
+            "bluenostrum/plugin-rector": true,
             "captainhook/captainhook-phar": true,
             "captainhook/plugin-composer": true,
             "dealerdirect/phpcodesniffer-composer-installer": true,
@@ -85,15 +90,6 @@
     "extra": {
         "bluenostrum": {
             "captainhook": {
-                "check": [
-                    "composer deps",
-                    "composer phpcs",
-                    "composer rector",
-                    "composer phpstan"
-                ],
-                "ci": [
-                    "composer infection"
-                ],
                 "watch": [
                     "captainhook.json",
                     "captainhook.dev.json"
@@ -156,43 +152,5 @@
             "config": "captainhook.dev.json"
         },
         "class": "Bluenostrum\\CaptainHook\\Composer\\Plugin"
-    },
-    "scripts": {
-        "deps": [
-            "@putenv XDEBUG_MODE=off",
-            "composer-dependency-analyser --config=vendor/bluenostrum/plugin-dependency-analyser/composer-dependency-analyser.php"
-        ],
-        "fix": [
-            "@putenv XDEBUG_MODE=off",
-            "rector process",
-            "@phpcbf"
-        ],
-        "infection": [
-            "Composer\\Config::disableProcessTimeout",
-            "@putenv XDEBUG_MODE=coverage",
-            "php -d memory_limit=2G -d opcache.enable_cli=1 vendor/bin/infection --configuration=vendor/bluenostrum/plugin-infection/infection.json --threads=max --show-mutations=0 --no-progress"
-        ],
-        "infection-diff": [
-            "Composer\\Config::disableProcessTimeout",
-            "@putenv XDEBUG_MODE=coverage",
-            "git add --intent-to-add --all -- src",
-            "php -d memory_limit=2G -d opcache.enable_cli=1 vendor/bin/infection --configuration=vendor/bluenostrum/plugin-infection/infection.json --threads=max --show-mutations=0 --no-progress --git-diff-filter=AM --git-diff-base=origin/main --ignore-msi-with-no-mutations"
-        ],
-        "phpcbf": [
-            "@putenv XDEBUG_MODE=off",
-            "php -d memory_limit=2G vendor/bin/phpcbf"
-        ],
-        "phpcs": [
-            "@putenv XDEBUG_MODE=off",
-            "php -d memory_limit=2G vendor/bin/phpcs -s --colors --cache"
-        ],
-        "phpstan": [
-            "@putenv XDEBUG_MODE=off",
-            "phpstan analyse --memory-limit 2G"
-        ],
-        "rector": [
-            "@putenv XDEBUG_MODE=off",
-            "rector process --dry-run"
-        ]
     }
 }

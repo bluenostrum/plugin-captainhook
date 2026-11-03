@@ -248,7 +248,7 @@ final readonly class Project
     /**
      * Runs a command of the package from the project root, as "composer <command>" runs it, with
      * the fake Composer standing in for Composer, no colours, and a root version Composer need not
-     * guess from git.
+     * guess from git, and no COMPOSER of the caller pointing it at another manifest.
      *
      * @param list<string>          $arguments
      * @param array<string, string> $environment
@@ -262,6 +262,7 @@ final readonly class Project
             $this->root,
             [
                 'NO_COLOR' => '1',
+                'COMPOSER' => false,
                 'COMPOSER_BINARY' => self::BIN . '/composer',
                 'PATH' => self::BIN . ':' . (is_string($path) ? $path : ''),
                 'COMPOSER_ROOT_VERSION' => '1.0.0',

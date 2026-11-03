@@ -1,3 +1,5 @@
 /var
 /vendor
+/phpcs.xml.dist
+/phpstan.neon
 .claude/worktrees/
