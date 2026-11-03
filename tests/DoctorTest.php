@@ -317,6 +317,19 @@ final class DoctorTest extends TestCase
                 . "        - identifier: argument.type\n          paths:\n              - src/Legacy/Thing.php\n"],
         ];
 
+        yield 'plugin-phpstan is listed the Composer 1 way, at a later tagged version' => [
+            [],
+            ['vendor/composer/installed.json' => '[{"name": "phpstan/phpstan", "version": "2.3.4"}, {"name": "bluenostrum/plugin-phpstan", "version": "v1.33.0"}]'],
+        ];
+
+        yield 'phpstan replaces the rules and parameters, which NoWeakenedConfigurationRule judges itself' => [
+            [],
+            [
+                'phpstan.neon' => "includes:\n    - vendor/bluenostrum/plugin-phpstan/extension.neon\n"
+                    . "rules!:\n    - App\\Foo\nparameters!:\n    level: 5\n",
+            ],
+        ];
+
         yield 'rector skips paths, and rules for paths' => [
             [],
             ['rector.php' => <<<'PHP'
@@ -526,44 +539,10 @@ final class DoctorTest extends TestCase
             "phpcs.xml.dist is not valid XML.\n",
         ];
 
-        yield 'phpstan leaves out the shared rules and lowers what they set' => [
+        yield 'phpstan leaves out the shared rules' => [
             [],
-            ['phpstan.neon' => "parameters:\n    level: 8\n    checkUninitializedProperties: false\n"
-                . "    treatPhpDocTypesAsCertain: false\n    strictRules:\n        booleansInConditions: no\n"
-                . "    type_coverage:\n        param: 50\n"],
-            "phpstan.neon must include vendor/bluenostrum/plugin-phpstan/extension.neon, directly or through bluenostrum/framework's or the project's own extension.neon.\n"
-            . "phpstan.neon must not set parameters.level to 8: the shared extension.neon sets it to max.\n"
-            . "phpstan.neon must not set parameters.checkUninitializedProperties to false: the shared extension.neon sets it to true.\n"
-            . "phpstan.neon must not set parameters.treatPhpDocTypesAsCertain to false: it switches off a check the shared rules run.\n"
-            . "phpstan.neon must not set parameters.strictRules.booleansInConditions to false: it switches off a check the shared rules run.\n"
-            . "phpstan.neon must not set parameters.type_coverage.param to 50: the shared extension.neon sets it to 100.\n",
-        ];
-
-        yield 'phpstan weakens through quoted keys, inline maps and replaced lists' => [
-            [],
-            ['phpstan.neon' => "includes: [vendor/bluenostrum/plugin-phpstan/extension.neon]\n"
-                . "parameters:\n    'level': 5\n    paths!:\n        - src\n"
-                . "    strictRules: {allRules: false, noVariableVariables: true}\n"],
-            "phpstan.neon must not set parameters.paths!: the ! replaces what the shared extension.neon sets; add to paths instead.\n"
-            . "phpstan.neon must not set parameters.level to 5: the shared extension.neon sets it to max.\n"
-            . "phpstan.neon must not set parameters.strictRules.allRules to false: it switches off a check the shared rules run.\n",
-        ];
-
-        yield 'phpstan ignores and excludes too much, and includes a baseline' => [
-            [],
-            ['phpstan.neon' => "includes:\n    - vendor/bluenostrum/plugin-phpstan/extension.neon\n    - phpstan-baseline.neon\n"
-                . "parameters:\n    ignoreErrors:\n        - '#Call to an undefined method#'\n"
-                . "        - identifier: argument.type\n"
-                . "        -\n            identifier: missingType.iterableValue\n            path: src/*\n"
-                . "    excludePaths:\n        - src\n        - tests/Fixture\n"],
-            'phpstan.neon must scope the ignoreErrors entry for #Call to an undefined method# with path: or paths:,'
-            . " so it ignores only where it must.\n"
-            . "phpstan.neon must scope the ignoreErrors entry for argument.type with path: or paths:, so it ignores only where it must.\n"
-            . 'phpstan.neon must not ignore missingType.iterableValue in all of src/:'
-            . " scope the ignoreErrors entry to the files that need it.\n"
-            . "phpstan.neon must not exclude all of src/ from analysis: exclude only the files that need it.\n"
-            . 'phpstan.neon must not include phpstan-baseline.neon:'
-            . " fix the baselined errors, or scope an ignoreErrors entry to each file.\n",
+            ['phpstan.neon' => "parameters:\n    level: 8\n"],
+            "phpstan.neon must include vendor/bluenostrum/plugin-phpstan/extension.neon, directly or through bluenostrum/framework's or the project's own extension.neon.\n",
         ];
 
         yield 'phpstan takes its rules from an extension.neon that skips the shared one' => [
@@ -572,18 +551,26 @@ final class DoctorTest extends TestCase
                 'phpstan.neon' => "includes:\n    - extension.neon\n",
                 'extension.neon' => "parameters:\n    level: 5\n",
             ],
-            "phpstan.neon must include vendor/bluenostrum/plugin-phpstan/extension.neon, directly or through bluenostrum/framework's or the project's own extension.neon.\n"
-            . "extension.neon must not set parameters.level to 5: the shared extension.neon sets it to max.\n",
+            "phpstan.neon must include vendor/bluenostrum/plugin-phpstan/extension.neon, directly or through bluenostrum/framework's or the project's own extension.neon.\n",
         ];
 
-        yield 'phpstan includes the shared rules and a file of its own that weakens them' => [
+        yield 'phpstan replaces the services, in its own file and in one it includes' => [
             [],
             [
-                'phpstan.neon' => "includes:\n    - vendor/bluenostrum/plugin-phpstan/extension.neon\n    - resources/phpstan/local.neon\n",
-                'resources/phpstan/local.neon' => "parameters:\n    checkUninitializedProperties: off\n",
+                'phpstan.neon' => "includes:\n    - vendor/bluenostrum/plugin-phpstan/extension.neon\n    - resources/phpstan/local.neon\n"
+                    . "services!:\n    - App\\Foo\n",
+                'resources/phpstan/local.neon' => "services!:\n    - App\\Bar\n",
             ],
-            'resources/phpstan/local.neon must not set parameters.checkUninitializedProperties to false:'
-            . " the shared extension.neon sets it to true.\n",
+            'phpstan.neon must not replace services with services!: it unregisters NoWeakenedConfigurationRule,'
+            . " which the shared extension.neon registers there; add to services instead.\n"
+            . 'resources/phpstan/local.neon must not replace services with services!: it unregisters NoWeakenedConfigurationRule,'
+            . " which the shared extension.neon registers there; add to services instead.\n",
+        ];
+
+        yield 'phpstan replaces its includes, dropping the shared ones' => [
+            [],
+            ['phpstan.neon' => "includes!:\n    - vendor/bluenostrum/plugin-phpstan/extension.neon\n"],
+            "phpstan.neon must include vendor/bluenostrum/plugin-phpstan/extension.neon, directly or through bluenostrum/framework's or the project's own extension.neon.\n",
         ];
 
         yield 'phpstan includes an extension.neon that does not exist' => [
@@ -595,9 +582,17 @@ final class DoctorTest extends TestCase
 
         yield 'phpstan includes the shared rules before composer install' => [
             [],
-            ['vendor/bluenostrum/plugin-phpstan/extension.neon' => null],
-            'phpstan.neon includes vendor/bluenostrum/plugin-phpstan/extension.neon, which does not exist:'
+            ['vendor/bluenostrum/plugin-phpstan/extension.neon' => null, 'vendor/composer/installed.json' => null],
+            "bluenostrum/plugin-phpstan is not installed: run composer install.\n"
+            . 'phpstan.neon includes vendor/bluenostrum/plugin-phpstan/extension.neon, which does not exist:'
             . " run composer install.\n",
+        ];
+
+        yield 'plugin-phpstan predates NoWeakenedConfigurationRule' => [
+            [],
+            ['vendor/composer/installed.json' => '{"packages": [{"name": "bluenostrum/plugin-phpstan", "version": "1.31.2"}]}'],
+            'bluenostrum/plugin-phpstan is 1.31.2, which lacks NoWeakenedConfigurationRule:'
+            . " composer require --dev bluenostrum/plugin-phpstan:^1.32.0.\n",
         ];
 
         yield 'rector configures itself' => [
@@ -724,6 +719,7 @@ final class DoctorTest extends TestCase
             'phpcs.xml.dist' => '<?xml version="1.0"?><ruleset><rule ref="Bluenostrum"/><file>src</file></ruleset>',
             'phpstan.neon' => "includes:\n    - vendor/bluenostrum/plugin-phpstan/extension.neon\n",
             'vendor/bluenostrum/plugin-phpstan/extension.neon' => self::SHARED_PHPSTAN,
+            'vendor/composer/installed.json' => '{"packages": [{"name": "bluenostrum/plugin-phpstan", "version": "1.32.0"}]}',
             'rector.php' => "<?php\n\ndeclare(strict_types=1);\n\nuse Bluenostrum\\Rector\\Preset;\n\nreturn Preset::for(__DIR__);\n",
             'psalm.xml' => self::PSALM_OPEN . '<projectFiles><directory name="src"/><directory name="tests"/></projectFiles></psalm>',
             'phpunit.xml.dist' => self::PHPUNIT,

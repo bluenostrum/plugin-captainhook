@@ -15,6 +15,9 @@ declare(strict_types=1);
  * runs every tool and mutation testing on the shared configurations, and
  * weakens none of them. Skipping or ignoring stays allowed for paths
  * inside src/ and tests/; for all of src/, and for all of a project, never.
+ * What PHPStan's configuration holds is checked inside PHPStan, by
+ * plugin-phpstan's NoWeakenedConfigurationRule; doctor checks that the
+ * rule is installed and loaded.
  */
 
 // The packages every repository requires for development; the four tool
@@ -69,12 +72,14 @@ const TOOLS = [
 
 const CONFIG_OPTIONS = ['--configuration', '--config', '-c'];
 
+const PLUGIN_PHPSTAN = 'bluenostrum/plugin-phpstan';
+
 // What PHPStan reads its shared rules from; plugin-phpstan reads its own.
 const SHARED_PHPSTAN = 'vendor/bluenostrum/plugin-phpstan/extension.neon';
 
-// PHPStan parameters on by default or through phpstan-strict-rules
-// (strictRules.*), which no configuration may switch off.
-const PHPSTAN_NEVER_FALSE = ['treatPhpDocTypesAsCertain', 'reportUnmatchedIgnoredErrors'];
+// The first plugin-phpstan release with NoWeakenedConfigurationRule, which
+// checks what the PHPStan configuration holds.
+const PLUGIN_PHPSTAN_GUARD = '1.32.0';
 
 // The <phpunit> attributes phpunit.xml.dist must set, in the order reported.
 const PHPUNIT_ATTRIBUTES = [
@@ -938,39 +943,6 @@ function neonSplit(string $inner): array
 }
 
 /**
- * The scalar parameters by dotted key; a key's "!" stays on it.
- *
- * @param array<array-key, mixed> $map
- *
- * @return array<string, string>
- */
-function neonScalars(array $map, string $prefix = ''): array
-{
-    $scalars = [];
-
-    foreach ($map as $key => $value) {
-        $name = $prefix . $key;
-
-        if (is_string($value)) {
-            $scalars[$name] = $value;
-        } elseif (is_array($value) && $value !== [] && ! array_is_list($value)) {
-            $scalars = [...$scalars, ...neonScalars($value, $name . '.')];
-        }
-    }
-
-    return $scalars;
-}
-
-function neonBool(string $value): string
-{
-    return match (strtolower($value)) {
-        'true', 'yes', 'on' => 'true',
-        'false', 'no', 'off' => 'false',
-        default => $value,
-    };
-}
-
-/**
  * Where an include resolves to, relative to the project root.
  */
 function neonInclude(string $include, string $from): string
@@ -1001,12 +973,14 @@ function neonInclude(string $include, string $from): string
 }
 
 /**
+ * PHPStan runs plugin-phpstan's NoWeakenedConfigurationRule, which fails
+ * the analysis whenever the configuration PHPStan runs with is weaker than
+ * the shared one; what that configuration holds is left to the rule. So
  * phpstan.neon reaches plugin-phpstan's extension.neon through its
  * includes, directly or through another bluenostrum package's or the
- * project's own; plugin-phpstan reaches its own extension.neon. Every file
- * on the way, phpstan.neon first, keeps each parameter the shared file
- * sets, switches nothing off, includes no baseline, and ignores or excludes
- * only paths it names.
+ * project's own; no file on the way replaces a whole section with key!:,
+ * which could drop the rule; and the installed plugin-phpstan has the rule.
+ * plugin-phpstan reaches its own extension.neon.
  *
  * @param array<string, mixed> $composer
  *
@@ -1018,11 +992,9 @@ function phpstanProblems(array $composer): array
         return ['phpstan.neon must exist: the project has PHP code to check.'];
     }
 
-    $shared = ($composer['name'] ?? null) === 'bluenostrum/plugin-phpstan' ? 'extension.neon' : SHARED_PHPSTAN;
-    $locked = is_file($shared) ? neonScalars(neon((string) file_get_contents($shared))['parameters'] ?? []) : [];
-    unset($locked['tmpDir']);
-
-    $problems = [];
+    $own = ($composer['name'] ?? null) === PLUGIN_PHPSTAN;
+    $shared = $own ? 'extension.neon' : SHARED_PHPSTAN;
+    $problems = $own ? [] : pluginPhpstanVersionProblems();
     $reached = false;
     $queue = ['phpstan.neon'];
     $seen = ['phpstan.neon' => true];
@@ -1030,8 +1002,13 @@ function phpstanProblems(array $composer): array
     while ($queue !== []) {
         $file = array_shift($queue);
         $config = neon((string) file_get_contents($file));
-        $parameters = is_array($config['parameters'] ?? null) ? $config['parameters'] : [];
-        array_push($problems, ...weakenedPhpstan($file, $parameters, $locked));
+
+        if (array_key_exists('services!', $config)) {
+            $problems[] = sprintf(
+                '%s must not replace services with services!: it unregisters NoWeakenedConfigurationRule, which the shared extension.neon registers there; add to services instead.',
+                $file,
+            );
+        }
 
         foreach (is_array($config['includes'] ?? null) ? $config['includes'] : [] as $include) {
             if (! is_string($include)) {
@@ -1039,12 +1016,6 @@ function phpstanProblems(array $composer): array
             }
 
             $path = neonInclude($include, $file);
-
-            if (str_contains(basename($path), 'baseline')) {
-                $problems[] = sprintf('%s must not include %s: fix the baselined errors, or scope an ignoreErrors entry to each file.', $file, $include);
-
-                continue;
-            }
 
             if ($path === $shared) {
                 $reached = true;
@@ -1077,61 +1048,51 @@ function phpstanProblems(array $composer): array
 }
 
 /**
- * @param array<array-key, mixed> $parameters
- * @param array<string, string> $locked the scalar parameters the shared extension.neon sets
+ * A problem when the installed plugin-phpstan predates
+ * NoWeakenedConfigurationRule, or is not installed.
  *
  * @return list<string>
  */
-function weakenedPhpstan(string $file, array $parameters, array $locked): array
+function pluginPhpstanVersionProblems(): array
 {
-    $problems = [];
+    $version = installedVersion(PLUGIN_PHPSTAN);
 
-    foreach (array_keys($parameters) as $key) {
-        if (str_ends_with((string) $key, '!')) {
-            $problems[] = sprintf('%1$s must not set parameters.%2$s: the ! replaces what the shared extension.neon sets; add to %3$s instead.', $file, $key, rtrim((string) $key, '!'));
+    if ($version === null) {
+        return [sprintf('%s is not installed: run composer install.', PLUGIN_PHPSTAN)];
+    }
+
+    if (preg_match('/^v?(\d+\.\d+\.\d+)/', $version, $match) === 1 && version_compare($match[1], PLUGIN_PHPSTAN_GUARD, '<')) {
+        return [sprintf(
+            '%1$s is %2$s, which lacks NoWeakenedConfigurationRule: composer require --dev %1$s:^%3$s.',
+            PLUGIN_PHPSTAN,
+            $version,
+            PLUGIN_PHPSTAN_GUARD,
+        )];
+    }
+
+    return [];
+}
+
+/**
+ * The version Composer installed of the package, from
+ * vendor/composer/installed.json, or null when it is not there.
+ */
+function installedVersion(string $package): ?string
+{
+    if (! is_file('vendor/composer/installed.json')) {
+        return null;
+    }
+
+    $installed = json_decode((string) file_get_contents('vendor/composer/installed.json'), true);
+    $packages = is_array($installed) ? ($installed['packages'] ?? $installed) : [];
+
+    foreach (is_array($packages) ? $packages : [] as $entry) {
+        if (is_array($entry) && ($entry['name'] ?? null) === $package && is_string($entry['version'] ?? null)) {
+            return $entry['version'];
         }
     }
 
-    foreach (neonScalars($parameters) as $key => $value) {
-        $value = neonBool($value);
-        $name = str_replace('!', '', $key);
-
-        if (isset($locked[$name]) && $value !== neonBool($locked[$name])) {
-            $problems[] = sprintf('%s must not set parameters.%s to %s: the shared extension.neon sets it to %s.', $file, $name, $value, $locked[$name]);
-        } elseif ($value === 'false' && (in_array($name, PHPSTAN_NEVER_FALSE, true) || str_starts_with($name, 'strictRules.'))) {
-            $problems[] = sprintf('%s must not set parameters.%s to false: it switches off a check the shared rules run.', $file, $name);
-        }
-    }
-
-    foreach (is_array($parameters['ignoreErrors'] ?? null) ? $parameters['ignoreErrors'] : [] as $entry) {
-        $label = is_string($entry) ? $entry : (string) ($entry['identifier'] ?? $entry['message'] ?? $entry['messages'][0] ?? '?');
-        $paths = is_array($entry) ? [...(isset($entry['path']) ? [$entry['path']] : []), ...(is_array($entry['paths'] ?? null) ? $entry['paths'] : [])] : [];
-
-        if ($paths === []) {
-            $problems[] = sprintf('%s must scope the ignoreErrors entry for %s with path: or paths:, so it ignores only where it must.', $file, $label);
-        }
-
-        foreach ($paths as $path) {
-            $root = is_string($path) ? coveredRoot($path, ['src']) : null;
-
-            if ($root !== null) {
-                $problems[] = sprintf('%s must not ignore %s in %s: scope the ignoreErrors entry to the files that need it.', $file, $label, scope($root));
-            }
-        }
-    }
-
-    $excluded = $parameters['excludePaths'] ?? [];
-    $excluded = is_array($excluded) && ! array_is_list($excluded) ? array_merge(...array_values(array_filter($excluded, is_array(...)))) : $excluded;
-
-    foreach (is_array($excluded) ? $excluded : [] as $path) {
-        $root = is_string($path) ? coveredRoot($path, ['src', 'tests']) : null;
-
-        if ($root !== null) {
-            $problems[] = sprintf('%s must not exclude %s from analysis: exclude only the files that need it.', $file, scope($root));
-        }
-    }
-
-    return $problems;
+    return null;
 }
 
 /**
