@@ -30,20 +30,6 @@ final readonly class Plugins
         return $this->plugins;
     }
 
-    /** @return array<string, string> each command check and ci run, by the plugin providing it */
-    public function checkCommands(): array
-    {
-        $commands = [];
-
-        foreach ($this->plugins as $plugin) {
-            foreach ($plugin->check as $command) {
-                $commands[$command] = $plugin->name;
-            }
-        }
-
-        return $commands;
-    }
-
     /** @return array<string, string> each command only ci runs, by the plugin providing it */
     public function ciCommands(): array
     {
@@ -132,5 +118,19 @@ final readonly class Plugins
         }
 
         return $keys;
+    }
+
+    /** @return array<string, string> each command verify and ci run, by the plugin providing it */
+    public function verifyCommands(): array
+    {
+        $commands = [];
+
+        foreach ($this->plugins as $plugin) {
+            foreach ($plugin->verify as $command) {
+                $commands[$command] = $plugin->name;
+            }
+        }
+
+        return $commands;
     }
 }

@@ -60,7 +60,7 @@ final readonly class Hooks
 
         if (! $project->allowsPlugin('ergebnis/composer-normalize')) {
             $problems[] = "config.allow-plugins must allow ergebnis/composer-normalize, the package's plugin behind"
-                . ' "composer normalize", which check and ci run.';
+                . ' "composer normalize", which verify and ci run.';
         }
 
         foreach ($plugins->composerPlugins() as $plugin) {

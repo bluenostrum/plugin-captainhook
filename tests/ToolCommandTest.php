@@ -91,8 +91,8 @@ final class ToolCommandTest extends TestCase
         $project = $this->project();
 
         $project->install([
-            'bluenostrum/plugin-phpcs' => ['check' => ['phpcs']],
-            'bluenostrum/plugin-rector' => ['check' => ['rector']],
+            'bluenostrum/plugin-phpcs' => ['verify' => ['phpcs']],
+            'bluenostrum/plugin-rector' => ['verify' => ['rector']],
         ]);
 
         $process = $project->run('fix');
@@ -163,7 +163,7 @@ final class ToolCommandTest extends TestCase
         Assert::assertSame([CommandProvider::class => Commands::class], $plugin->getCapabilities());
 
         Assert::assertSame(
-            ['check', 'ci', 'pre-commit', 'pre-push', 'doctor', 'lint', 'psalm', 'phpunit', 'coverage', 'fix'],
+            ['verify', 'ci', 'pre-commit', 'pre-push', 'doctor', 'lint', 'psalm', 'phpunit', 'coverage', 'fix'],
             array_map(
                 static fn (BaseCommand $command): string|null => $command->getName(),
                 new Commands()->getCommands(),
@@ -209,7 +209,7 @@ final class ToolCommandTest extends TestCase
             'extra' => [
                 'bluenostrum' => [
                     'captainhook' => [
-                        'check' => ["true\nfalse"],
+                        'verify' => ["true\nfalse"],
                         'ci' => ['first' => 'true'],
                         'pre-push' => [],
                         'watch' => [1],
@@ -225,8 +225,8 @@ final class ToolCommandTest extends TestCase
 
         Assert::assertSame(
             $project->path('composer.json') . " holds settings the pipelines cannot run with:\n"
-            . "- extra.bluenostrum.captainhook.run is no setting: the settings are check, ci, pre-push and watch.\n"
-            . "- extra.bluenostrum.captainhook.check holds an entry that is not a one-line command.\n"
+            . "- extra.bluenostrum.captainhook.run is no setting: the settings are verify, ci, pre-push and watch.\n"
+            . "- extra.bluenostrum.captainhook.verify holds an entry that is not a one-line command.\n"
             . "- extra.bluenostrum.captainhook.ci must be a list of commands.\n"
             . "- extra.bluenostrum.captainhook.pre-push must be a non-empty list of commands.\n"
             . "- extra.bluenostrum.captainhook.watch must hold paths only.\n",

@@ -37,13 +37,13 @@ final readonly class Runner
 
     /**
      * Colours when stdout is a terminal and NO_COLOR is unset or empty; prints every log under
-     * CHECK_VERBOSE=1.
+     * VERIFY_VERBOSE=1.
      */
     public static function fromEnvironment(): self
     {
         return new self(
             stream_isatty(STDOUT) && (getenv('NO_COLOR') === false || getenv('NO_COLOR') === ''),
-            getenv('CHECK_VERBOSE') === '1',
+            getenv('VERIFY_VERBOSE') === '1',
         );
     }
 

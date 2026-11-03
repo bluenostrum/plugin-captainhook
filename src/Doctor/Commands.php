@@ -23,8 +23,8 @@ use function trim;
 
 /**
  * No script shadows a command a plugin provides, which Composer would skip; every key under
- * extra.bluenostrum is one an installed plugin reads; an addition to check or ci names no
- * command the pipeline runs already; and pre-push runs check.
+ * extra.bluenostrum is one an installed plugin reads; an addition to verify or ci names no
+ * command the pipeline runs already; and pre-push runs verify.
  *
  * @internal
  */
@@ -32,7 +32,7 @@ final readonly class Commands
 {
     /** The commands the package provides, which no script may shadow. */
     public const array OWN = [
-        'check',
+        'verify',
         'ci',
         'pre-commit',
         'pre-push',
@@ -56,7 +56,7 @@ final readonly class Commands
 
         $captainhook = self::map($project->settings(Settings::KEY));
 
-        foreach (['check', 'ci'] as $key) {
+        foreach (['verify', 'ci'] as $key) {
             foreach (self::strings($captainhook[$key] ?? null) as $addition) {
                 $command = trim((string) preg_replace('/\s+/', ' ', $addition));
 
@@ -73,8 +73,8 @@ final readonly class Commands
             }
         }
 
-        if (! $pipelines->prePushRunsCheck()) {
-            $problems[] = 'extra.bluenostrum.captainhook.pre-push must run "composer check", directly or from a'
+        if (! $pipelines->prePushRunsVerify()) {
+            $problems[] = 'extra.bluenostrum.captainhook.pre-push must run "composer verify", directly or from a'
                 . " script of the project's own.";
         }
 
@@ -140,7 +140,7 @@ final readonly class Commands
             }
         }
 
-        $provided = [...$provided, ...$plugins->checkCommands(), ...$plugins->ciCommands()];
+        $provided = [...$provided, ...$plugins->verifyCommands(), ...$plugins->ciCommands()];
 
         $problems = [];
 

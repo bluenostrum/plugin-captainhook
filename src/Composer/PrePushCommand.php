@@ -11,12 +11,12 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputInterface;
 
 /**
- * composer pre-push: the project's pre-push commands one after another, or check, skipped when no
+ * composer pre-push: the project's pre-push commands one after another, or verify, skipped when no
  * watched path changed since its last pass.
  */
 #[AsCommand(
     name: 'pre-push',
-    description: 'Runs the pre-push commands, or check, unless no watched path changed since its last pass',
+    description: 'Runs the pre-push commands, or verify, unless no watched path changed since its last pass',
 )]
 final class PrePushCommand extends PipelineCommand
 {
@@ -31,7 +31,7 @@ final class PrePushCommand extends PipelineCommand
             'pre-push',
             $context->pipelines->watch(),
             fn (): int => $commands === null
-                ? ($this->doctor($context) ? $runner->parallel($context->pipelines->check()) : 1)
+                ? ($this->doctor($context) ? $runner->parallel($context->pipelines->verify()) : 1)
                 : $runner->serial($commands),
         );
     }

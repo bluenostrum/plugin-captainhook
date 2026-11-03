@@ -22,10 +22,10 @@ use function trim;
 use function usort;
 
 /**
- * What each pipeline runs. check: Composer's own checks, the package's lint, psalm and phpunit,
- * the commands the installed plugins declare for check, then the project's additions. ci:
- * check's commands, the project's ci additions, then the commands the plugins declare for ci alone,
- * mutation testing last. pre-push: the project's commands, or check. The project adds to the
+ * What each pipeline runs. verify: Composer's own checks, the package's lint, psalm and phpunit,
+ * the commands the installed plugins declare for verify, then the project's additions. ci:
+ * verify's commands, the project's ci additions, then the commands the plugins declare for ci alone,
+ * mutation testing last. pre-push: the project's commands, or verify. The project adds to the
  * pipelines and never replaces them.
  *
  * @internal Not part of the package's API; the commands are.
@@ -38,8 +38,8 @@ final readonly class Pipelines
     /** The order the tools run in ci, fastest first; a command not named here follows, by name. */
     private const array ORDER = ['lint', 'deps', 'phpcs', 'rector', 'phpstan', 'psalm', 'phpunit'];
 
-    /** The pattern of a command that runs check. */
-    private const string CHECK = '/composer\s+check(\s|$)/m';
+    /** The pattern of a command that runs verify. */
+    private const string VERIFY = '/composer\s+verify(\s|$)/m';
 
     /**
      * Watched whenever they exist, besides the autoload directories: the files that change what a
@@ -63,7 +63,7 @@ final readonly class Pipelines
     }
 
     /**
-     * The labels of the commands check runs before the project's additions, for doctor to refuse
+     * The labels of the commands verify runs before the project's additions, for doctor to refuse
      * an addition naming one of them.
      *
      * @return list<string>
@@ -74,23 +74,17 @@ final readonly class Pipelines
     }
 
     /** @return list<Command> */
-    public function check(): array
-    {
-        return [...$this->shared(), ...array_map(Command::shell(...), $this->settings->check)];
-    }
-
-    /** @return list<Command> */
     public function ci(): array
     {
         return [
-            ...$this->check(),
+            ...$this->verify(),
             ...array_map(Command::shell(...), $this->settings->ci),
             ...$this->sorted(array_keys($this->plugins->ciCommands())),
         ];
     }
 
     /**
-     * The names of the tool commands the package itself provides to check: lint always, psalm and
+     * The names of the tool commands the package itself provides to verify: lint always, psalm and
      * phpunit when the project has PHP code.
      *
      * @return list<string>
@@ -100,7 +94,7 @@ final readonly class Pipelines
         return $this->project->hasPhpCode() ? ['lint', 'psalm', 'phpunit'] : ['lint'];
     }
 
-    /** @return list<Command>|null the project's pre-push commands, or null to run check */
+    /** @return list<Command>|null the project's pre-push commands, or null to run verify */
     public function prePush(): array|null
     {
         $prePush = $this->settings->prePush;
@@ -108,8 +102,8 @@ final readonly class Pipelines
         return $prePush === null ? null : array_map(Command::shell(...), $prePush);
     }
 
-    /** Whether the project's pre-push commands run check, directly or through a script of the project's own. */
-    public function prePushRunsCheck(): bool
+    /** Whether the project's pre-push commands run verify, directly or through a script of the project's own. */
+    public function prePushRunsVerify(): bool
     {
         $prePush = $this->settings->prePush;
 
@@ -120,10 +114,10 @@ final readonly class Pipelines
         return array_any($prePush, $this->runsCheck(...));
     }
 
-    /** Whether the command runs check, or is a script of the project's own that does. */
+    /** Whether the command runs verify, or is a script of the project's own that does. */
     private function runsCheck(string $command): bool
     {
-        if (preg_match(self::CHECK, $command) === 1) {
+        if (preg_match(self::VERIFY, $command) === 1) {
             return true;
         }
 
@@ -135,7 +129,7 @@ final readonly class Pipelines
 
         $script = $this->project->root . '/' . $program;
 
-        return is_file($script) && preg_match(self::CHECK, (string) file_get_contents($script)) === 1;
+        return is_file($script) && preg_match(self::VERIFY, (string) file_get_contents($script)) === 1;
     }
 
     /**
@@ -151,7 +145,7 @@ final readonly class Pipelines
             $composer[] = Command::composer($this->composer, ...$arguments);
         }
 
-        return [...$composer, ...$this->sorted([...$this->own(), ...array_keys($this->plugins->checkCommands())])];
+        return [...$composer, ...$this->sorted([...$this->own(), ...array_keys($this->plugins->verifyCommands())])];
     }
 
     /**
@@ -170,6 +164,12 @@ final readonly class Pipelines
         usort($names, static fn (string $a, string $b): int => $rank($a) <=> $rank($b));
 
         return array_map(fn (string $name): Command => Command::composer($this->composer, $name), $names);
+    }
+
+    /** @return list<Command> */
+    public function verify(): array
+    {
+        return [...$this->shared(), ...array_map(Command::shell(...), $this->settings->verify)];
     }
 
     /**

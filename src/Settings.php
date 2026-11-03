@@ -14,7 +14,7 @@ use function str_contains;
 use function trim;
 
 /**
- * The project's settings under extra.bluenostrum.captainhook (the commands check and ci run
+ * The project's settings under extra.bluenostrum.captainhook (the commands verify and ci run
  * besides the shared ones, the commands pre-push runs, the paths the stamps watch) and
  * extra.bluenostrum.phpunit (the test suite the unit tests are), refused with every problem at
  * once when one is malformed.
@@ -31,19 +31,19 @@ final class Settings
 
     private const string PHPUNIT_AT = 'extra.bluenostrum.' . self::PHPUNIT_KEY;
 
-    private const array KEYS = ['check', 'ci', 'pre-push', 'watch'];
+    private const array KEYS = ['verify', 'ci', 'pre-push', 'watch'];
 
     /** @var list<string> */
     private array $problems = [];
 
     /**
-     * @param list<string>      $check   commands check and ci run besides the shared ones
-     * @param list<string>      $ci      commands ci runs besides check's
-     * @param list<string>|null $prePush commands pre-push runs; null runs check
+     * @param list<string>      $verify  commands verify and ci run besides the shared ones
+     * @param list<string>      $ci      commands ci runs besides verify's
+     * @param list<string>|null $prePush commands pre-push runs; null runs verify
      * @param list<string>      $watch   paths the stamps fingerprint besides the defaults
      */
     public function __construct(
-        public readonly array $check,
+        public readonly array $verify,
         public readonly array $ci,
         public readonly array|null $prePush,
         public readonly array $watch,
@@ -150,14 +150,14 @@ final class Settings
             }
 
             $this->problems[] = sprintf(
-                '%s.%s is no setting: the settings are check, ci, pre-push and watch.',
+                '%s.%s is no setting: the settings are verify, ci, pre-push and watch.',
                 self::AT,
                 $key,
             );
         }
 
         return new self(
-            $this->additions('check', $captainhook['check'] ?? null),
+            $this->additions('verify', $captainhook['verify'] ?? null),
             $this->additions('ci', $captainhook['ci'] ?? null),
             $this->prePush($captainhook['pre-push'] ?? null),
             $this->paths($captainhook['watch'] ?? null),
@@ -194,7 +194,7 @@ final class Settings
     }
 
     /**
-     * The commands pre-push runs; null, running check, when the key is left out.
+     * The commands pre-push runs; null, running verify, when the key is left out.
      *
      * @return list<string>|null
      */

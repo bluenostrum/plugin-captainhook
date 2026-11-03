@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Bluenostrum\CaptainHook\Tests;
 
-use Bluenostrum\CaptainHook\Composer\CheckCommand;
 use Bluenostrum\CaptainHook\Composer\CiCommand;
 use Bluenostrum\CaptainHook\Composer\PreCommitCommand;
 use Bluenostrum\CaptainHook\Composer\PrePushCommand;
+use Bluenostrum\CaptainHook\Composer\VerifyCommand;
 use Bluenostrum\CaptainHook\Pipelines;
 use Bluenostrum\CaptainHook\Runner;
 use Bluenostrum\CaptainHook\Stamp;
@@ -20,7 +20,7 @@ use PHPUnit\Framework\TestCase;
 use function file_get_contents;
 use function sprintf;
 
-#[CoversClass(CheckCommand::class)]
+#[CoversClass(VerifyCommand::class)]
 #[CoversClass(CiCommand::class)]
 #[CoversClass(PreCommitCommand::class)]
 #[CoversClass(PrePushCommand::class)]
@@ -29,24 +29,24 @@ use function sprintf;
 #[CoversClass(Stamp::class)]
 final class PipelineTest extends TestCase
 {
-    /** What check logs on the fake Composer for a project without PHP code and without plugins. */
+    /** What verify logs on the fake Composer for a project without PHP code and without plugins. */
     private const string SHARED = "audit\nlint\nnormalize --dry-run\nvalidate --strict\n";
 
     /** The plugins declaring their commands, as the tests install them. */
     private const array PLUGINS = [
-        'bluenostrum/plugin-rector' => ['settings' => 'rector', 'check' => ['rector']],
+        'bluenostrum/plugin-rector' => ['settings' => 'rector', 'verify' => ['rector']],
         'bluenostrum/plugin-phpstan' => [
             'settings' => 'phpstan',
-            'check' => ['phpstan'],
+            'verify' => ['phpstan'],
             'generates' => ['phpstan.neon'],
         ],
         'bluenostrum/plugin-infection' => ['ci' => ['infection']],
         'bluenostrum/plugin-phpcs' => [
             'settings' => 'phpcs',
-            'check' => ['phpcs'],
+            'verify' => ['phpcs'],
             'generates' => ['phpcs.xml.dist'],
         ],
-        'bluenostrum/plugin-dependency-analyser' => ['settings' => 'dependency-analyser', 'check' => ['deps']],
+        'bluenostrum/plugin-dependency-analyser' => ['settings' => 'dependency-analyser', 'verify' => ['deps']],
     ];
 
     /** @param array<string, mixed> $settings extra.bluenostrum.captainhook */
@@ -55,22 +55,22 @@ final class PipelineTest extends TestCase
         return new Project(['extra' => ['bluenostrum' => ['captainhook' => $settings]]], $git);
     }
 
-    #[TestDox('check prints the logs of passing commands too under CHECK_VERBOSE=1')]
+    #[TestDox('verify prints the logs of passing commands too under VERIFY_VERBOSE=1')]
     public function testCheckPrintsPassingLogsWhenVerbose(): void
     {
-        $project = $this->project(['check' => ['echo shown']]);
+        $project = $this->project(['verify' => ['echo shown']]);
 
-        $process = $project->run('check', environment: ['CHECK_VERBOSE' => '1']);
+        $process = $project->run('verify', environment: ['VERIFY_VERBOSE' => '1']);
 
         Assert::assertStringContainsString("[ok]   echo shown (0s)\nshown\nAll 5 passed.\n", $process->getOutput());
     }
 
-    #[TestDox('check prints the log of each failed command and names the failed tools')]
+    #[TestDox('verify prints the log of each failed command and names the failed tools')]
     public function testCheckReportsFailedToolsWithTheirLogs(): void
     {
-        $project = $this->project(['check' => ['echo broken; exit 3', 'true']]);
+        $project = $this->project(['verify' => ['echo broken; exit 3', 'true']]);
 
-        $process = $project->run('check', environment: ['FAKE_COMPOSER_FAILS' => 'lint']);
+        $process = $project->run('verify', environment: ['FAKE_COMPOSER_FAILS' => 'lint']);
 
         Assert::assertSame(1, $process->getExitCode());
 
@@ -81,17 +81,17 @@ final class PipelineTest extends TestCase
         Assert::assertStringEndsWith("2 of 6 failed: lint, echo\n", $process->getOutput());
     }
 
-    #[TestDox('check runs no command when doctor fails, even with commands configured')]
+    #[TestDox('verify runs no command when doctor fails, even with commands configured')]
     public function testCheckRunsNothingWhenDoctorFails(): void
     {
         $project = new Project([
             'extra' => [
                 'captainhook' => ['config' => 'captainhook.json'],
-                'bluenostrum' => ['captainhook' => ['check' => ['touch ran']]],
+                'bluenostrum' => ['captainhook' => ['verify' => ['touch ran']]],
             ],
         ]);
 
-        $process = $project->run('check');
+        $process = $project->run('verify');
 
         Assert::assertSame(1, $process->getExitCode());
 
@@ -100,7 +100,7 @@ final class PipelineTest extends TestCase
         Assert::assertSame('', $project->log());
     }
 
-    #[TestDox("check runs the plugins' commands in the tools' order, and psalm and phpunit with PHP code")]
+    #[TestDox("verify runs the plugins' commands in the tools' order, and psalm and phpunit with PHP code")]
     public function testCheckRunsThePluginCommands(): void
     {
         $project = $this->project();
@@ -117,7 +117,7 @@ final class PipelineTest extends TestCase
 
         $project->write('phpunit.xml.dist', DoctorTest::PHPUNIT);
 
-        $process = $project->run('check');
+        $process = $project->run('verify');
 
         Assert::assertSame(0, $process->getExitCode(), $process->getErrorOutput() . $process->getOutput());
 
@@ -130,12 +130,12 @@ final class PipelineTest extends TestCase
         );
     }
 
-    #[TestDox("check runs Composer's checks, lint and the project's additions at once, and ends with a summary")]
+    #[TestDox("verify runs Composer's checks, lint and the project's additions at once, and ends with a summary")]
     public function testCheckRunsTheSharedCommandsAndTheAdditions(): void
     {
-        $project = $this->project(['check' => ['true', 'echo hidden']]);
+        $project = $this->project(['verify' => ['true', 'echo hidden']]);
 
-        $process = $project->run('check');
+        $process = $project->run('verify');
 
         Assert::assertSame(0, $process->getExitCode(), $process->getErrorOutput());
 
@@ -149,11 +149,11 @@ final class PipelineTest extends TestCase
         Assert::assertSame(self::SHARED, $project->logged());
     }
 
-    #[TestDox("ci runs check's commands, the ci additions and the plugins' ci commands in order, and stops at a fail")]
+    #[TestDox("ci runs verify's commands, the ci additions and the plugins' ci commands in order, and stops at a fail")]
     public function testCiRunsInOrderAndStopsAtTheFirstFailure(): void
     {
         $project = $this->project([
-            'check' => ['echo one >> order'],
+            'verify' => ['echo one >> order'],
             'ci' => ['echo two >> order', 'exit 4', 'echo four >> order'],
         ]);
 
@@ -199,9 +199,9 @@ final class PipelineTest extends TestCase
     #[TestDox('Malformed settings stop any pipeline before a tool runs')]
     public function testInvalidSettingsStopEveryPipeline(): void
     {
-        $project = $this->project(['check' => ['touch ran'], 'ci' => 'not a list']);
+        $project = $this->project(['verify' => ['touch ran'], 'ci' => 'not a list']);
 
-        $process = $project->run('check');
+        $process = $project->run('verify');
 
         Assert::assertSame(2, $process->getExitCode());
 
@@ -217,7 +217,7 @@ final class PipelineTest extends TestCase
     #[TestDox('pre-commit still skips when only an unwatched file changes')]
     public function testPreCommitIgnoresUnwatchedChanges(): void
     {
-        $project = $this->project(['check' => ['echo run >> runs']]);
+        $project = $this->project(['verify' => ['echo run >> runs']]);
 
         $project->run('pre-commit');
 
@@ -231,7 +231,7 @@ final class PipelineTest extends TestCase
     #[TestDox('pre-commit fingerprints a watched path that git ignores without failing')]
     public function testPreCommitLeavesIgnoredWatchedPathsOut(): void
     {
-        $project = $this->project(['check' => ['true']]);
+        $project = $this->project(['verify' => ['true']]);
 
         $project->write('.gitignore', "composer.lock\n");
 
@@ -242,12 +242,12 @@ final class PipelineTest extends TestCase
         Assert::assertSame(0, $process->getExitCode(), $process->getErrorOutput());
     }
 
-    #[TestDox('pre-commit runs check again once a watched file changes')]
+    #[TestDox('pre-commit runs verify again once a watched file changes')]
     public function testPreCommitRunsAgainWhenAWatchedFileChanges(): void
     {
         $project = new Project([
             'autoload-dev' => ['psr-4' => ['Acme\\Tests\\' => 'tests/']],
-            'extra' => ['bluenostrum' => ['captainhook' => ['check' => ['echo run >> runs']]]],
+            'extra' => ['bluenostrum' => ['captainhook' => ['verify' => ['echo run >> runs']]]],
         ]);
 
         $project->write('tests/ThingTest.php', '<?php');
@@ -261,10 +261,10 @@ final class PipelineTest extends TestCase
         Assert::assertSame("run\nrun\n", file_get_contents($project->path('runs')));
     }
 
-    #[TestDox('pre-commit skips check when no watched path changed since its last pass')]
+    #[TestDox('pre-commit skips verify when no watched path changed since its last pass')]
     public function testPreCommitSkipsWhenNothingWatchedChanged(): void
     {
-        $project = $this->project(['check' => ['echo run >> runs']]);
+        $project = $this->project(['verify' => ['echo run >> runs']]);
 
         $project->run('pre-commit');
 
@@ -275,10 +275,10 @@ final class PipelineTest extends TestCase
         Assert::assertSame("No changes since the last successful pre-commit run; skipping.\n", $second->getOutput());
     }
 
-    #[TestDox('pre-commit leaves no stamp when check fails, so the next run tries again')]
+    #[TestDox('pre-commit leaves no stamp when verify fails, so the next run tries again')]
     public function testPreCommitWritesNoStampWhenCheckFails(): void
     {
-        $project = $this->project(['check' => ['echo run >> runs; false']]);
+        $project = $this->project(['verify' => ['echo run >> runs; false']]);
 
         $first = $project->run('pre-commit');
 
@@ -291,10 +291,10 @@ final class PipelineTest extends TestCase
         Assert::assertSame("run\nrun\n", file_get_contents($project->path('runs')));
     }
 
-    #[TestDox('pre-push runs check when it has no commands of its own')]
+    #[TestDox('pre-push runs verify when it has no commands of its own')]
     public function testPrePushRunsCheckByDefault(): void
     {
-        $project = $this->project(['check' => ['echo checked >> order']]);
+        $project = $this->project(['verify' => ['echo checked >> order']]);
 
         $process = $project->run('pre-push');
 
@@ -308,7 +308,7 @@ final class PipelineTest extends TestCase
     #[TestDox('pre-push runs the configured commands in order under its own stamp')]
     public function testPrePushRunsTheConfiguredCommands(): void
     {
-        $project = $this->project(['pre-push' => ['composer check', 'echo first >> order', 'echo second >> order']]);
+        $project = $this->project(['pre-push' => ['composer verify', 'echo first >> order', 'echo second >> order']]);
 
         $project->run('pre-push');
 
@@ -316,7 +316,7 @@ final class PipelineTest extends TestCase
 
         Assert::assertSame("first\nsecond\n", file_get_contents($project->path('order')));
 
-        Assert::assertSame("check\n", $project->log());
+        Assert::assertSame("verify\n", $project->log());
 
         Assert::assertFileExists($project->path('var/.stamp-pre-push'));
     }
@@ -324,7 +324,7 @@ final class PipelineTest extends TestCase
     #[TestDox('Settings left under the old extra.bluenostrum-dev key stop every pipeline, with the fix')]
     public function testSettingsUnderTheOldKeyAreRefused(): void
     {
-        $project = new Project(['extra' => ['bluenostrum-dev' => ['check' => ['true']]]]);
+        $project = new Project(['extra' => ['bluenostrum-dev' => ['verify' => ['true']]]]);
 
         $process = $project->run('doctor');
 
@@ -342,7 +342,7 @@ final class PipelineTest extends TestCase
     #[TestWith(['pre-push'])]
     public function testStampedPipelinesFailOutsideAGitWorkTree(string $pipeline): void
     {
-        $project = $this->project(['check' => ['echo run >> runs']], git: false);
+        $project = $this->project(['verify' => ['echo run >> runs']], git: false);
 
         $first = $project->run($pipeline);
 

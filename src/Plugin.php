@@ -14,7 +14,7 @@ use function substr;
 
 /**
  * An installed bluenostrum plugin as it declares itself under extra.bluenostrum.plugin of its own
- * composer.json: the commands check and ci run, the commands only ci runs, the key under
+ * composer.json: the commands verify and ci run, the commands only ci runs, the key under
  * extra.bluenostrum it reads, and the root files it generates. A plugin that declares nothing
  * provides no command and reads, by convention, the key its name ends in.
  *
@@ -28,7 +28,7 @@ final readonly class Plugin
 
     /**
      * @param bool         $composerPlugin whether Composer loads it, so config.allow-plugins must allow it
-     * @param list<string> $check
+     * @param list<string> $verify
      * @param list<string> $ci
      * @param list<string> $generates
      */
@@ -37,7 +37,7 @@ final readonly class Plugin
         public string $version,
         public bool $composerPlugin,
         public string|null $settings,
-        public array $check,
+        public array $verify,
         public array $ci,
         public array $generates,
     ) {
@@ -46,7 +46,7 @@ final readonly class Plugin
     /** Whether the plugin declares anything to the pipelines: a command or a generated file. */
     public function declares(): bool
     {
-        return $this->check !== [] || $this->ci !== [] || $this->generates !== [];
+        return $this->verify !== [] || $this->ci !== [] || $this->generates !== [];
     }
 
     /** @return array<mixed> the value when it is an array, else none */
@@ -73,7 +73,7 @@ final readonly class Plugin
             $package->getPrettyVersion(),
             $package->getType() === 'composer-plugin',
             $settings,
-            self::strings($declaration['check'] ?? null),
+            self::strings($declaration['verify'] ?? null),
             self::strings($declaration['ci'] ?? null),
             self::strings($declaration['generates'] ?? null),
         );

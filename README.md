@@ -1,6 +1,6 @@
 # bluenostrum/plugin-captainhook
 
-The git hooks and the `check`, `ci`, `pre-commit` and `pre-push` pipelines every bluenostrum PHP
+The git hooks and the `verify`, `ci`, `pre-commit` and `pre-push` pipelines every bluenostrum PHP
 repository shares, as Composer commands. A repository requires the package, points CaptainHook at
 its hook configuration, and declares in `composer.json` only what its pipelines run besides the
 shared commands.
@@ -60,10 +60,10 @@ Every command runs from the project root, as `composer <command>`:
 
 | Command | Runs |
 |---|---|
-| `check` | `doctor`, then every `check` command at once; a line per tool, the log of each that failed and a summary line (`CHECK_VERBOSE=1` prints every log) |
+| `verify` | `doctor`, then every `verify` command at once; a line per tool, the log of each that failed and a summary line (`VERIFY_VERBOSE=1` prints every log) |
 | `ci` | `doctor`, then every `ci` command one after another, stopping at the first failure |
-| `pre-commit` | `check`, skipped when no watched path changed since its last pass |
-| `pre-push` | The `pre-push` commands one after another, or `check`, same stamp rule |
+| `pre-commit` | `verify`, skipped when no watched path changed since its last pass |
+| `pre-push` | The `pre-push` commands one after another, or `verify`, same stamp rule |
 | `doctor` | Fails, naming each problem with its fix, when the project leaves the shared hooks, plugins, commands, files or layout |
 | `lint` | `parallel-lint` over every autoload path and `bin/`, `config/` and `public/` that exist |
 | `psalm` | Psalm on `psalm.xml` |
@@ -78,17 +78,17 @@ come from those plugins, and each reads the project's settings from its own key 
 
 ## Pipelines
 
-`check` runs, at once:
+`verify` runs, at once:
 
 1. `composer audit`, `composer validate --strict` and `composer normalize --dry-run`;
 2. `composer lint`, and with PHP code `composer psalm` and `composer phpunit`;
-3. the commands the installed bluenostrum plugins declare for `check` (`deps`, `phpcs`, `rector`,
+3. the commands the installed bluenostrum plugins declare for `verify` (`deps`, `phpcs`, `rector`,
    `phpstan`), as `composer <command>`;
-4. the project's `check` additions.
+4. the project's `verify` additions.
 
-`ci` runs `check`'s commands one after another, then the project's `ci` additions, then the commands
+`ci` runs `verify`'s commands one after another, then the project's `ci` additions, then the commands
 the plugins declare for `ci` alone (`infection`), mutation testing last. `pre-push` runs the
-project's `pre-push` commands, or `check`. `pre-commit` and `pre-push` fingerprint the watched
+project's `pre-push` commands, or `verify`. `pre-commit` and `pre-push` fingerprint the watched
 paths with git, so outside a git work tree they exit 2 and run nothing.
 
 A project has PHP code when a `*.php` file sits under `src/` or an `autoload` (not
@@ -101,9 +101,9 @@ rather than replacing it:
 
 | Key | Holds | Default |
 |---|---|---|
-| `check` | Commands `check` runs besides the shared ones, at once with them | none |
-| `ci` | Commands `ci` runs after `check`'s and before the plugins' `ci` commands | none |
-| `pre-push` | Commands `pre-push` runs, in order, under its stamp; one of them runs `composer check`, directly or from a script of the project's own | `composer check` |
+| `verify` | Commands `verify` runs besides the shared ones, at once with them | none |
+| `ci` | Commands `ci` runs after `verify`'s and before the plugins' `ci` commands | none |
+| `pre-push` | Commands `pre-push` runs, in order, under its stamp; one of them runs `composer verify`, directly or from a script of the project's own | `composer verify` |
 | `watch` | Paths the stamps fingerprint, besides the defaults | none |
 
 A command is one line run by `bash -c`, so it may expand variables. A step that needs setup and
@@ -124,9 +124,9 @@ each only when it exists and git does not ignore it.
 "extra": {
     "bluenostrum": {
         "captainhook": {
-            "check": ["vendor/bin/bluenostrum container:lint"],
+            "verify": ["vendor/bin/bluenostrum container:lint"],
             "ci": ["composer migrations", "composer phpunit-integration"],
-            "pre-push": ["composer check", "bin/integration"],
+            "pre-push": ["composer verify", "bin/integration"],
             "watch": ["config/", "public/", "resources/"]
         },
         "phpunit": {
@@ -154,8 +154,8 @@ belongs in the rules here. It requires:
 - **Stability:** `minimum-stability` absent or `stable`.
 - **Commands:** no script named as a command the package or an installed plugin provides, which
   Composer would skip; every key under `extra.bluenostrum` one the package or an installed plugin
-  reads; no `check` or `ci` addition naming a command the pipeline runs already; `pre-push` running
-  `composer check`.
+  reads; no `verify` or `ci` addition naming a command the pipeline runs already; `pre-push` running
+  `composer verify`.
 - **Files:** every file an installed plugin generates (`phpcs.xml.dist`, `phpstan.neon`) ignored by
   git and never tracked; none of the tool configurations an installed plugin owns at the root
   (`rector.php`, `infection.json`, `infection.json.dist`, `composer-dependency-analyser.php`, and
@@ -173,7 +173,7 @@ belongs in the rules here. It requires:
   `docs/`, `public/`, `resources/`, `src/` and `tests/`, dot directories aside. Anything else
   (Docker files, migrations, fixtures) goes under `resources/` or `tests/`.
 
-What the other tools run with is not `doctor`'s to check: each plugin owns its tool's
+What the other tools run with is not `doctor`'s to verify: each plugin owns its tool's
 configuration, reads the project's additions from `composer.json` through a validator that
 accepts scoping and additions only, and refuses the rest before the tool runs.
 
@@ -187,7 +187,7 @@ A bluenostrum plugin declares itself to the pipelines under `extra.bluenostrum.p
     "bluenostrum": {
         "plugin": {
             "settings": "phpstan",
-            "check": ["phpstan"],
+            "verify": ["phpstan"],
             "ci": [],
             "generates": ["phpstan.neon"]
         }
@@ -198,12 +198,12 @@ A bluenostrum plugin declares itself to the pipelines under `extra.bluenostrum.p
 | Key | Holds |
 |---|---|
 | `settings` | The key under `extra.bluenostrum` the plugin reads; by default the word its name ends in |
-| `check` | The commands it provides, which `check` and `ci` run |
-| `ci` | The commands it provides, which only `ci` runs, after `check`'s |
+| `verify` | The commands it provides, which `verify` and `ci` run |
+| `ci` | The commands it provides, which only `ci` runs, after `verify`'s |
 | `generates` | The root files it writes on every run, which `.gitignore` must ignore |
 
 The package reads the declarations from the installed packages, so a plugin that declares nothing
 provides no command and reads only its conventional key.
 
 A fresh checkout or worktree runs `composer install`, which installs the hooks too, then
-`composer check`.
+`composer verify`.

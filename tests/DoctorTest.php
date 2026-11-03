@@ -68,19 +68,19 @@ final class DoctorTest extends TestCase
     /** The six plugins declaring their commands, settings keys and generated files, as installed. */
     private const array PLUGINS = [
         'bluenostrum/plugin-captainhook' => ['settings' => 'captainhook'],
-        'bluenostrum/plugin-dependency-analyser' => ['settings' => 'dependency-analyser', 'check' => ['deps']],
+        'bluenostrum/plugin-dependency-analyser' => ['settings' => 'dependency-analyser', 'verify' => ['deps']],
         'bluenostrum/plugin-infection' => ['ci' => ['infection']],
         'bluenostrum/plugin-phpcs' => [
             'settings' => 'phpcs',
-            'check' => ['phpcs'],
+            'verify' => ['phpcs'],
             'generates' => ['phpcs.xml.dist'],
         ],
         'bluenostrum/plugin-phpstan' => [
             'settings' => 'phpstan',
-            'check' => ['phpstan'],
+            'verify' => ['phpstan'],
             'generates' => ['phpstan.neon'],
         ],
-        'bluenostrum/plugin-rector' => ['settings' => 'rector', 'check' => ['rector']],
+        'bluenostrum/plugin-rector' => ['settings' => 'rector', 'verify' => ['rector']],
     ];
 
     /** @return iterable<string, array{array<string, mixed>, array<string, string|null>}> */
@@ -91,19 +91,19 @@ final class DoctorTest extends TestCase
             [],
         ];
 
-        yield 'pipelines add commands, and push through a script of its own that runs check' => [
+        yield 'pipelines add commands, and push through a script of its own that runs verify' => [
             [
                 'extra' => [
                     'bluenostrum' => [
                         'captainhook' => [
-                            'check' => ['vendor/bin/tool lint'],
+                            'verify' => ['vendor/bin/tool lint'],
                             'ci' => ['composer migrations'],
                             'pre-push' => ['bin/check-against-postgres'],
                         ],
                     ],
                 ],
             ],
-            ['bin/check-against-postgres' => "#!/usr/bin/env bash\ndocker compose up -d --wait\ncomposer check\n"],
+            ['bin/check-against-postgres' => "#!/usr/bin/env bash\ndocker compose up -d --wait\ncomposer verify\n"],
         ];
 
         yield 'minimum-stability is stable' => [['minimum-stability' => 'stable'], []];
@@ -278,7 +278,7 @@ final class DoctorTest extends TestCase
         Assert::assertSame(0, $process->getExitCode());
     }
 
-    #[TestDox('doctor fails outside a git work tree, where it cannot check the layout')]
+    #[TestDox('doctor fails outside a git work tree, where it cannot verify the layout')]
     public function testDoctorFailsOutsideAGitWorkTree(): void
     {
         $project = new Project(git: false);
@@ -341,7 +341,7 @@ final class DoctorTest extends TestCase
         ]);
 
         $project->install(
-            ['bluenostrum/plugin-rector' => ['settings' => 'rector', 'check' => ['rector']]],
+            ['bluenostrum/plugin-rector' => ['settings' => 'rector', 'verify' => ['rector']]],
             composerPlugins: true,
         );
 
@@ -358,7 +358,7 @@ final class DoctorTest extends TestCase
             . " vendor/bluenostrum/plugin-captainhook/captainhook.json.\n"
             . "config.allow-plugins must allow captainhook/plugin-composer, or Composer never installs the hooks.\n"
             . "config.allow-plugins must allow ergebnis/composer-normalize, the package's plugin behind"
-            . " \"composer normalize\", which check and ci run.\n"
+            . " \"composer normalize\", which verify and ci run.\n"
             . "config.allow-plugins must allow bluenostrum/plugin-rector, or Composer never loads its commands.\n",
             $process->getErrorOutput(),
         );
@@ -480,10 +480,10 @@ final class DoctorTest extends TestCase
         ];
 
         yield 'scripts shadow the commands the plugins and the package provide' => [
-            ['scripts' => ['phpstan' => 'phpstan analyse --level 0', 'check' => 'true', 'infection' => 'infection']],
+            ['scripts' => ['phpstan' => 'phpstan analyse --level 0', 'verify' => 'true', 'infection' => 'infection']],
             [],
             sprintf('scripts.phpstan ' . self::SHADOWS, 'phpstan', 'bluenostrum/plugin-phpstan') . "\n"
-            . sprintf('scripts.check ' . self::SHADOWS, 'check', 'bluenostrum/plugin-captainhook') . "\n"
+            . sprintf('scripts.verify ' . self::SHADOWS, 'verify', 'bluenostrum/plugin-captainhook') . "\n"
             . sprintf('scripts.infection ' . self::SHADOWS, 'infection', 'bluenostrum/plugin-infection') . "\n",
         ];
 
@@ -493,23 +493,23 @@ final class DoctorTest extends TestCase
             sprintf("extra.bluenostrum.psalm %s\nextra.bluenostrum.dev %s\n", self::NO_SETTING, self::NO_SETTING),
         ];
 
-        yield 'additions repeat what check runs, and pre-push skips check' => [
+        yield 'additions repeat what verify runs, and pre-push skips verify' => [
             [
                 'extra' => [
                     'bluenostrum' => [
                         'captainhook' => [
-                            'check' => ['composer phpstan', 'composer audit', 'vendor/bin/tool'],
+                            'verify' => ['composer phpstan', 'composer audit', 'vendor/bin/tool'],
                             'ci' => ['composer infection', 'composer  psalm '],
                             'pre-push' => ['true', 'bin/integration'],
                         ],
                     ],
                 ],
             ],
-            ['bin/integration' => "#!/usr/bin/env bash\n# runs after check\ncomposer phpunit-integration\n"],
-            "extra.bluenostrum.captainhook.check holds \"composer phpstan\", which check runs already: remove it.\n"
-            . "extra.bluenostrum.captainhook.check holds \"composer audit\", which check runs already: remove it.\n"
+            ['bin/integration' => "#!/usr/bin/env bash\n# runs after verify\ncomposer phpunit-integration\n"],
+            "extra.bluenostrum.captainhook.verify holds \"composer phpstan\", which verify runs already: remove it.\n"
+            . "extra.bluenostrum.captainhook.verify holds \"composer audit\", which verify runs already: remove it.\n"
             . "extra.bluenostrum.captainhook.ci holds \"composer psalm\", which ci runs already: remove it.\n"
-            . 'extra.bluenostrum.captainhook.pre-push must run "composer check", directly or from a script of'
+            . 'extra.bluenostrum.captainhook.pre-push must run "composer verify", directly or from a script of'
             . " the project's own.\n",
         ];
 

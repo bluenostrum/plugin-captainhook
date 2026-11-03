@@ -25,7 +25,7 @@ final class FixCommand extends PipelineCommand
     #[Override]
     protected function perform(Context $context, InputInterface $input): int
     {
-        $available = $context->plugins->checkCommands();
+        $available = $context->plugins->verifyCommands();
 
         $commands = [];
 

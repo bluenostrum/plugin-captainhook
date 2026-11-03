@@ -16,7 +16,7 @@ final class Commands implements CommandProvider
     public function getCommands(): array
     {
         return [
-            new CheckCommand(),
+            new VerifyCommand(),
             new CiCommand(),
             new PreCommitCommand(),
             new PrePushCommand(),

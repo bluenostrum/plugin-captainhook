@@ -10,10 +10,10 @@ use Override;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputInterface;
 
-/** composer pre-commit: check, skipped when no watched path changed since its last pass. */
+/** composer pre-commit: verify, skipped when no watched path changed since its last pass. */
 #[AsCommand(
     name: 'pre-commit',
-    description: 'Runs check, unless no watched path changed since its last pass',
+    description: 'Runs verify, unless no watched path changed since its last pass',
 )]
 final class PreCommitCommand extends PipelineCommand
 {
@@ -25,7 +25,7 @@ final class PreCommitCommand extends PipelineCommand
         return new Stamp($context->project->root, $runner)->run(
             'pre-commit',
             $context->pipelines->watch(),
-            fn (): int => $this->doctor($context) ? $runner->parallel($context->pipelines->check()) : 1,
+            fn (): int => $this->doctor($context) ? $runner->parallel($context->pipelines->verify()) : 1,
         );
     }
 }
