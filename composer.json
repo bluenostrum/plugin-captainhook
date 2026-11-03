@@ -19,12 +19,19 @@
         "ramsey/conventional-commits": "^1.7"
     },
     "require-dev": {
+        "bluenostrum/plugin-dependency-analyser": "^1.0",
         "ergebnis/composer-normalize": "^2.56",
         "phpunit/phpunit": "^13.4.6",
         "roave/security-advisories": "dev-latest",
-        "shipmonk/composer-dependency-analyser": "^1.8",
         "symfony/process": "^8.1"
     },
+    "repositories": [
+        {
+            "name": "plugin-dependency-analyser",
+            "type": "vcs",
+            "url": "https://github.com/bluenostrum/plugin-dependency-analyser"
+        }
+    ],
     "autoload-dev": {
         "psr-4": {
             "Bluenostrum\\CaptainHook\\Tests\\": "tests/"
@@ -42,6 +49,21 @@
         "sort-packages": true
     },
     "extra": {
+        "bluenostrum-dependency-analyser": {
+            "ignore": [
+                {
+                    "errors": [
+                        "unused-dependency"
+                    ],
+                    "packages": [
+                        "captainhook/captainhook-phar",
+                        "captainhook/plugin-composer",
+                        "ramsey/conventional-commits"
+                    ],
+                    "reason": "Used from captainhook.json and the Composer plugin hooks, never from PHP code."
+                }
+            ]
+        },
         "bluenostrum-dev": {
             "check": [
                 "composer audit",
@@ -64,7 +86,7 @@
     "scripts": {
         "deps": [
             "@putenv XDEBUG_MODE=off",
-            "composer-dependency-analyser"
+            "composer-dependency-analyser --config=vendor/bluenostrum/plugin-dependency-analyser/composer-dependency-analyser.php"
         ],
         "lint": [
             "@putenv XDEBUG_MODE=off",

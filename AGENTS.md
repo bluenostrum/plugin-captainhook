@@ -8,7 +8,7 @@ This is the shared hooks package (`bluenostrum/plugin-captainhook`): the Captain
 
 ## Commands
 
-A composer script runs one tool: `lint` (`bash -n` on the scripts, `php -l` on `src/config.php` and `src/doctor.php`), `deps` (configured in `composer-dependency-analyser.php`) and `phpunit`. Also `composer audit`, `composer validate --strict`, `composer normalize --dry-run`.
+A composer script runs one tool: `lint` (`bash -n` on the scripts, `php -l` on `src/config.php` and `src/doctor.php`), `deps` (the shared configuration of `bluenostrum/plugin-dependency-analyser`, with the ignores under `extra.bluenostrum-dependency-analyser` in `composer.json`) and `phpunit`. Also `composer audit`, `composer validate --strict`, `composer normalize --dry-run`.
 
 This repository runs its own pipelines straight from `bin/`, configured in its own `composer.json`:
 
