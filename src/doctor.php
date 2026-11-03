@@ -20,10 +20,14 @@ declare(strict_types=1);
  * rule is installed and loaded.
  */
 
-// The packages every repository requires for development; the four tool
-// plugins only when it has PHP code.
+const PLUGIN_DEPENDENCY_ANALYSER = 'bluenostrum/plugin-dependency-analyser';
+
+// The packages every repository requires for development, whatever it holds.
+const BASE_PLUGINS = [PACKAGE, PLUGIN_DEPENDENCY_ANALYSER];
+
+// ... and with PHP code, the four tool plugins too.
 const PLUGINS = [
-    PACKAGE,
+    ...BASE_PLUGINS,
     'bluenostrum/plugin-infection',
     'bluenostrum/plugin-phpcs',
     'bluenostrum/plugin-phpstan',
@@ -40,6 +44,26 @@ const REQUIRED_SCRIPTS = ['lint', 'deps'];
 const TOOL_SCRIPTS = ['phpcs', 'rector', 'phpstan', 'psalm', 'phpunit'];
 
 const INFECTION_CONFIG = 'vendor/bluenostrum/plugin-infection/infection.json';
+
+const DEPENDENCY_ANALYSER = 'composer-dependency-analyser';
+
+// The configuration the analyser reads from the root unless told otherwise.
+const DEPENDENCY_ANALYSER_FILE = 'composer-dependency-analyser.php';
+
+const DEPENDENCY_ANALYSER_CONFIG = 'vendor/bluenostrum/plugin-dependency-analyser/composer-dependency-analyser.php';
+
+// The analyser's options that ignore a kind of error everywhere, or read
+// another composer.json than the one the configuration reads.
+const DEPENDENCY_ANALYSER_FORBIDDEN = [
+    '--composer-json',
+    '--ignore-unknown-classes',
+    '--ignore-unknown-functions',
+    '--ignore-unused-deps',
+    '--ignore-shadow-deps',
+    '--ignore-dev-in-prod-deps',
+    '--ignore-prod-only-in-dev-deps',
+    '--disable-ext-analysis',
+];
 
 // Per tool script: the configuration file it may name, the options that
 // would narrow or weaken what it checks, the options whose value may follow
@@ -161,7 +185,7 @@ function problems(array $composer): array
         ...($php ? infectionProblems($composer, $pipelines) : []),
         ...($php ? toolScriptProblems($composer, $pipelines) : []),
         ...stabilityProblems($composer),
-        ...dependencyAnalyserProblems($composer),
+        ...dependencyAnalyserProblems($composer, $pipelines),
         ...($php ? [
             ...overridingConfigProblems(),
             ...phpcsProblems($composer),
@@ -250,7 +274,7 @@ function pluginProblems(array $composer, bool $php): array
 {
     $problems = [];
 
-    foreach ($php ? PLUGINS : [PACKAGE] as $plugin) {
+    foreach ($php ? PLUGINS : BASE_PLUGINS as $plugin) {
         if ($plugin === ($composer['name'] ?? null)) {
             continue;
         }
@@ -447,30 +471,15 @@ function toolScriptProblems(array $composer, array $pipelines): array
             continue;
         }
 
-        $arguments = toolArguments($script, $tool);
+        $passed = scriptArguments($script, $pipelines, $tool, $tool);
 
-        if ($arguments === null) {
+        if ($passed === null) {
             $problems[] = sprintf('scripts.%1$s must run %1$s.', $tool);
 
             continue;
         }
 
-        $sources = array_fill(0, count($arguments), sprintf('scripts.%s', $tool));
-
-        foreach ($pipelines as $key => $commands) {
-            foreach ($commands as $command) {
-                if (composerScript($command) !== $tool) {
-                    continue;
-                }
-
-                $passed = array_values(array_filter(
-                    array_slice(words($command), 2),
-                    static fn (string $word): bool => $word !== '--',
-                ));
-                array_push($arguments, ...$passed);
-                array_push($sources, ...array_fill(0, count($passed), sprintf('extra.bluenostrum-dev.%s', $key)));
-            }
-        }
+        [$arguments, $sources] = $passed;
 
         foreach ($arguments as $index => $argument) {
             foreach ($forbidden as $option) {
@@ -508,6 +517,44 @@ function toolScriptProblems(array $composer, array $pipelines): array
     }
 
     return $problems;
+}
+
+/**
+ * The arguments the script passes its tool, then those every pipeline
+ * command that runs the script adds, each with where it comes from; null
+ * when the script does not run the tool.
+ *
+ * @param list<string> $script
+ * @param array<string, list<string>> $pipelines
+ *
+ * @return array{list<string>, list<string>}|null
+ */
+function scriptArguments(array $script, array $pipelines, string $name, string $tool): ?array
+{
+    $arguments = toolArguments($script, $tool);
+
+    if ($arguments === null) {
+        return null;
+    }
+
+    $sources = array_fill(0, count($arguments), sprintf('scripts.%s', $name));
+
+    foreach ($pipelines as $key => $commands) {
+        foreach ($commands as $command) {
+            if (composerScript($command) !== $name) {
+                continue;
+            }
+
+            $passed = array_values(array_filter(
+                array_slice(words($command), 2),
+                static fn (string $word): bool => $word !== '--',
+            ));
+            array_push($arguments, ...$passed);
+            array_push($sources, ...array_fill(0, count($passed), sprintf('extra.bluenostrum-dev.%s', $key)));
+        }
+    }
+
+    return [$arguments, $sources];
 }
 
 /**
@@ -618,25 +665,64 @@ function stabilityProblems(array $composer): array
 }
 
 /**
+ * deps runs composer-dependency-analyser on plugin-dependency-analyser's
+ * configuration, which reads the project's ignores from composer.json and
+ * refuses those that weaken the analysis, with none of the analyser's own
+ * options that ignore a kind of error everywhere. The plugin itself runs the
+ * file at its root, which the analyser reads by default.
+ *
  * @param array<string, mixed> $composer
+ * @param array<string, list<string>> $pipelines
  *
  * @return list<string>
  */
-function dependencyAnalyserProblems(array $composer): array
+function dependencyAnalyserProblems(array $composer, array $pipelines): array
 {
+    $own = ($composer['name'] ?? null) === PLUGIN_DEPENDENCY_ANALYSER;
     $problems = [];
 
-    if (! is_file('composer-dependency-analyser.php')) {
-        $problems[] = 'composer-dependency-analyser.php must exist: it configures what composer deps checks.';
+    if (! $own && file_exists(DEPENDENCY_ANALYSER_FILE)) {
+        $problems[] = sprintf(
+            '%s must not exist: the analyser runs %s; move its ignores to extra.bluenostrum-dependency-analyser.ignore in composer.json, and delete it.',
+            DEPENDENCY_ANALYSER_FILE,
+            DEPENDENCY_ANALYSER_CONFIG,
+        );
     }
 
-    $runs = array_filter(
-        script($composer, 'deps') ?? [],
-        static fn (string $entry): bool => preg_match('/(^|[\s\/])composer-dependency-analyser(\s|$)/', $entry) === 1,
-    );
+    $passed = scriptArguments(script($composer, 'deps') ?? [], $pipelines, 'deps', DEPENDENCY_ANALYSER);
 
-    if ($runs === []) {
-        $problems[] = 'scripts.deps must run composer-dependency-analyser.';
+    if ($passed === null) {
+        return [...$problems, sprintf('scripts.deps must run %s.', DEPENDENCY_ANALYSER)];
+    }
+
+    [$arguments, $sources] = $passed;
+    $configs = [];
+
+    foreach ($arguments as $index => $argument) {
+        foreach (DEPENDENCY_ANALYSER_FORBIDDEN as $option) {
+            if (isOption($argument, $option)) {
+                $problems[] = sprintf('%s must not pass %s to %s: it narrows what the tool checks.', $sources[$index], $option, DEPENDENCY_ANALYSER);
+            }
+        }
+
+        if (! isOption($argument, '--config')) {
+            continue;
+        }
+
+        $value = str_contains($argument, '=') ? substr($argument, strpos($argument, '=') + 1) : ($arguments[$index + 1] ?? '');
+        $configs[] = [$sources[$index], (string) preg_replace('#^\./#', '', trim($value, '"\''))];
+    }
+
+    $config = $own ? DEPENDENCY_ANALYSER_FILE : DEPENDENCY_ANALYSER_CONFIG;
+
+    foreach ($configs as [$source, $value]) {
+        if ($value !== $config) {
+            $problems[] = sprintf('%s must not point %s at %s: it reads %s.', $source, DEPENDENCY_ANALYSER, $value, $config);
+        }
+    }
+
+    if (! $own && $configs === []) {
+        $problems[] = sprintf('scripts.deps must pass --config=%s, so the analyser runs the shared configuration.', DEPENDENCY_ANALYSER_CONFIG);
     }
 
     return $problems;

@@ -71,9 +71,10 @@ requires:
 
 - **Hooks:** `extra.captainhook.config` naming the package's `captainhook.json`, no
   `captainhook.json` of the project's own, and `captainhook/plugin-composer` allowed.
-- **Plugins:** `bluenostrum/plugin-captainhook` in `require-dev` on a released version (not `*`
-  or `dev-…`); with PHP code also `plugin-infection`, `plugin-phpcs`, `plugin-phpstan` and
-  `plugin-rector`. A plugin does not require itself, and none sits in `require`.
+- **Plugins:** `bluenostrum/plugin-captainhook` and `bluenostrum/plugin-dependency-analyser` in
+  `require-dev` on a released version (not `*` or `dev-…`); with PHP code also `plugin-infection`,
+  `plugin-phpcs`, `plugin-phpstan` and `plugin-rector`. A plugin does not require itself, and none
+  sits in `require`.
 - **Pipelines:** `check`, and `ci` when the project sets it, each run `composer audit`,
   `composer validate --strict`, `composer normalize --dry-run`, `composer lint` and
   `composer deps`, and with PHP code `composer phpcs`, `rector`, `phpstan`, `psalm` and `phpunit`;
@@ -82,8 +83,12 @@ requires:
 - **Scripts:** every `composer <name>` in the resolved `check`, `ci` and `pre-push` names a script
   in `scripts`; `audit`, `validate` and `normalize` are Composer's own.
 - **Stability:** `minimum-stability` absent or `stable`.
-- **Dependencies:** `composer-dependency-analyser.php`, and a `deps` script that runs
-  `composer-dependency-analyser`.
+- **Dependencies:** a `deps` script that runs `composer-dependency-analyser` with
+  `--config=vendor/bluenostrum/plugin-dependency-analyser/composer-dependency-analyser.php`, without
+  `--composer-json`, `--disable-ext-analysis` or any `--ignore-…` option, in the script or from a
+  pipeline command; and no `composer-dependency-analyser.php` at the root. The ignores the analyser
+  needs go under `extra.bluenostrum-dependency-analyser.ignore` in `composer.json`, where
+  plugin-dependency-analyser refuses those that would weaken the analysis.
 - **Layout:** every root directory holding a file git does not ignore is one of `bin/`, `config/`,
   `docs/`, `public/`, `resources/`, `src/` and `tests/`, dot directories aside. Anything else
   (Docker files, migrations, fixtures) goes under `resources/` or `tests/`.

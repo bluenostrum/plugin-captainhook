@@ -52,7 +52,6 @@ final readonly class Project
         }
 
         $this->composer($composer);
-        $this->write('composer-dependency-analyser.php', '<?php');
     }
 
     public function __destruct()
@@ -70,6 +69,7 @@ final readonly class Project
             'name' => 'acme/project',
             'require-dev' => [
                 'bluenostrum/plugin-captainhook' => '^1.4',
+                'bluenostrum/plugin-dependency-analyser' => '^1.0',
                 'bluenostrum/plugin-infection' => '^1.1',
                 'bluenostrum/plugin-phpcs' => '^1.12',
                 'bluenostrum/plugin-phpstan' => '^1.31',
@@ -82,7 +82,10 @@ final readonly class Project
                 'captainhook' => ['config' => 'vendor/bluenostrum/plugin-captainhook/captainhook.json'],
             ],
             'scripts' => [
-                'deps' => ['@putenv XDEBUG_MODE=off', 'composer-dependency-analyser'],
+                'deps' => [
+                    '@putenv XDEBUG_MODE=off',
+                    'composer-dependency-analyser --config=vendor/bluenostrum/plugin-dependency-analyser/composer-dependency-analyser.php',
+                ],
                 'lint' => 'parallel-lint ./src',
                 'phpcs' => 'php -d memory_limit=2G vendor/bin/phpcs -s --colors --cache',
                 'phpstan' => 'phpstan analyse --memory-limit 2G',

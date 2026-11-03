@@ -46,7 +46,7 @@ final class ConfigTest extends TestCase
             'extra' => ['bluenostrum-dev' => ['watch' => ['migrations/', 'src', 'missing/']]],
         ]);
 
-        foreach (['src/A.php', 'lib/B.php', 'tests/CTest.php', 'migrations/V1.php', 'phpstan.neon'] as $file) {
+        foreach (['src/A.php', 'lib/B.php', 'tests/CTest.php', 'migrations/V1.php', 'composer-dependency-analyser.php', 'phpstan.neon'] as $file) {
             $project->write($file, '<?php');
         }
 

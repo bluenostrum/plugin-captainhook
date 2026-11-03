@@ -17,7 +17,10 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
   - `check` and `ci` running Composer's checks, `lint` and `deps`, and `pre-push` running `check`.
   - A script for every `composer <name>` the pipelines run.
   - `minimum-stability` absent or `stable`.
-  - `composer-dependency-analyser.php` and a `deps` script that runs it.
+  - `bluenostrum/plugin-dependency-analyser` in `require-dev`, and a `deps` script that runs
+    composer-dependency-analyser on its configuration, with no option that ignores a kind of error
+    everywhere; no `composer-dependency-analyser.php` at the root, since the ignores go in
+    `composer.json`, where the plugin checks them.
 
   A repository with PHP code under `src/` or an `autoload` path also needs:
   - The infection, phpcs, phpstan and rector plugins.

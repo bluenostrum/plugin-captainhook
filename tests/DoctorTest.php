@@ -137,7 +137,7 @@ final class DoctorTest extends TestCase
         ]);
         $project->write('src/Thing.php', '<?php');
         $project->write('phpunit.xml', '<phpunit/>');
-        $project->remove('composer-dependency-analyser.php');
+        $project->write('composer-dependency-analyser.php', '<?php');
 
         $process = $project->config('doctor');
 
@@ -261,7 +261,28 @@ final class DoctorTest extends TestCase
 
         yield 'minimum-stability is stable' => [['minimum-stability' => 'stable'], []];
 
-        yield 'deps script is a single command' => [['scripts' => ['deps' => 'vendor/bin/composer-dependency-analyser']], []];
+        yield 'deps script is a single command, with options of its own' => [
+            ['scripts' => ['deps' => 'vendor/bin/composer-dependency-analyser --config ./vendor/bluenostrum/plugin-dependency-analyser/composer-dependency-analyser.php --show-all-usages']],
+            [],
+        ];
+
+        yield 'plugin-dependency-analyser runs the configuration at its root' => [
+            [
+                'name' => 'bluenostrum/plugin-dependency-analyser',
+                'require-dev' => ['bluenostrum/plugin-dependency-analyser' => null],
+                'scripts' => ['deps' => 'composer-dependency-analyser'],
+            ],
+            ['composer-dependency-analyser.php' => '<?php'],
+        ];
+
+        yield 'plugin-dependency-analyser names the configuration at its root' => [
+            [
+                'name' => 'bluenostrum/plugin-dependency-analyser',
+                'require-dev' => ['bluenostrum/plugin-dependency-analyser' => null],
+                'scripts' => ['deps' => 'composer-dependency-analyser --config=composer-dependency-analyser.php'],
+            ],
+            ['composer-dependency-analyser.php' => '<?php'],
+        ];
 
         yield 'tool scripts name their own configurations' => [
             ['scripts' => [
@@ -504,9 +525,31 @@ final class DoctorTest extends TestCase
 
         yield 'dependency analysis is gone' => [
             ['scripts' => ['deps' => ['@putenv XDEBUG_MODE=off', 'phpstan analyse']]],
-            ['composer-dependency-analyser.php' => null],
-            "composer-dependency-analyser.php must exist: it configures what composer deps checks.\n"
-            . "scripts.deps must run composer-dependency-analyser.\n",
+            [],
+            "scripts.deps must run composer-dependency-analyser.\n",
+        ];
+
+        yield 'dependency analysis runs a configuration of its own' => [
+            ['require-dev' => ['bluenostrum/plugin-dependency-analyser' => null], 'scripts' => ['deps' => 'composer-dependency-analyser']],
+            ['composer-dependency-analyser.php' => '<?php'],
+            "require-dev must hold bluenostrum/plugin-dependency-analyser: composer require --dev bluenostrum/plugin-dependency-analyser.\n"
+            . 'composer-dependency-analyser.php must not exist: the analyser runs'
+            . ' vendor/bluenostrum/plugin-dependency-analyser/composer-dependency-analyser.php; move its ignores to'
+            . " extra.bluenostrum-dependency-analyser.ignore in composer.json, and delete it.\n"
+            . 'scripts.deps must pass --config=vendor/bluenostrum/plugin-dependency-analyser/composer-dependency-analyser.php,'
+            . " so the analyser runs the shared configuration.\n",
+        ];
+
+        yield 'dependency analysis points elsewhere and ignores errors everywhere' => [
+            [
+                'extra' => ['bluenostrum-dev' => ['ci' => [...self::CI, 'composer deps -- --ignore-shadow-deps']]],
+                'scripts' => ['deps' => 'composer-dependency-analyser --config=deps.php --disable-ext-analysis --composer-json=other.json'],
+            ],
+            [],
+            "scripts.deps must not pass --disable-ext-analysis to composer-dependency-analyser: it narrows what the tool checks.\n"
+            . "scripts.deps must not pass --composer-json to composer-dependency-analyser: it narrows what the tool checks.\n"
+            . "extra.bluenostrum-dev.ci must not pass --ignore-shadow-deps to composer-dependency-analyser: it narrows what the tool checks.\n"
+            . "scripts.deps must not point composer-dependency-analyser at deps.php: it reads vendor/bluenostrum/plugin-dependency-analyser/composer-dependency-analyser.php.\n",
         ];
 
         yield 'local configurations override the checked ones' => [
