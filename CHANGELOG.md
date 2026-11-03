@@ -9,6 +9,8 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-11-03
+
 ### Added
 
 - The package requires `ergebnis/composer-normalize`, which `check` and `ci` run as
@@ -61,5 +63,6 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
 - The package requires `ext-dom`, `ext-libxml` and `ext-tokenizer`, which `doctor` reads the XML
   and PHP configurations with.
 
-[Unreleased]: https://github.com/bluenostrum/plugin-captainhook/compare/1.4.0...HEAD
+[Unreleased]: https://github.com/bluenostrum/plugin-captainhook/compare/1.5.0...HEAD
+[1.5.0]: https://github.com/bluenostrum/plugin-captainhook/compare/1.4.0...1.5.0
 [1.4.0]: https://github.com/bluenostrum/plugin-captainhook/compare/1.3.0...1.4.0
