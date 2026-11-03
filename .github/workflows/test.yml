@@ -46,14 +46,6 @@ jobs:
           php -v
           php -i | grep -E "^(zend.assertions|memory_limit) "
 
-      # plugin-dependency-analyser is private: Composer and git need the token to fetch it.
-      - name: Configure Composer auth for private GitHub repos
-        env:
-          TOKEN: ${{ secrets.CORE_REPO_TOKEN }}
-        run: |
-          composer config --global --auth github-oauth.github.com "$TOKEN"
-          git config --global url."https://x-access-token:${TOKEN}@github.com/".insteadOf "https://github.com/"
-
       - name: Get Composer cache directory
         id: composer-cache
         run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
@@ -66,7 +58,16 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-composer-
 
+      # --- Auth for the private bluenostrum/* Composer packages ---
+      # Requires repo secret: CORE_REPO_TOKEN (a fine-grained, read-only PAT
+      # for the private bluenostrum/* packages composer.json names). The
+      # token reaches this one step only, through COMPOSER_AUTH: nothing
+      # writes it to disk, so neither the tests nor Infection nor any later
+      # step can read it back. Composer hands it to git itself for VCS
+      # clones, so no git configuration is needed.
       - name: Install dependencies (with dev)
+        env:
+          COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ secrets.CORE_REPO_TOKEN }}"}}'
         run: composer install --no-interaction --prefer-dist --ansi
 
       - name: Run quality + tests
@@ -104,14 +105,6 @@ jobs:
           php -v
           php -i | grep -E "^(zend.assertions|memory_limit) "
 
-      # plugin-dependency-analyser is private: Composer and git need the token to fetch it.
-      - name: Configure Composer auth for private GitHub repos
-        env:
-          TOKEN: ${{ secrets.CORE_REPO_TOKEN }}
-        run: |
-          composer config --global --auth github-oauth.github.com "$TOKEN"
-          git config --global url."https://x-access-token:${TOKEN}@github.com/".insteadOf "https://github.com/"
-
       - name: Get Composer cache directory
         id: composer-cache
         run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
@@ -125,10 +118,16 @@ jobs:
             ${{ runner.os }}-composer-lowest-
             ${{ runner.os }}-composer-
 
+      # The token reaches the two Composer steps only, through COMPOSER_AUTH,
+      # as in the tests job.
       - name: Install dependencies (locked)
+        env:
+          COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ secrets.CORE_REPO_TOKEN }}"}}'
         run: composer install --no-interaction --prefer-dist --ansi
 
       - name: Downgrade production dependencies to lowest versions
+        env:
+          COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ secrets.CORE_REPO_TOKEN }}"}}'
         run: |
           PACKAGES=$(php -r '$j = json_decode(file_get_contents("composer.json"), true); foreach (array_keys($j["require"]) as $p) { if ($p !== "php" && !str_starts_with($p, "ext-")) { echo $p, " "; } }')
           composer update --prefer-lowest --prefer-stable --with-all-dependencies --no-interaction --prefer-dist --ansi $PACKAGES
