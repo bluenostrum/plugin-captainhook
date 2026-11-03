@@ -10,8 +10,6 @@ use DOMDocument;
 use DOMElement;
 use DOMNode;
 
-use function array_map;
-use function explode;
 use function file_exists;
 use function file_get_contents;
 use function in_array;
@@ -27,32 +25,33 @@ use function trim;
 use const LIBXML_NONET;
 
 /**
- * The files at the root: each file a plugin generates is ignored by git and never tracked; no tool
- * configuration a plugin owns, or one a tool would read before a generated one, sits there once
- * that plugin is installed; and with PHP code, psalm.xml and phpunit.xml.dist hold the shared
- * settings.
+ * The files at the root: no tool configuration a plugin owns sits there once that plugin is
+ * installed, since the plugins write theirs under var/; and with PHP code, psalm.xml and
+ * phpunit.xml.dist hold the shared settings.
  *
  * @internal
  */
 final readonly class Files
 {
-    private const string PHPCS = 'PHP_CodeSniffer reads it before the phpcs.xml.dist bluenostrum/plugin-phpcs'
-        . ' generates';
+    private const string PHPCS = 'PHP_CodeSniffer runs the file bluenostrum/plugin-phpcs writes under var/;'
+        . ' the exclusions go in composer.json';
 
-    private const string PHPSTAN = 'PHPStan would read it where the phpstan.neon bluenostrum/plugin-phpstan'
-        . ' generates is missing';
+    private const string PHPSTAN = 'PHPStan runs the file bluenostrum/plugin-phpstan writes under var/;'
+        . ' the settings go in composer.json';
 
     private const string INFECTION = "Infection runs bluenostrum/plugin-infection's configuration";
 
     /**
-     * The root files a plugin owns, or that a tool would read before a generated one: each with why
-     * it must not be there and the plugin that owns it, which may hold it as its own and whose
-     * installation brings the rule; null for a file doctor itself reads.
+     * The root files a plugin owns: each with why it must not be there and the plugin that owns
+     * it, which may hold it as its own and whose installation brings the rule; null for a file
+     * doctor itself reads.
      */
     private const array OWNED = [
         '.phpcs.xml' => [self::PHPCS, 'bluenostrum/plugin-phpcs'],
         'phpcs.xml' => [self::PHPCS, 'bluenostrum/plugin-phpcs'],
         '.phpcs.xml.dist' => [self::PHPCS, 'bluenostrum/plugin-phpcs'],
+        'phpcs.xml.dist' => [self::PHPCS, 'bluenostrum/plugin-phpcs'],
+        'phpstan.neon' => [self::PHPSTAN, 'bluenostrum/plugin-phpstan'],
         'phpstan.neon.dist' => [self::PHPSTAN, 'bluenostrum/plugin-phpstan'],
         'phpstan.dist.neon' => [self::PHPSTAN, 'bluenostrum/plugin-phpstan'],
         'rector.php' => [
@@ -124,44 +123,6 @@ final readonly class Files
         return in_array($path, $roots, true) ? $path : null;
     }
 
-    /**
-     * @param list<string> $tracked the files git tracks or would add
-     *
-     * @return list<string>
-     */
-    private static function generatedProblems(Project $project, Plugins $plugins, array $tracked): array
-    {
-        $problems = [];
-
-        $ignored = is_file($project->root . '/.gitignore')
-            ? array_map(trim(...), explode("\n", (string) file_get_contents($project->root . '/.gitignore')))
-            : [];
-
-        foreach ($plugins->generated() as $file => $plugin) {
-            if (! in_array($file, $ignored, true) && ! in_array('/' . $file, $ignored, true)) {
-                $problems[] = sprintf(
-                    '.gitignore must ignore %s, which %s generates: add the line "/%s".',
-                    $file,
-                    $plugin,
-                    $file,
-                );
-            }
-
-            if (! in_array($file, $tracked, true)) {
-                continue;
-            }
-
-            $problems[] = sprintf(
-                '%s is tracked, but %s generates it: git rm --cached %s, and ignore it.',
-                $file,
-                $plugin,
-                $file,
-            );
-        }
-
-        return $problems;
-    }
-
     /** @return list<string> */
     private static function ownedProblems(Project $project, Plugins $plugins): array
     {
@@ -204,17 +165,10 @@ final readonly class Files
         return $problems;
     }
 
-    /**
-     * @param list<string> $tracked
-     *
-     * @return list<string>
-     */
-    public static function problems(Project $project, Plugins $plugins, array $tracked): array
+    /** @return list<string> */
+    public static function problems(Project $project, Plugins $plugins): array
     {
-        $problems = [
-            ...self::generatedProblems($project, $plugins, $tracked),
-            ...self::ownedProblems($project, $plugins),
-        ];
+        $problems = self::ownedProblems($project, $plugins);
 
         if (! $project->hasPhpCode()) {
             return $problems;

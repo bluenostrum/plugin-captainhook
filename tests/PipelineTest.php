@@ -35,17 +35,9 @@ final class PipelineTest extends TestCase
     /** The plugins declaring their commands, as the tests install them. */
     private const array PLUGINS = [
         'bluenostrum/plugin-rector' => ['settings' => 'rector', 'verify' => ['rector']],
-        'bluenostrum/plugin-phpstan' => [
-            'settings' => 'phpstan',
-            'verify' => ['phpstan'],
-            'generates' => ['phpstan.neon'],
-        ],
+        'bluenostrum/plugin-phpstan' => ['settings' => 'phpstan', 'verify' => ['phpstan']],
         'bluenostrum/plugin-infection' => ['ci' => ['infection']],
-        'bluenostrum/plugin-phpcs' => [
-            'settings' => 'phpcs',
-            'verify' => ['phpcs'],
-            'generates' => ['phpcs.xml.dist'],
-        ],
+        'bluenostrum/plugin-phpcs' => ['settings' => 'phpcs', 'verify' => ['phpcs']],
         'bluenostrum/plugin-dependency-analyser' => ['settings' => 'dependency-analyser', 'verify' => ['deps']],
     ];
 

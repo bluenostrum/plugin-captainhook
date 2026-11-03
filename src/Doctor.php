@@ -65,7 +65,7 @@ final readonly class Doctor
             ...Hooks::problems($this->project, $this->plugins),
             ...Requirements::problems($this->project),
             ...Commands::problems($this->project, $this->plugins, $this->pipelines),
-            ...Files::problems($this->project, $this->plugins, $files ?? []),
+            ...Files::problems($this->project, $this->plugins),
             ...Layout::problems($files),
         ];
     }

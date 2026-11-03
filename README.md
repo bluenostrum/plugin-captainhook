@@ -156,12 +156,12 @@ belongs in the rules here. It requires:
   Composer would skip; every key under `extra.bluenostrum` one the package or an installed plugin
   reads; no `verify` or `ci` addition naming a command the pipeline runs already; `pre-push` running
   `composer verify`.
-- **Files:** every file an installed plugin generates (`phpcs.xml.dist`, `phpstan.neon`) ignored by
-  git and never tracked; none of the tool configurations an installed plugin owns at the root
-  (`rector.php`, `infection.json`, `infection.json.dist`, `composer-dependency-analyser.php`, and
-  `.phpcs.xml`, `phpcs.xml`, `.phpcs.xml.dist`, `phpstan.neon.dist`, `phpstan.dist.neon`, which
-  the tools would read before a generated file), nor `phpunit.xml`, which PHPUnit reads before
-  `phpunit.xml.dist`; a plugin may hold the file it ships.
+- **Files:** none of the tool configurations an installed plugin owns at the root (`rector.php`,
+  `infection.json`, `infection.json.dist`, `composer-dependency-analyser.php`, `phpcs.xml.dist`,
+  `.phpcs.xml`, `phpcs.xml`, `.phpcs.xml.dist`, `phpstan.neon`, `phpstan.neon.dist` and
+  `phpstan.dist.neon`: the plugins run the files they ship or write under `var/`), nor
+  `phpunit.xml`, which PHPUnit reads before `phpunit.xml.dist`; a plugin may hold the file it
+  ships.
 - **Configurations:** with PHP code, `psalm.xml` setting `errorLevel="1"`, listing `src` and
   `tests` under `<projectFiles>`, setting no `errorBaseline`, ignoring neither all of `src/` nor
   all of `tests/`, and suppressing no issue everywhere or for all of `src/`; and `phpunit.xml.dist`
@@ -188,8 +188,7 @@ A bluenostrum plugin declares itself to the pipelines under `extra.bluenostrum.p
         "plugin": {
             "settings": "phpstan",
             "verify": ["phpstan"],
-            "ci": [],
-            "generates": ["phpstan.neon"]
+            "ci": []
         }
     }
 }
@@ -200,7 +199,6 @@ A bluenostrum plugin declares itself to the pipelines under `extra.bluenostrum.p
 | `settings` | The key under `extra.bluenostrum` the plugin reads; by default the word its name ends in |
 | `verify` | The commands it provides, which `verify` and `ci` run |
 | `ci` | The commands it provides, which only `ci` runs, after `verify`'s |
-| `generates` | The root files it writes on every run, which `.gitignore` must ignore |
 
 The package reads the declarations from the installed packages, so a plugin that declares nothing
 provides no command and reads only its conventional key.

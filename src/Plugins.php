@@ -62,20 +62,6 @@ final readonly class Plugins
         );
     }
 
-    /** @return array<string, string> each root file a plugin generates, by the plugin */
-    public function generated(): array
-    {
-        $files = [];
-
-        foreach ($this->plugins as $plugin) {
-            foreach ($plugin->generates as $file) {
-                $files[$file] = $plugin->name;
-            }
-        }
-
-        return $files;
-    }
-
     public static function installed(RepositoryInterface $repository): self
     {
         $plugins = [];

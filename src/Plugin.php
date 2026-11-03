@@ -15,7 +15,7 @@ use function substr;
 /**
  * An installed bluenostrum plugin as it declares itself under extra.bluenostrum.plugin of its own
  * composer.json: the commands verify and ci run, the commands only ci runs, the key under
- * extra.bluenostrum it reads, and the root files it generates. A plugin that declares nothing
+ * extra.bluenostrum it reads. A plugin that declares nothing
  * provides no command and reads, by convention, the key its name ends in.
  *
  * @internal Not part of the package's API; the commands are.
@@ -30,7 +30,6 @@ final readonly class Plugin
      * @param bool         $composerPlugin whether Composer loads it, so config.allow-plugins must allow it
      * @param list<string> $verify
      * @param list<string> $ci
-     * @param list<string> $generates
      */
     public function __construct(
         public string $name,
@@ -39,14 +38,13 @@ final readonly class Plugin
         public string|null $settings,
         public array $verify,
         public array $ci,
-        public array $generates,
     ) {
     }
 
-    /** Whether the plugin declares anything to the pipelines: a command or a generated file. */
+    /** Whether the plugin declares a command to the pipelines. */
     public function declares(): bool
     {
-        return $this->verify !== [] || $this->ci !== [] || $this->generates !== [];
+        return $this->verify !== [] || $this->ci !== [];
     }
 
     /** @return array<mixed> the value when it is an array, else none */
@@ -75,7 +73,6 @@ final readonly class Plugin
             $settings,
             self::strings($declaration['verify'] ?? null),
             self::strings($declaration['ci'] ?? null),
-            self::strings($declaration['generates'] ?? null),
         );
     }
 

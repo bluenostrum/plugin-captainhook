@@ -65,21 +65,13 @@ final class DoctorTest extends TestCase
     private const string SUPPRESS_EVERYWHERE = 'psalm.xml must not suppress %s everywhere:'
         . ' scope an <errorLevel type="suppress"> to the files or directories that need it.';
 
-    /** The six plugins declaring their commands, settings keys and generated files, as installed. */
+    /** The six plugins declaring their commands and settings keys, as installed. */
     private const array PLUGINS = [
         'bluenostrum/plugin-captainhook' => ['settings' => 'captainhook'],
         'bluenostrum/plugin-dependency-analyser' => ['settings' => 'dependency-analyser', 'verify' => ['deps']],
         'bluenostrum/plugin-infection' => ['ci' => ['infection']],
-        'bluenostrum/plugin-phpcs' => [
-            'settings' => 'phpcs',
-            'verify' => ['phpcs'],
-            'generates' => ['phpcs.xml.dist'],
-        ],
-        'bluenostrum/plugin-phpstan' => [
-            'settings' => 'phpstan',
-            'verify' => ['phpstan'],
-            'generates' => ['phpstan.neon'],
-        ],
+        'bluenostrum/plugin-phpcs' => ['settings' => 'phpcs', 'verify' => ['phpcs']],
+        'bluenostrum/plugin-phpstan' => ['settings' => 'phpstan', 'verify' => ['phpstan']],
         'bluenostrum/plugin-rector' => ['settings' => 'rector', 'verify' => ['rector']],
     ];
 
@@ -513,17 +505,13 @@ final class DoctorTest extends TestCase
             . " the project's own.\n",
         ];
 
-        yield 'generated files are tracked and not ignored' => [
+        yield 'the files the plugins write under var/ sit at the root' => [
             [],
-            ['.gitignore' => "/var/\n/vendor/\n", 'phpcs.xml.dist' => '<ruleset/>', 'phpstan.neon' => "parameters:\n"],
-            '.gitignore must ignore phpcs.xml.dist, which bluenostrum/plugin-phpcs generates:'
-            . " add the line \"/phpcs.xml.dist\".\n"
-            . 'phpcs.xml.dist is tracked, but bluenostrum/plugin-phpcs generates it:'
-            . " git rm --cached phpcs.xml.dist, and ignore it.\n"
-            . '.gitignore must ignore phpstan.neon, which bluenostrum/plugin-phpstan generates:'
-            . " add the line \"/phpstan.neon\".\n"
-            . 'phpstan.neon is tracked, but bluenostrum/plugin-phpstan generates it:'
-            . " git rm --cached phpstan.neon, and ignore it.\n",
+            ['phpcs.xml.dist' => '<ruleset/>', 'phpstan.neon' => "parameters:\n"],
+            'phpcs.xml.dist must not exist: PHP_CodeSniffer runs the file bluenostrum/plugin-phpcs writes under'
+            . " var/; the exclusions go in composer.json; delete it.\n"
+            . 'phpstan.neon must not exist: PHPStan runs the file bluenostrum/plugin-phpstan writes under var/;'
+            . " the settings go in composer.json; delete it.\n",
         ];
 
         yield 'tool configurations the plugins own sit at the root' => [
@@ -535,8 +523,8 @@ final class DoctorTest extends TestCase
                 'infection.json.dist' => '{}',
                 'composer-dependency-analyser.php' => '<?php',
             ],
-            'phpcs.xml must not exist: PHP_CodeSniffer reads it before the phpcs.xml.dist'
-            . " bluenostrum/plugin-phpcs generates; delete it.\n"
+            'phpcs.xml must not exist: PHP_CodeSniffer runs the file bluenostrum/plugin-phpcs writes under var/;'
+            . " the exclusions go in composer.json; delete it.\n"
             . "rector.php must not exist: Rector runs bluenostrum/plugin-rector's configuration;"
             . " the skips go in composer.json; delete it.\n"
             . "infection.json.dist must not exist: Infection runs bluenostrum/plugin-infection's configuration;"
