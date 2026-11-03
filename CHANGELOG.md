@@ -22,9 +22,13 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
   A repository with PHP code under `src/` or an `autoload` path also needs:
   - The infection, phpcs, phpstan and rector plugins.
   - Every tool in `check` and `ci`, and `composer infection` in `ci`.
-  - Tool scripts without options that narrow them.
+  - Tool scripts, and the pipeline commands that run them, without options or paths that narrow them.
   - No local `phpunit.xml` or `phpcs.xml` overriding the checked files.
-  - Unweakened `phpcs.xml.dist`, `psalm.xml` and `phpunit.xml.dist`.
+  - Unweakened `psalm.xml` and `phpunit.xml.dist`.
+  - A `phpcs.xml.dist` that runs plugin-phpcs's `ConfigurationGuard`, at plugin-phpcs 1.13.0 or later:
+    it applies `Bluenostrum`, excludes neither the guard, its category nor the standard, and sets no
+    `<arg name="standard">`. The guard checks what the PHP_CodeSniffer configuration holds, inside
+    PHP_CodeSniffer.
   - A `phpstan.neon` that loads plugin-phpstan's `NoWeakenedConfigurationRule`, at plugin-phpstan
     1.32.0 or later: it reaches the shared `extension.neon` and never replaces `services` with `services!:`.
     The rule checks what the PHPStan configuration holds, inside PHPStan.

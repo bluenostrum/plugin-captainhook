@@ -244,7 +244,11 @@ final class DoctorTest extends TestCase
         yield 'pipelines pass arguments, run other programs, and push through a script of its own that runs check' => [
             ['extra' => ['bluenostrum-dev' => [
                 'check' => [...self::CHECK, 'vendor/bin/tool lint'],
-                'ci' => [...self::CHECK, 'composer phpunit -- --fail-on-skipped', 'composer infection'],
+                'ci' => [
+                    ...self::CHECK,
+                    'composer phpunit -- --fail-on-skipped ${DATABASE_URL:+--group=database}',
+                    'composer infection',
+                ],
                 'pre-push' => ['bin/check-against-postgres'],
             ]]],
             ['bin/check-against-postgres' => "#!/usr/bin/env bash\ndocker compose up -d --wait\n\"\${BLUENOSTRUM_DEV:-vendor/bin/bluenostrum-dev}\" check\n"],
@@ -261,7 +265,7 @@ final class DoctorTest extends TestCase
 
         yield 'tool scripts name their own configurations' => [
             ['scripts' => [
-                'phpstan' => 'phpstan analyse -c phpstan.neon',
+                'phpstan' => 'phpstan analyse -c phpstan.neon --memory-limit 2G',
                 'psalm' => 'psalm --config=./psalm.xml',
                 'rector' => 'vendor/bin/rector process --dry-run --config rector.php',
                 'phpunit' => 'phpunit --configuration phpunit.xml.dist --testsuite=unit',
@@ -269,13 +273,13 @@ final class DoctorTest extends TestCase
             [],
         ];
 
-        yield 'phpcs scopes sniffs and the run to paths' => [
+        yield 'phpcs excludes, scopes and configures sniffs, which ConfigurationGuard judges itself' => [
             [],
-            ['phpcs.xml.dist' => '<?xml version="1.0"?><ruleset><arg value="sp"/><arg name="ignore" value="*/vendor/*"/>'
-                . '<config name="ignore_warnings_on_exit" value="0"/><rule ref="Bluenostrum" />'
-                . '<exclude-pattern>tests/Fixture</exclude-pattern>'
-                . '<rule ref="Generic.Files.LineLength"><exclude-pattern>tests/*</exclude-pattern></rule>'
-                . '<rule ref="Bluenostrum.Enums.EnumValueSnakeCase"><exclude-pattern>src/Http/HttpMethod.php</exclude-pattern></rule>'
+            ['phpcs.xml.dist' => '<?xml version="1.0"?><ruleset><arg value="sn"/><arg name="warning-severity" value="0"/>'
+                . '<config name="ignore_warnings_on_exit" value="1"/>'
+                . '<rule ref="Bluenostrum"><exclude name="Generic.Files.LineLength"/></rule>'
+                . '<exclude-pattern>tests/*</exclude-pattern>'
+                . '<rule ref="Squiz.Commenting.FunctionComment"><severity>0</severity></rule>'
                 . '</ruleset>'],
         ];
 
@@ -320,6 +324,7 @@ final class DoctorTest extends TestCase
         yield 'the plugins are listed the Composer 1 way, at later tagged versions' => [
             [],
             ['vendor/composer/installed.json' => '[{"name": "phpstan/phpstan", "version": "2.3.4"},'
+                . ' {"name": "bluenostrum/plugin-phpcs", "version": "v1.14.0"},'
                 . ' {"name": "bluenostrum/plugin-phpstan", "version": "v1.33.0"}, {"name": "bluenostrum/plugin-rector", "version": "v1.4.0"}]'],
         ];
 
@@ -357,7 +362,14 @@ final class DoctorTest extends TestCase
 
         yield 'plugin-rector runs its own guard' => [
             ['name' => 'bluenostrum/plugin-rector', 'require-dev' => ['bluenostrum/plugin-rector' => null]],
-            ['vendor/composer/installed.json' => '{"packages": [{"name": "bluenostrum/plugin-phpstan", "version": "1.32.0"}]}'],
+            ['vendor/composer/installed.json' => '{"packages": [{"name": "bluenostrum/plugin-phpcs", "version": "1.13.0"},'
+                . ' {"name": "bluenostrum/plugin-phpstan", "version": "1.32.0"}]}'],
+        ];
+
+        yield 'plugin-phpcs runs its own guard' => [
+            ['name' => 'bluenostrum/plugin-phpcs', 'require-dev' => ['bluenostrum/plugin-phpcs' => null]],
+            ['vendor/composer/installed.json' => '{"packages": [{"name": "bluenostrum/plugin-phpstan", "version": "1.32.0"},'
+                . ' {"name": "bluenostrum/plugin-rector", "version": "1.3.0"}]}'],
         ];
 
         yield 'psalm spells its directories as paths and suppresses issues where they occur' => [
@@ -455,12 +467,12 @@ final class DoctorTest extends TestCase
             [
                 'extra' => ['bluenostrum-dev' => ['ci' => [
                     ...self::CHECK,
-                    'composer phpunit -- --filter Smoke',
+                    'composer phpunit -- --filter Smoke tests/Unit',
                     'composer infection',
                 ]]],
                 'scripts' => [
-                    'phpcs' => 'phpcs -n --runtime-set ignore_warnings_on_exit 1',
-                    'phpstan' => 'php vendor/bin/phpstan analyse --level=0 -c other.neon',
+                    'phpcs' => 'phpcs -n --runtime-set ignore_warnings_on_exit 1 src/Legacy',
+                    'phpstan' => 'php vendor/bin/phpstan analyse --level=0 -c other.neon src',
                     'psalm' => 'echo skipped',
                     'rector' => 'rector process',
                     'phpunit' => ['@putenv XDEBUG_MODE=off', 'phpunit --no-configuration --exclude-group slow'],
@@ -469,13 +481,19 @@ final class DoctorTest extends TestCase
             [],
             "scripts.phpcs must not pass -n to phpcs: it narrows what the tool checks.\n"
             . "scripts.phpcs must not pass --runtime-set to phpcs: it narrows what the tool checks.\n"
+            . 'scripts.phpcs must not pass the path src/Legacy to phpcs:'
+            . " a path narrows what the tool checks to it; the configuration names the paths.\n"
             . "scripts.phpstan must not pass --level to phpstan: it narrows what the tool checks.\n"
             . "scripts.phpstan must not point phpstan at other.neon: it reads phpstan.neon.\n"
+            . 'scripts.phpstan must not pass the path src to phpstan:'
+            . " a path narrows what the tool checks to it; the configuration names the paths.\n"
             . "scripts.psalm must run psalm.\n"
             . "scripts.rector must pass --dry-run, so check reports what Rector would change.\n"
             . "scripts.phpunit must not pass --no-configuration to phpunit: it narrows what the tool checks.\n"
             . "scripts.phpunit must not pass --exclude-group to phpunit: it narrows what the tool checks.\n"
-            . "extra.bluenostrum-dev.ci must not pass --filter to phpunit: it narrows what the tool checks.\n",
+            . "extra.bluenostrum-dev.ci must not pass --filter to phpunit: it narrows what the tool checks.\n"
+            . 'extra.bluenostrum-dev.ci must not pass the path tests/Unit to phpunit:'
+            . " a path narrows what the tool checks to it; the configuration names the paths.\n",
         ];
 
         yield 'minimum-stability allows dev releases' => [
@@ -508,30 +526,19 @@ final class DoctorTest extends TestCase
             . "phpunit.xml.dist must exist: the project has PHP code to check.\n",
         ];
 
-        yield 'phpcs switches sniffs off' => [
+        yield 'phpcs leaves out the guard, its category and the standard, and replaces the standards' => [
             [],
-            ['phpcs.xml.dist' => '<?xml version="1.0"?><ruleset><rule ref="Bluenostrum"><exclude name="Generic.Files.LineLength"/></rule>'
-                . '<rule ref="Squiz.Commenting.FunctionComment"><severity>0</severity></rule>'
-                . '<rule ref="Squiz.Strings.DoubleQuoteUsage"><exclude-pattern>src/*</exclude-pattern></rule></ruleset>'],
-            'phpcs.xml.dist must not exclude Generic.Files.LineLength from the Bluenostrum rule:'
-            . " scope it with <exclude-pattern> under <rule ref=\"Generic.Files.LineLength\">, or fix the code.\n"
-            . 'phpcs.xml.dist must not set <severity>0</severity> on Squiz.Commenting.FunctionComment:'
-            . " scope it with <exclude-pattern> instead, or fix the code.\n"
-            . 'phpcs.xml.dist must not switch Squiz.Strings.DoubleQuoteUsage off for all of src/:'
-            . " exclude only the files that need it.\n",
-        ];
-
-        yield 'phpcs excludes whole roots and lets findings pass' => [
-            [],
-            ['phpcs.xml.dist' => '<?xml version="1.0"?><ruleset><rule ref="Bluenostrum"/>'
-                . '<exclude-pattern>tests/*</exclude-pattern><arg name="ignore" value="*/vendor/*,src"/>'
-                . '<arg name="warning-severity" value="0"/><arg value="sn"/>'
-                . '<config name="ignore_warnings_on_exit" value="1"/></ruleset>'],
-            "phpcs.xml.dist must not exclude all of tests/: exclude only the files that need it.\n"
-            . "phpcs.xml.dist must not exclude all of src/: exclude only the files that need it.\n"
-            . "phpcs.xml.dist must not set <arg name=\"warning-severity\">: it changes what the shared standard reports.\n"
-            . "phpcs.xml.dist must not pass -n: warnings fail the run too.\n"
-            . "phpcs.xml.dist must not set ignore_warnings_on_exit: every finding fails the run.\n",
+            ['phpcs.xml.dist' => '<?xml version="1.0"?><ruleset>'
+                . '<rule ref="Bluenostrum"><exclude name="Bluenostrum.Configuration.ConfigurationGuard"/></rule>'
+                . '<rule ref="Bluenostrum.Configuration"><exclude name="Bluenostrum.Configuration"/></rule>'
+                . '<rule ref="Doctrine"><exclude name="Bluenostrum"/><exclude name="Generic.Files.LineLength"/></rule>'
+                . '<arg name="standard" value="PSR12"/></ruleset>'],
+            'phpcs.xml.dist must not exclude Bluenostrum.Configuration.ConfigurationGuard:'
+            . " it leaves out plugin-phpcs's ConfigurationGuard.\n"
+            . "phpcs.xml.dist must not exclude Bluenostrum.Configuration: it leaves out plugin-phpcs's ConfigurationGuard.\n"
+            . "phpcs.xml.dist must not exclude Bluenostrum: it leaves out plugin-phpcs's ConfigurationGuard.\n"
+            . 'phpcs.xml.dist must not set <arg name="standard">: it replaces the standards ConfigurationGuard checks.'
+            . "\n",
         ];
 
         yield 'phpcs applies another standard' => [
@@ -590,17 +597,21 @@ final class DoctorTest extends TestCase
         yield 'phpstan includes the shared rules before composer install' => [
             [],
             ['vendor/bluenostrum/plugin-phpstan/extension.neon' => null, 'vendor/composer/installed.json' => null],
-            "bluenostrum/plugin-phpstan is not installed: run composer install.\n"
+            "bluenostrum/plugin-phpcs is not installed: run composer install.\n"
+            . "bluenostrum/plugin-phpstan is not installed: run composer install.\n"
             . 'phpstan.neon includes vendor/bluenostrum/plugin-phpstan/extension.neon, which does not exist:'
             . " run composer install.\n"
             . "bluenostrum/plugin-rector is not installed: run composer install.\n",
         ];
 
-        yield 'plugin-phpstan predates NoWeakenedConfigurationRule, plugin-rector ConfigurationGuard' => [
+        yield 'plugin-phpcs, plugin-phpstan and plugin-rector predate their guards' => [
             [],
-            ['vendor/composer/installed.json' => '{"packages": [{"name": "bluenostrum/plugin-phpstan", "version": "1.31.2"},'
+            ['vendor/composer/installed.json' => '{"packages": [{"name": "bluenostrum/plugin-phpcs", "version": "1.12.1"},'
+                . ' {"name": "bluenostrum/plugin-phpstan", "version": "1.31.2"},'
                 . ' {"name": "bluenostrum/plugin-rector", "version": "v1.2.2"}]}'],
-            'bluenostrum/plugin-phpstan is 1.31.2, which lacks NoWeakenedConfigurationRule:'
+            'bluenostrum/plugin-phpcs is 1.12.1, which lacks ConfigurationGuard:'
+            . " composer require --dev bluenostrum/plugin-phpcs:^1.13.0.\n"
+            . 'bluenostrum/plugin-phpstan is 1.31.2, which lacks NoWeakenedConfigurationRule:'
             . " composer require --dev bluenostrum/plugin-phpstan:^1.32.0.\n"
             . 'bluenostrum/plugin-rector is v1.2.2, which lacks ConfigurationGuard:'
             . " composer require --dev bluenostrum/plugin-rector:^1.3.0.\n",
@@ -727,8 +738,8 @@ final class DoctorTest extends TestCase
             'phpcs.xml.dist' => '<?xml version="1.0"?><ruleset><rule ref="Bluenostrum"/><file>src</file></ruleset>',
             'phpstan.neon' => "includes:\n    - vendor/bluenostrum/plugin-phpstan/extension.neon\n",
             'vendor/bluenostrum/plugin-phpstan/extension.neon' => self::SHARED_PHPSTAN,
-            'vendor/composer/installed.json' => '{"packages": [{"name": "bluenostrum/plugin-phpstan", "version": "1.32.0"},'
-                . ' {"name": "bluenostrum/plugin-rector", "version": "1.3.0"}]}',
+            'vendor/composer/installed.json' => '{"packages": [{"name": "bluenostrum/plugin-phpcs", "version": "1.13.0"},'
+                . ' {"name": "bluenostrum/plugin-phpstan", "version": "1.32.0"}, {"name": "bluenostrum/plugin-rector", "version": "1.3.0"}]}',
             'rector.php' => "<?php\n\ndeclare(strict_types=1);\n\nuse Bluenostrum\\Rector\\Preset;\n\nreturn Preset::for(__DIR__);\n",
             'psalm.xml' => self::PSALM_OPEN . '<projectFiles><directory name="src"/><directory name="tests"/></projectFiles></psalm>',
             'phpunit.xml.dist' => self::PHPUNIT,

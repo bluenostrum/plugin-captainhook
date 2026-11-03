@@ -41,32 +41,46 @@ const TOOL_SCRIPTS = ['phpcs', 'rector', 'phpstan', 'psalm', 'phpunit'];
 
 const INFECTION_CONFIG = 'vendor/bluenostrum/plugin-infection/infection.json';
 
-// Per tool script: the configuration file it may name, and the options
-// that would narrow or weaken what it checks.
+// Per tool script: the configuration file it may name, the options that
+// would narrow or weaken what it checks, the options whose value may follow
+// as a word of its own (with how many words), and the subcommands; any other
+// word that is no option is a path, which narrows the run to it.
 const TOOLS = [
     'phpcs' => [
         'config' => null,
-        'forbidden' => ['--standard', '--sniffs', '--exclude', '--ignore', '--severity', '--error-severity', '--warning-severity', '--runtime-set', '-n'],
+        'forbidden' => ['--standard', '--sniffs', '--exclude', '--ignore', '--filter', '--extensions', '--severity', '--error-severity', '--warning-severity', '--runtime-set', '-n', '-l'],
+        'values' => ['-d' => 1, '--runtime-set' => 2],
+        'commands' => [],
     ],
     'phpstan' => [
         'config' => 'phpstan.neon',
         'forbidden' => ['--level', '-l', '--generate-baseline', '-b'],
+        'values' => ['-c' => 1, '--configuration' => 1, '-l' => 1, '--level' => 1, '--memory-limit' => 1, '--error-format' => 1, '-a' => 1, '--autoload-file' => 1],
+        'commands' => ['analyse', 'analyze'],
     ],
     'psalm' => [
         'config' => 'psalm.xml',
         'forbidden' => ['--error-level', '--set-baseline', '--use-baseline', '--update-baseline'],
+        'values' => ['-c' => 1, '--config' => 1, '--threads' => 1, '--output-format' => 1, '--php-version' => 1, '-r' => 1, '--root' => 1, '--memory-limit' => 1, '--error-level' => 1, '--set-baseline' => 1, '--use-baseline' => 1],
+        'commands' => [],
     ],
     'rector' => [
         'config' => 'rector.php',
         'forbidden' => ['--only'],
+        'values' => ['-c' => 1, '--config' => 1, '--memory-limit' => 1, '-a' => 1, '--autoload-file' => 1, '--output-format' => 1, '--only' => 1],
+        'commands' => ['process'],
     ],
     'phpunit' => [
         'config' => 'phpunit.xml.dist',
         'forbidden' => ['--no-configuration', '--group', '--exclude-group', '--filter', '--exclude-filter', '--covers', '--uses', '--test-suffix', '--exclude-testsuite'],
+        'values' => ['-c' => 1, '--configuration' => 1, '-d' => 1, '--bootstrap' => 1, '--testsuite' => 1, '--exclude-testsuite' => 1, '--group' => 1, '--exclude-group' => 1, '--filter' => 1, '--exclude-filter' => 1, '--covers' => 1, '--uses' => 1, '--test-suffix' => 1, '--coverage-html' => 1, '--coverage-clover' => 1, '--coverage-xml' => 1, '--log-junit' => 1, '--order-by' => 1, '--random-order-seed' => 1, '--cache-directory' => 1],
+        'commands' => [],
     ],
     'infection' => [
         'config' => INFECTION_CONFIG,
         'forbidden' => ['--min-msi', '--min-covered-msi', '--mutators', '--filter', '--ignore-msi-with-no-mutations', '--git-diff-filter', '--git-diff-lines', '--git-diff-base'],
+        'values' => ['-c' => 1, '--configuration' => 1, '-j' => 1, '--threads' => 1, '--test-framework' => 1, '--test-framework-options' => 1, '--coverage' => 1, '--min-msi' => 1, '--min-covered-msi' => 1, '--mutators' => 1, '--filter' => 1, '--git-diff-filter' => 1, '--git-diff-base' => 1, '--logger-html' => 1, '--logger-text' => 1, '--log-verbosity' => 1, '--initial-tests-php-options' => 1],
+        'commands' => ['run'],
     ],
 ];
 
@@ -110,10 +124,15 @@ const OVERRIDING_CONFIGS = [
     '.phpcs.xml.dist' => 'PHP_CodeSniffer reads it before phpcs.xml.dist',
 ];
 
-// The <arg> names and <config> names in phpcs.xml.dist that change what the
-// standard reports or whether a finding fails the run.
-const PHPCS_ARGS = ['standard', 'sniffs', 'exclude', 'severity', 'error-severity', 'warning-severity'];
-const PHPCS_CONFIGS = ['ignore_errors_on_exit', 'ignore_warnings_on_exit'];
+const PLUGIN_PHPCS = 'bluenostrum/plugin-phpcs';
+
+// The first plugin-phpcs release with ConfigurationGuard, which checks what
+// the PHP_CodeSniffer configuration holds.
+const PLUGIN_PHPCS_GUARD = '1.13.0';
+
+// The codes whose exclusion leaves the guard out: the sniff, its category and
+// the standard.
+const PHPCS_GUARD_CODES = ['Bluenostrum', 'Bluenostrum.Configuration', 'Bluenostrum.Configuration.ConfigurationGuard'];
 
 // The root directories of the standard layout; a project's other files go
 // under resources/. Directories git ignores (vendor/, var/) and dot
@@ -145,7 +164,7 @@ function problems(array $composer): array
         ...dependencyAnalyserProblems($composer),
         ...($php ? [
             ...overridingConfigProblems(),
-            ...phpcsProblems(),
+            ...phpcsProblems($composer),
             ...phpstanProblems($composer),
             ...rectorProblems($composer),
             ...psalmProblems(),
@@ -421,7 +440,7 @@ function toolScriptProblems(array $composer, array $pipelines): array
 {
     $problems = [];
 
-    foreach (TOOLS as $tool => ['config' => $config, 'forbidden' => $forbidden]) {
+    foreach (TOOLS as $tool => ['config' => $config, 'forbidden' => $forbidden, 'values' => $values, 'commands' => $subcommands]) {
         $script = script($composer, $tool);
 
         if ($script === null) {
@@ -474,12 +493,61 @@ function toolScriptProblems(array $composer, array $pipelines): array
             }
         }
 
+        foreach (pathArguments($arguments, $values, $subcommands) as $index) {
+            $problems[] = sprintf(
+                '%s must not pass the path %s to %s: a path narrows what the tool checks to it; the configuration names the paths.',
+                $sources[$index],
+                $arguments[$index],
+                $tool,
+            );
+        }
+
         if ($tool === 'rector' && ! in_array('--dry-run', $arguments, true)) {
             $problems[] = 'scripts.rector must pass --dry-run, so check reports what Rector would change.';
         }
     }
 
     return $problems;
+}
+
+/**
+ * The positions of the arguments that are paths: words that are no option,
+ * no value an option takes as the next word, no subcommand and no shell
+ * expansion ($VAR, ${VAR:+--option}), which a pipeline uses to pass an option
+ * or nothing.
+ *
+ * @param list<string> $arguments
+ * @param array<string, int> $values the options whose value may follow, with how many words it takes
+ * @param list<string> $commands
+ *
+ * @return list<int>
+ */
+function pathArguments(array $arguments, array $values, array $commands): array
+{
+    $paths = [];
+    $skip = 0;
+
+    foreach ($arguments as $index => $argument) {
+        if ($skip > 0) {
+            --$skip;
+
+            continue;
+        }
+
+        if (str_starts_with($argument, '-')) {
+            $skip = $values[$argument] ?? 0;
+
+            continue;
+        }
+
+        if (str_starts_with($argument, '$') || ($index === 0 && in_array($argument, $commands, true))) {
+            continue;
+        }
+
+        $paths[] = $index;
+    }
+
+    return $paths;
 }
 
 /**
@@ -653,14 +721,19 @@ function childElements(DOMNode $node, ?string $name = null): array
 }
 
 /**
- * The Bluenostrum standard applies whole, and every finding fails the run.
- * A sniff may be scoped away from paths, tests/ included, but not from
- * all of src/; the project may exclude paths, but not all of src/ or
- * tests/.
+ * PHP_CodeSniffer runs plugin-phpcs's ConfigurationGuard, which stops the
+ * run whenever the configuration it reads is weaker than the Bluenostrum
+ * standard alone; what that configuration holds is left to the guard. So
+ * phpcs.xml.dist applies the standard, which registers the guard; no rule
+ * excludes the guard, its category or the standard; no <arg name="standard">
+ * replaces the standards the guard rebuilds; and the installed plugin-phpcs
+ * has the guard. plugin-phpcs runs its own.
+ *
+ * @param array<string, mixed> $composer
  *
  * @return list<string>
  */
-function phpcsProblems(): array
+function phpcsProblems(array $composer): array
 {
     $document = xml('phpcs.xml.dist');
 
@@ -669,31 +742,18 @@ function phpcsProblems(): array
     }
 
     $ruleset = $document->documentElement;
-    $problems = [];
+    $problems = ($composer['name'] ?? null) === PLUGIN_PHPCS ? [] : guardVersionProblems(PLUGIN_PHPCS, PLUGIN_PHPCS_GUARD, 'ConfigurationGuard');
     $standard = false;
 
     foreach (childElements($ruleset, 'rule') as $rule) {
-        $ref = $rule->getAttribute('ref');
-        $standard = $standard || $ref === 'Bluenostrum';
+        $standard = $standard || $rule->getAttribute('ref') === 'Bluenostrum';
 
-        foreach (childElements($rule) as $child) {
-            $text = trim($child->textContent);
-
-            if ($child->localName === 'severity' && $text === '0') {
-                $problems[] = sprintf('phpcs.xml.dist must not set <severity>0</severity> on %s: scope it with <exclude-pattern> instead, or fix the code.', $ref);
-            }
-
-            if ($ref === 'Bluenostrum' && $child->localName === 'exclude') {
+        foreach (childElements($rule, 'exclude') as $exclude) {
+            if (in_array($exclude->getAttribute('name'), PHPCS_GUARD_CODES, true)) {
                 $problems[] = sprintf(
-                    'phpcs.xml.dist must not exclude %1$s from the Bluenostrum rule: scope it with <exclude-pattern> under <rule ref="%1$s">, or fix the code.',
-                    $child->getAttribute('name'),
+                    'phpcs.xml.dist must not exclude %s: it leaves out plugin-phpcs\'s ConfigurationGuard.',
+                    $exclude->getAttribute('name'),
                 );
-            }
-
-            $root = $child->localName === 'exclude-pattern' ? coveredRoot($text, ['src']) : null;
-
-            if ($root !== null) {
-                $problems[] = sprintf('phpcs.xml.dist must not switch %s off for %s: exclude only the files that need it.', $ref, scope($root));
             }
         }
     }
@@ -702,33 +762,9 @@ function phpcsProblems(): array
         array_unshift($problems, 'phpcs.xml.dist must apply the shared standard: <rule ref="Bluenostrum"/>.');
     }
 
-    foreach (childElements($ruleset) as $element) {
-        $name = $element->getAttribute('name');
-        $value = $element->getAttribute('value');
-        $patterns = match (true) {
-            $element->localName === 'exclude-pattern' => [trim($element->textContent)],
-            $element->localName === 'arg' && $name === 'ignore' => explode(',', $value),
-            default => [],
-        };
-
-        foreach ($patterns as $pattern) {
-            $root = coveredRoot($pattern, ['src', 'tests']);
-
-            if ($root !== null) {
-                $problems[] = sprintf('phpcs.xml.dist must not exclude %s: exclude only the files that need it.', scope($root));
-            }
-        }
-
-        if ($element->localName === 'arg' && in_array($name, PHPCS_ARGS, true)) {
-            $problems[] = sprintf('phpcs.xml.dist must not set <arg name="%s">: it changes what the shared standard reports.', $name);
-        }
-
-        if ($element->localName === 'arg' && $name === '' && preg_match('/^[A-Za-z]*n/', $value) === 1) {
-            $problems[] = 'phpcs.xml.dist must not pass -n: warnings fail the run too.';
-        }
-
-        if ($element->localName === 'config' && in_array($name, PHPCS_CONFIGS, true) && ! in_array(strtolower($value), ['0', 'false', ''], true)) {
-            $problems[] = sprintf('phpcs.xml.dist must not set %s: every finding fails the run.', $name);
+    foreach (childElements($ruleset, 'arg') as $arg) {
+        if ($arg->getAttribute('name') === 'standard') {
+            $problems[] = 'phpcs.xml.dist must not set <arg name="standard">: it replaces the standards ConfigurationGuard checks.';
         }
     }
 
