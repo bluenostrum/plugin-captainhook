@@ -9,6 +9,8 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-11-04
+
 ### Fixed
 
 - The package no longer installs `vendor/bin/bluenostrum-dev` into a project, where it failed on
@@ -104,7 +106,8 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
 - The package requires `ext-dom`, `ext-libxml` and `ext-tokenizer`, which `doctor` reads the XML
   and PHP configurations with.
 
-[Unreleased]: https://github.com/bluenostrum/plugin-captainhook/compare/2.2.0...HEAD
+[Unreleased]: https://github.com/bluenostrum/plugin-captainhook/compare/2.2.1...HEAD
+[2.2.1]: https://github.com/bluenostrum/plugin-captainhook/compare/2.2.0...2.2.1
 [2.2.0]: https://github.com/bluenostrum/plugin-captainhook/compare/2.1.0...2.2.0
 [2.1.0]: https://github.com/bluenostrum/plugin-captainhook/compare/2.0.1...2.1.0
 [2.0.1]: https://github.com/bluenostrum/plugin-captainhook/compare/2.0.0...2.0.1
