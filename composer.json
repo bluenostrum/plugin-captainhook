@@ -34,39 +34,8 @@
     },
     "repositories": [
         {
-            "name": "plugin-dependency-analyser",
-            "type": "vcs",
-            "url": "https://github.com/bluenostrum/plugin-dependency-analyser"
-        },
-        {
-            "name": "plugin-infection",
-            "type": "vcs",
-            "url": "https://github.com/bluenostrum/plugin-infection"
-        },
-        {
-            "name": "plugin-phpcs",
-            "type": "vcs",
-            "url": "https://github.com/bluenostrum/plugin-phpcs"
-        },
-        {
-            "name": "plugin-phpstan",
-            "type": "vcs",
-            "url": "https://github.com/bluenostrum/plugin-phpstan"
-        },
-        {
-            "name": "plugin-rector",
-            "type": "vcs",
-            "url": "https://github.com/bluenostrum/plugin-rector"
-        },
-        {
-            "name": "plugin-psalm",
-            "type": "vcs",
-            "url": "https://github.com/bluenostrum/plugin-psalm"
-        },
-        {
-            "name": "plugin-phpunit",
-            "type": "vcs",
-            "url": "https://github.com/bluenostrum/plugin-phpunit"
+            "type": "composer",
+            "url": "https://bluenostrum.com/packages"
         }
     ],
     "autoload": {

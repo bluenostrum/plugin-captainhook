@@ -7,13 +7,14 @@ shared commands.
 
 ## Installation
 
-The package is private; declare it as a VCS repository next to the other plugins:
+The package is private; it is served by the bluenostrum Composer registry, which needs read access
+to the bluenostrum repositories on GitHub:
 
 ```json
 "repositories": [
     {
-        "type": "vcs",
-        "url": "https://github.com/bluenostrum/plugin-captainhook"
+        "type": "composer",
+        "url": "https://bluenostrum.com/packages"
     }
 ]
 ```

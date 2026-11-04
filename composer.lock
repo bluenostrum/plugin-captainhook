@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "be820e2c4fa101cecf178980de9d3756",
+    "content-hash": "453f03201766e4a2893f6a72c4c01d4f",
     "packages": [
         {
             "name": "captainhook/captainhook",
@@ -1733,16 +1733,16 @@
         },
         {
             "name": "symfony/console",
-            "version": "v8.1.10",
+            "version": "v8.1.11",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/console.git",
-                "reference": "5b6d9b127ec27bc6db59bf65e2e37b6fe5b00083"
+                "reference": "5a315b092b81f3e920e9daea1a2ae4c66ed298b9"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/console/zipball/5b6d9b127ec27bc6db59bf65e2e37b6fe5b00083",
-                "reference": "5b6d9b127ec27bc6db59bf65e2e37b6fe5b00083",
+                "url": "https://api.github.com/repos/symfony/console/zipball/5a315b092b81f3e920e9daea1a2ae4c66ed298b9",
+                "reference": "5a315b092b81f3e920e9daea1a2ae4c66ed298b9",
                 "shasum": ""
             },
             "require": {
@@ -1809,7 +1809,7 @@
                 "terminal"
             ],
             "support": {
-                "source": "https://github.com/symfony/console/tree/v8.1.10"
+                "source": "https://github.com/symfony/console/tree/v8.1.11"
             },
             "funding": [
                 {
@@ -1829,20 +1829,20 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-10-28T11:16:19+00:00"
+            "time": "2026-11-04T07:07:11+00:00"
         },
         {
             "name": "symfony/deprecation-contracts",
-            "version": "v3.8.0",
+            "version": "v3.8.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/deprecation-contracts.git",
-                "reference": "f3202fa1b5097b0af062dc978b32ecf63404e31d"
+                "reference": "feb1edf4e546af3b85c5caebe8359a20db230ca3"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/deprecation-contracts/zipball/f3202fa1b5097b0af062dc978b32ecf63404e31d",
-                "reference": "f3202fa1b5097b0af062dc978b32ecf63404e31d",
+                "url": "https://api.github.com/repos/symfony/deprecation-contracts/zipball/feb1edf4e546af3b85c5caebe8359a20db230ca3",
+                "reference": "feb1edf4e546af3b85c5caebe8359a20db230ca3",
                 "shasum": ""
             },
             "require": {
@@ -1855,7 +1855,7 @@
                     "name": "symfony/contracts"
                 },
                 "branch-alias": {
-                    "dev-main": "3.7-dev"
+                    "dev-main": "3.8-dev"
                 }
             },
             "autoload": {
@@ -1880,7 +1880,7 @@
             "description": "A generic function and convention to trigger deprecation notices",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/deprecation-contracts/tree/v3.8.0"
+                "source": "https://github.com/symfony/deprecation-contracts/tree/v3.8.1"
             },
             "funding": [
                 {
@@ -1900,20 +1900,20 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-06-05T06:23:12+00:00"
+            "time": "2026-09-16T14:15:10+00:00"
         },
         {
             "name": "symfony/filesystem",
-            "version": "v8.1.9",
+            "version": "v8.1.11",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/filesystem.git",
-                "reference": "43d109c803d22c00bb820ed45df250b6a8792ca2"
+                "reference": "58f57b6a33e3495f7f41e01258f1ae5ef76cccd2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/filesystem/zipball/43d109c803d22c00bb820ed45df250b6a8792ca2",
-                "reference": "43d109c803d22c00bb820ed45df250b6a8792ca2",
+                "url": "https://api.github.com/repos/symfony/filesystem/zipball/58f57b6a33e3495f7f41e01258f1ae5ef76cccd2",
+                "reference": "58f57b6a33e3495f7f41e01258f1ae5ef76cccd2",
                 "shasum": ""
             },
             "require": {
@@ -1951,7 +1951,7 @@
             "description": "Provides basic utilities for the filesystem",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/filesystem/tree/v8.1.9"
+                "source": "https://github.com/symfony/filesystem/tree/v8.1.11"
             },
             "funding": [
                 {
@@ -1971,7 +1971,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-10-06T20:05:50+00:00"
+            "time": "2026-11-04T08:39:20+00:00"
         },
         {
             "name": "symfony/polyfill-ctype",
@@ -2455,16 +2455,16 @@
         },
         {
             "name": "symfony/service-contracts",
-            "version": "v3.8.0",
+            "version": "v3.8.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/service-contracts.git",
-                "reference": "15e6a07ec2a2c75ceb1b21dd98105ee8456d2257"
+                "reference": "052852a96fd5e5ebdb617dba22031e41a3300fb5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/service-contracts/zipball/15e6a07ec2a2c75ceb1b21dd98105ee8456d2257",
-                "reference": "15e6a07ec2a2c75ceb1b21dd98105ee8456d2257",
+                "url": "https://api.github.com/repos/symfony/service-contracts/zipball/052852a96fd5e5ebdb617dba22031e41a3300fb5",
+                "reference": "052852a96fd5e5ebdb617dba22031e41a3300fb5",
                 "shasum": ""
             },
             "require": {
@@ -2482,7 +2482,7 @@
                     "name": "symfony/contracts"
                 },
                 "branch-alias": {
-                    "dev-main": "3.7-dev"
+                    "dev-main": "3.8-dev"
                 }
             },
             "autoload": {
@@ -2518,7 +2518,7 @@
                 "standards"
             ],
             "support": {
-                "source": "https://github.com/symfony/service-contracts/tree/v3.8.0"
+                "source": "https://github.com/symfony/service-contracts/tree/v3.8.1"
             },
             "funding": [
                 {
@@ -2538,7 +2538,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-07-27T15:39:01+00:00"
+            "time": "2026-10-20T17:38:25+00:00"
         },
         {
             "name": "symfony/string",
@@ -3451,16 +3451,16 @@
         },
         {
             "name": "bluenostrum/plugin-dependency-analyser",
-            "version": "2.1.1",
+            "version": "2.2.0",
             "source": {
                 "type": "git",
                 "url": "git@github.com:bluenostrum/plugin-dependency-analyser.git",
-                "reference": "d9289d085a7516f3035cd5ed267b5444322faa09"
+                "reference": "774e6734645d6e24db0003b35eb79e29597fa558"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/bluenostrum/plugin-dependency-analyser/zipball/d9289d085a7516f3035cd5ed267b5444322faa09",
-                "reference": "d9289d085a7516f3035cd5ed267b5444322faa09",
+                "url": "https://api.github.com/repos/bluenostrum/plugin-dependency-analyser/zipball/774e6734645d6e24db0003b35eb79e29597fa558",
+                "reference": "774e6734645d6e24db0003b35eb79e29597fa558",
                 "shasum": ""
             },
             "require": {
@@ -3539,10 +3539,10 @@
             ],
             "description": "The bluenostrum dependency analysis standard, shipped as the configuration every repository runs composer-dependency-analyser with, and the composer deps command",
             "support": {
-                "source": "https://github.com/bluenostrum/plugin-dependency-analyser/tree/2.1.1",
+                "source": "https://github.com/bluenostrum/plugin-dependency-analyser/tree/2.2.0",
                 "issues": "https://github.com/bluenostrum/plugin-dependency-analyser/issues"
             },
-            "time": "2026-11-04T11:32:46+00:00"
+            "time": "2026-11-04T12:16:24+00:00"
         },
         {
             "name": "bluenostrum/plugin-infection",
@@ -3751,16 +3751,16 @@
         },
         {
             "name": "bluenostrum/plugin-phpcs",
-            "version": "2.0.0",
+            "version": "2.1.0",
             "source": {
                 "type": "git",
                 "url": "git@github.com:bluenostrum/plugin-phpcs.git",
-                "reference": "0a40118975a2d139252838c8b1b50f4ebf5ef7c5"
+                "reference": "0dfa3a1e6bd5caf9a69c1b7e9ef620dec0c0f3ae"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/bluenostrum/plugin-phpcs/zipball/0a40118975a2d139252838c8b1b50f4ebf5ef7c5",
-                "reference": "0a40118975a2d139252838c8b1b50f4ebf5ef7c5",
+                "url": "https://api.github.com/repos/bluenostrum/plugin-phpcs/zipball/0dfa3a1e6bd5caf9a69c1b7e9ef620dec0c0f3ae",
+                "reference": "0dfa3a1e6bd5caf9a69c1b7e9ef620dec0c0f3ae",
                 "shasum": ""
             },
             "require": {
@@ -3773,7 +3773,7 @@
             },
             "require-dev": {
                 "bluenostrum/plugin-captainhook": "^2.0",
-                "bluenostrum/plugin-dependency-analyser": "^2.0",
+                "bluenostrum/plugin-dependency-analyser": "^2.1",
                 "bluenostrum/plugin-infection": "^2.0",
                 "bluenostrum/plugin-phpstan": "^2.0",
                 "bluenostrum/plugin-phpunit": "^1.0",
@@ -3806,30 +3806,6 @@
                                     "src/Bluenostrum/Sniffs/Webmozart/AssertSniff.php"
                                 ],
                                 "reason": "AssertSniff matches calls to Webmozart\\Assert\\Assert in the code it sniffs and names the class only through ::class, which never autoloads it."
-                            },
-                            {
-                                "errors": [
-                                    "dev-dependency-in-prod"
-                                ],
-                                "packages": [
-                                    "composer/composer"
-                                ],
-                                "paths": [
-                                    "src/Bluenostrum/Composer"
-                                ],
-                                "reason": "The plugin runs inside Composer, which provides those classes itself; composer-plugin-api is the requirement, and composer/composer serves the analysis and the tests."
-                            },
-                            {
-                                "errors": [
-                                    "shadow-dependency"
-                                ],
-                                "packages": [
-                                    "symfony/console"
-                                ],
-                                "paths": [
-                                    "src/Bluenostrum/Composer"
-                                ],
-                                "reason": "Composer provides symfony/console to a plugin at run time, as it provides its own classes; requiring it would install a copy beside the one Composer runs."
                             }
                         ]
                     },
@@ -3859,14 +3835,6 @@
                         ]
                     },
                     "psalm": {
-                        "ignoreFiles": [
-                            {
-                                "paths": [
-                                    "tests/Fixture"
-                                ],
-                                "reason": "The sniff fixtures hold the code the sniffs report; they are not code to analyse."
-                            }
-                        ],
                         "stubs": [
                             "vendor/squizlabs/php_codesniffer/src/Sniffs/Sniff.php",
                             "vendor/squizlabs/php_codesniffer/src/Files/File.php",
@@ -3874,16 +3842,6 @@
                             "vendor/squizlabs/php_codesniffer/src/Config.php",
                             "vendor/squizlabs/php_codesniffer/src/Ruleset.php",
                             "vendor/squizlabs/php_codesniffer/src/Fixer.php"
-                        ]
-                    },
-                    "rector": {
-                        "skip": [
-                            {
-                                "paths": [
-                                    "tests/Fixture/*"
-                                ],
-                                "reason": "The sniff fixtures hold the code the sniffs report; they are not code to rewrite."
-                            }
                         ]
                     }
                 },
@@ -3928,23 +3886,23 @@
             ],
             "description": "Custom PHP_CodeSniffer rules for bluenostrum architecture enforcement, with the composer phpcs command",
             "support": {
-                "source": "https://github.com/bluenostrum/plugin-phpcs/tree/2.0.0",
+                "source": "https://github.com/bluenostrum/plugin-phpcs/tree/2.1.0",
                 "issues": "https://github.com/bluenostrum/plugin-phpcs/issues"
             },
-            "time": "2026-11-04T09:14:56+00:00"
+            "time": "2026-11-04T12:15:09+00:00"
         },
         {
             "name": "bluenostrum/plugin-phpstan",
-            "version": "2.0.0",
+            "version": "2.3.0",
             "source": {
                 "type": "git",
                 "url": "git@github.com:bluenostrum/plugin-phpstan.git",
-                "reference": "65f085e80cf906daf9476bc63f036ef1ed86cb4b"
+                "reference": "6f69d229ee4af4e8ebfd6ff2903dcd56f225f53e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/bluenostrum/plugin-phpstan/zipball/65f085e80cf906daf9476bc63f036ef1ed86cb4b",
-                "reference": "65f085e80cf906daf9476bc63f036ef1ed86cb4b",
+                "url": "https://api.github.com/repos/bluenostrum/plugin-phpstan/zipball/6f69d229ee4af4e8ebfd6ff2903dcd56f225f53e",
+                "reference": "6f69d229ee4af4e8ebfd6ff2903dcd56f225f53e",
                 "shasum": ""
             },
             "require": {
@@ -3961,13 +3919,13 @@
                 "tomasvotruba/type-coverage": "^2.5"
             },
             "require-dev": {
-                "bluenostrum/plugin-captainhook": "^2.0",
-                "bluenostrum/plugin-dependency-analyser": "^2.0",
+                "bluenostrum/plugin-captainhook": "^2.1",
+                "bluenostrum/plugin-dependency-analyser": "^2.2",
                 "bluenostrum/plugin-infection": "^2.0",
-                "bluenostrum/plugin-phpcs": "^2.0",
-                "bluenostrum/plugin-phpunit": "^1.0",
-                "bluenostrum/plugin-psalm": "^1.0",
-                "bluenostrum/plugin-rector": "^2.0",
+                "bluenostrum/plugin-phpcs": "^2.1",
+                "bluenostrum/plugin-phpunit": "^1.1",
+                "bluenostrum/plugin-psalm": "^1.1",
+                "bluenostrum/plugin-rector": "^2.1",
                 "composer/composer": "^2.10",
                 "doctrine/orm": "^3.7",
                 "nikic/php-parser": "^5.9",
@@ -4013,63 +3971,17 @@
                                     "webmozart/assert"
                                 ],
                                 "reason": "The Webmozart rules match the class in the analysed code and name it only through ::class, which never autoloads it."
-                            },
-                            {
-                                "errors": [
-                                    "unknown-class",
-                                    "shadow-dependency"
-                                ],
-                                "paths": [
-                                    "tests/Rule/Fixture"
-                                ],
-                                "reason": "The code the rule tests analyse, never run: it names vendors and classes that do not exist, miscases names on purpose, and uses extensions and packages only to give the rules something to report."
-                            },
-                            {
-                                "errors": [
-                                    "dev-dependency-in-prod"
-                                ],
-                                "packages": [
-                                    "composer/composer"
-                                ],
-                                "paths": [
-                                    "src/Composer"
-                                ],
-                                "reason": "The plugin runs inside Composer, which provides those classes itself; composer-plugin-api is the requirement, and composer/composer serves the analysis and the tests."
-                            },
-                            {
-                                "errors": [
-                                    "shadow-dependency"
-                                ],
-                                "packages": [
-                                    "symfony/console"
-                                ],
-                                "paths": [
-                                    "src/Composer"
-                                ],
-                                "reason": "Composer provides symfony/console to a plugin at run time, as it provides its own classes; requiring it would install a copy beside the one Composer runs."
                             }
                         ]
                     },
-                    "phpcs": {
-                        "exclude": [
-                            {
-                                "paths": [
-                                    "tests/Rule/Fixture"
-                                ],
-                                "reason": "The rule fixtures hold the code the rules report; they are not code to style."
-                            }
-                        ]
-                    },
-                    "phpstan": {
-                        "excludePaths": [
-                            {
-                                "paths": [
-                                    "tests/Rule/Fixture"
-                                ],
-                                "reason": "The rule fixtures hold the code the rules report; they are not code to analyse."
-                            }
-                        ]
-                    },
+                    "exclude": [
+                        {
+                            "paths": [
+                                "tests/Rule/Fixture"
+                            ],
+                            "reason": "The code the rule tests analyse, never run: it names classes that do not exist, miscases names on purpose, and uses packages and extensions only to give the rules something to report."
+                        }
+                    ],
                     "phpunit": {
                         "ini": {
                             "zend.assertions": "0"
@@ -4078,9 +3990,6 @@
                             "rules": {
                                 "directories": [
                                     "tests"
-                                ],
-                                "exclude": [
-                                    "tests/Rule/Fixture"
                                 ]
                             }
                         }
@@ -4089,35 +3998,6 @@
                         "settings": "phpstan",
                         "verify": [
                             "phpstan"
-                        ]
-                    },
-                    "psalm": {
-                        "ignoreFiles": [
-                            {
-                                "paths": [
-                                    "tests/Rule/Fixture"
-                                ],
-                                "reason": "The rule fixtures hold the code the rules report; they are not code to analyse."
-                            }
-                        ]
-                    },
-                    "rector": {
-                        "skip": [
-                            {
-                                "paths": [
-                                    "tests/Rule/Fixture/*"
-                                ],
-                                "reason": "The rule fixtures hold the code the rules report; they are not code to rewrite."
-                            },
-                            {
-                                "paths": [
-                                    "src/Rule/BuiltInSensitiveParameters.php"
-                                ],
-                                "reason": "The generated lookup keys are lowercased Class::method strings, not class references.",
-                                "rules": [
-                                    "Rector\\CodingStyle\\Rector\\String_\\UseClassKeywordForClassNameResolutionRector"
-                                ]
-                            }
                         ]
                     }
                 },
@@ -4159,23 +4039,23 @@
             ],
             "description": "Custom PHPStan rules for bluenostrum architecture enforcement, with the composer phpstan command",
             "support": {
-                "source": "https://github.com/bluenostrum/plugin-phpstan/tree/2.0.0",
+                "source": "https://github.com/bluenostrum/plugin-phpstan/tree/2.3.0",
                 "issues": "https://github.com/bluenostrum/plugin-phpstan/issues"
             },
-            "time": "2026-11-04T09:14:57+00:00"
+            "time": "2026-11-04T17:26:39+00:00"
         },
         {
             "name": "bluenostrum/plugin-phpunit",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "source": {
                 "type": "git",
                 "url": "git@github.com:bluenostrum/plugin-phpunit.git",
-                "reference": "9d0d1e70d97ab025b1b108cdd1dbe42b6a998922"
+                "reference": "dbf5fedbe6171962e836e41b0a4e78d23fda9d8e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/bluenostrum/plugin-phpunit/zipball/9d0d1e70d97ab025b1b108cdd1dbe42b6a998922",
-                "reference": "9d0d1e70d97ab025b1b108cdd1dbe42b6a998922",
+                "url": "https://api.github.com/repos/bluenostrum/plugin-phpunit/zipball/dbf5fedbe6171962e836e41b0a4e78d23fda9d8e",
+                "reference": "dbf5fedbe6171962e836e41b0a4e78d23fda9d8e",
                 "shasum": ""
             },
             "require": {
@@ -4186,7 +4066,7 @@
             },
             "require-dev": {
                 "bluenostrum/plugin-captainhook": "^2.0",
-                "bluenostrum/plugin-dependency-analyser": "^2.0",
+                "bluenostrum/plugin-dependency-analyser": "^2.1",
                 "bluenostrum/plugin-infection": "^2.0",
                 "bluenostrum/plugin-phpcs": "^2.0",
                 "bluenostrum/plugin-phpstan": "^2.0",
@@ -4207,30 +4087,6 @@
                     },
                     "dependency-analyser": {
                         "ignore": [
-                            {
-                                "errors": [
-                                    "dev-dependency-in-prod"
-                                ],
-                                "packages": [
-                                    "composer/composer"
-                                ],
-                                "paths": [
-                                    "src/Composer"
-                                ],
-                                "reason": "The plugin runs inside Composer, which provides those classes itself; composer-plugin-api is the requirement, and composer/composer serves the analysis and the tests."
-                            },
-                            {
-                                "errors": [
-                                    "shadow-dependency"
-                                ],
-                                "packages": [
-                                    "symfony/console"
-                                ],
-                                "paths": [
-                                    "src/Composer"
-                                ],
-                                "reason": "Composer provides symfony/console to a plugin at run time, as it provides its own classes; requiring it would install a copy beside the one Composer runs."
-                            },
                             {
                                 "errors": [
                                     "prod-dependency-only-in-dev"
@@ -4286,23 +4142,23 @@
             ],
             "description": "The composer phpunit and coverage commands, running PHPUnit on the configuration every bluenostrum repository shares",
             "support": {
-                "source": "https://github.com/bluenostrum/plugin-phpunit/tree/1.0.0",
+                "source": "https://github.com/bluenostrum/plugin-phpunit/tree/1.1.0",
                 "issues": "https://github.com/bluenostrum/plugin-phpunit/issues"
             },
-            "time": "2026-11-04T09:15:01+00:00"
+            "time": "2026-11-04T12:16:41+00:00"
         },
         {
             "name": "bluenostrum/plugin-psalm",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "source": {
                 "type": "git",
                 "url": "git@github.com:bluenostrum/plugin-psalm.git",
-                "reference": "118f2742262409dd069869a482d2cec6d955f8ce"
+                "reference": "04c15ba9ab9d41085821f3394cda61597a3267c5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/bluenostrum/plugin-psalm/zipball/118f2742262409dd069869a482d2cec6d955f8ce",
-                "reference": "118f2742262409dd069869a482d2cec6d955f8ce",
+                "url": "https://api.github.com/repos/bluenostrum/plugin-psalm/zipball/04c15ba9ab9d41085821f3394cda61597a3267c5",
+                "reference": "04c15ba9ab9d41085821f3394cda61597a3267c5",
                 "shasum": ""
             },
             "require": {
@@ -4314,7 +4170,7 @@
             },
             "require-dev": {
                 "bluenostrum/plugin-captainhook": "^2.0",
-                "bluenostrum/plugin-dependency-analyser": "^2.0",
+                "bluenostrum/plugin-dependency-analyser": "^2.1",
                 "bluenostrum/plugin-infection": "^2.0",
                 "bluenostrum/plugin-phpcs": "^2.0",
                 "bluenostrum/plugin-phpstan": "^2.0",
@@ -4331,34 +4187,6 @@
                     "captainhook": {
                         "verify": [
                             "composer psalm"
-                        ]
-                    },
-                    "dependency-analyser": {
-                        "ignore": [
-                            {
-                                "errors": [
-                                    "dev-dependency-in-prod"
-                                ],
-                                "packages": [
-                                    "composer/composer"
-                                ],
-                                "paths": [
-                                    "src/Composer"
-                                ],
-                                "reason": "The plugin runs inside Composer, which provides those classes itself; composer-plugin-api is the requirement, and composer/composer serves the analysis and the tests."
-                            },
-                            {
-                                "errors": [
-                                    "shadow-dependency"
-                                ],
-                                "packages": [
-                                    "symfony/console"
-                                ],
-                                "paths": [
-                                    "src/Composer"
-                                ],
-                                "reason": "Composer provides symfony/console to a plugin at run time, as it provides its own classes; requiring it would install a copy beside the one Composer runs."
-                            }
                         ]
                     },
                     "phpunit": {
@@ -4406,23 +4234,23 @@
             ],
             "description": "The composer psalm command, running Psalm on the configuration every bluenostrum repository shares",
             "support": {
-                "source": "https://github.com/bluenostrum/plugin-psalm/tree/1.0.0",
+                "source": "https://github.com/bluenostrum/plugin-psalm/tree/1.1.0",
                 "issues": "https://github.com/bluenostrum/plugin-psalm/issues"
             },
-            "time": "2026-11-04T09:15:00+00:00"
+            "time": "2026-11-04T12:15:28+00:00"
         },
         {
             "name": "bluenostrum/plugin-rector",
-            "version": "2.0.0",
+            "version": "2.1.0",
             "source": {
                 "type": "git",
                 "url": "git@github.com:bluenostrum/plugin-rector.git",
-                "reference": "9ad0d9f57b442caf52335d3160aaf9a07a306bf3"
+                "reference": "2ba7bcc293b10ca12e463704b0baac0efafbfa87"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/bluenostrum/plugin-rector/zipball/9ad0d9f57b442caf52335d3160aaf9a07a306bf3",
-                "reference": "9ad0d9f57b442caf52335d3160aaf9a07a306bf3",
+                "url": "https://api.github.com/repos/bluenostrum/plugin-rector/zipball/2ba7bcc293b10ca12e463704b0baac0efafbfa87",
+                "reference": "2ba7bcc293b10ca12e463704b0baac0efafbfa87",
                 "shasum": ""
             },
             "require": {
@@ -4433,7 +4261,7 @@
             },
             "require-dev": {
                 "bluenostrum/plugin-captainhook": "^2.0",
-                "bluenostrum/plugin-dependency-analyser": "^2.0",
+                "bluenostrum/plugin-dependency-analyser": "^2.1",
                 "bluenostrum/plugin-infection": "^2.0",
                 "bluenostrum/plugin-phpcs": "^2.0",
                 "bluenostrum/plugin-phpstan": "^2.0",
@@ -4474,30 +4302,6 @@
                                     "webmozart/assert"
                                 ],
                                 "reason": "The PHPUnit and Webmozart rules match those classes in the refactored code and name them only through ::class, which never autoloads them."
-                            },
-                            {
-                                "errors": [
-                                    "dev-dependency-in-prod"
-                                ],
-                                "packages": [
-                                    "composer/composer"
-                                ],
-                                "paths": [
-                                    "src/Composer"
-                                ],
-                                "reason": "The plugin runs inside Composer, which provides those classes itself; composer-plugin-api is the requirement, and composer/composer serves the analysis and the tests."
-                            },
-                            {
-                                "errors": [
-                                    "shadow-dependency"
-                                ],
-                                "packages": [
-                                    "symfony/console"
-                                ],
-                                "paths": [
-                                    "src/Composer"
-                                ],
-                                "reason": "Composer provides symfony/console to a plugin at run time, as it provides its own classes; requiring it would install a copy beside the one Composer runs."
                             }
                         ]
                     },
@@ -4517,7 +4321,7 @@
                                 "paths": [
                                     "tests/Rule/*/Fixture/*"
                                 ],
-                                "reason": "Rector rule fixtures hold input and expected output; they are not code to analyse."
+                                "reason": "AbstractRectorTestCase writes each fixture's input as a .php file beside it while a test runs, and timed-out Infection mutants can leave one behind; they are not code to analyse."
                             }
                         ]
                     },
@@ -4556,7 +4360,7 @@
                                 "paths": [
                                     "tests/Rule/*/Fixture/*"
                                 ],
-                                "reason": "Rector rule fixtures hold input and expected output; they are not code to rewrite."
+                                "reason": "AbstractRectorTestCase writes each fixture's input as a .php file beside it while a test runs, and timed-out Infection mutants can leave one behind; they are not code to rewrite."
                             }
                         ]
                     }
@@ -4598,10 +4402,10 @@
             ],
             "description": "Shared Rector preset and custom Rector rules for bluenostrum repositories, with the composer rector command",
             "support": {
-                "source": "https://github.com/bluenostrum/plugin-rector/tree/2.0.0",
+                "source": "https://github.com/bluenostrum/plugin-rector/tree/2.1.0",
                 "issues": "https://github.com/bluenostrum/plugin-rector/issues"
             },
-            "time": "2026-11-04T09:14:59+00:00"
+            "time": "2026-11-04T12:16:02+00:00"
         },
         {
             "name": "colinodell/json5",
@@ -6241,21 +6045,21 @@
         },
         {
             "name": "league/uri",
-            "version": "7.9.1",
+            "version": "7.10.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thephpleague/uri.git",
-                "reference": "40403f5c3141457a61f7f1aba6706e8fa4a0ece5"
+                "reference": "be89e2382e37acdef232259071ade5180821397b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thephpleague/uri/zipball/40403f5c3141457a61f7f1aba6706e8fa4a0ece5",
-                "reference": "40403f5c3141457a61f7f1aba6706e8fa4a0ece5",
+                "url": "https://api.github.com/repos/thephpleague/uri/zipball/be89e2382e37acdef232259071ade5180821397b",
+                "reference": "be89e2382e37acdef232259071ade5180821397b",
                 "shasum": ""
             },
             "require": {
                 "ext-mbstring": "*",
-                "league/uri-interfaces": "^7.9.1",
+                "league/uri-interfaces": "^7.10.0",
                 "php": "^8.1",
                 "psr/http-factory": "^1"
             },
@@ -6328,7 +6132,7 @@
                 "docs": "https://uri.thephpleague.com",
                 "forum": "https://thephpleague.slack.com",
                 "issues": "https://github.com/thephpleague/uri-src/issues",
-                "source": "https://github.com/thephpleague/uri/tree/7.9.1"
+                "source": "https://github.com/thephpleague/uri/tree/7.10.0"
             },
             "funding": [
                 {
@@ -6336,20 +6140,20 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-10-27T07:14:23+00:00"
+            "time": "2026-11-04T12:45:07+00:00"
         },
         {
             "name": "league/uri-interfaces",
-            "version": "7.9.1",
+            "version": "7.10.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thephpleague/uri-interfaces.git",
-                "reference": "994300a79e17f179112dc259f8df0c4de982f736"
+                "reference": "ea66240cff4ae9a56ce85d577a04d038b771e51c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thephpleague/uri-interfaces/zipball/994300a79e17f179112dc259f8df0c4de982f736",
-                "reference": "994300a79e17f179112dc259f8df0c4de982f736",
+                "url": "https://api.github.com/repos/thephpleague/uri-interfaces/zipball/ea66240cff4ae9a56ce85d577a04d038b771e51c",
+                "reference": "ea66240cff4ae9a56ce85d577a04d038b771e51c",
                 "shasum": ""
             },
             "require": {
@@ -6412,7 +6216,7 @@
                 "docs": "https://uri.thephpleague.com",
                 "forum": "https://thephpleague.slack.com",
                 "issues": "https://github.com/thephpleague/uri-src/issues",
-                "source": "https://github.com/thephpleague/uri-interfaces/tree/7.9.1"
+                "source": "https://github.com/thephpleague/uri-interfaces/tree/7.10.0"
             },
             "funding": [
                 {
@@ -6420,7 +6224,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-10-27T07:14:23+00:00"
+            "time": "2026-11-04T12:45:07+00:00"
         },
         {
             "name": "myclabs/deep-copy",
@@ -11888,16 +11692,16 @@
         },
         {
             "name": "symfony/finder",
-            "version": "v8.1.10",
+            "version": "v8.1.11",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/finder.git",
-                "reference": "2f4c0f26106520d82e1b71759d2fb8d32d8b7a43"
+                "reference": "a2902e479ba5691d20d51d100a715ea19ad2c837"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/finder/zipball/2f4c0f26106520d82e1b71759d2fb8d32d8b7a43",
-                "reference": "2f4c0f26106520d82e1b71759d2fb8d32d8b7a43",
+                "url": "https://api.github.com/repos/symfony/finder/zipball/a2902e479ba5691d20d51d100a715ea19ad2c837",
+                "reference": "a2902e479ba5691d20d51d100a715ea19ad2c837",
                 "shasum": ""
             },
             "require": {
@@ -11932,7 +11736,7 @@
             "description": "Finds files and directories via an intuitive fluent interface",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/finder/tree/v8.1.10"
+                "source": "https://github.com/symfony/finder/tree/v8.1.11"
             },
             "funding": [
                 {
@@ -11952,7 +11756,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-10-19T17:00:07+00:00"
+            "time": "2026-11-02T10:58:30+00:00"
         },
         {
             "name": "symfony/polyfill-php73",
