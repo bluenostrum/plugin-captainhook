@@ -7,7 +7,6 @@ namespace Bluenostrum\CaptainHook;
 use JsonException;
 use RuntimeException;
 
-use function array_combine;
 use function array_keys;
 use function array_map;
 use function array_values;
@@ -27,7 +26,6 @@ use function sprintf;
 use function str_ends_with;
 use function str_replace;
 use function str_starts_with;
-use function strval;
 use function substr;
 
 use const JSON_THROW_ON_ERROR;
@@ -42,7 +40,10 @@ final readonly class Project
     /** Checked whenever they exist, besides the autoload entries: entry points and configuration. */
     public const array CONVENTIONAL_DIRECTORIES = ['bin', 'config', 'public'];
 
-    /** @param array<string, mixed> $composer */
+    /**
+     * @param array<mixed> $composer the decoded object, keyed as PHP keys it: a numeric key becomes an
+     *                             integer, which no section of composer.json uses
+     */
     private function __construct(
         public string $root,
         private array $composer,
@@ -99,7 +100,7 @@ final readonly class Project
             throw new RuntimeException(sprintf('%s is not a JSON object.', $file));
         }
 
-        return new self($root, self::stringKeys($composer));
+        return new self($root, $composer);
     }
 
     /**
@@ -125,24 +126,24 @@ final readonly class Project
         return [...$paths, ...$this->strings($autoload['classmap'] ?? null)];
     }
 
-    /** @return array<string, mixed> what extra.bluenostrum holds */
+    /** @return array<mixed> what extra.bluenostrum holds */
     public function bluenostrum(): array
     {
-        return self::stringKeys($this->map($this->extra()['bluenostrum'] ?? null));
+        return $this->map($this->extra()['bluenostrum'] ?? null);
     }
 
-    /** @return array<string, mixed> */
-    public function config(): array
+    /** @return array<mixed> */
+    private function config(): array
     {
-        return self::stringKeys($this->map($this->composer['config'] ?? null));
+        return $this->map($this->composer['config'] ?? null);
     }
 
-    /** @return array<string, string> */
+    /** @return array<string> */
     private function constraints(mixed $section): array
     {
         $constraints = [];
 
-        foreach (self::stringKeys($this->map($section)) as $package => $constraint) {
+        foreach ($this->map($section) as $package => $constraint) {
             if (! is_string($constraint)) {
                 continue;
             }
@@ -153,10 +154,10 @@ final readonly class Project
         return $constraints;
     }
 
-    /** @return array<string, mixed> */
+    /** @return array<mixed> */
     public function extra(): array
     {
-        return self::stringKeys($this->map($this->composer['extra'] ?? null));
+        return $this->map($this->composer['extra'] ?? null);
     }
 
     public function file(): string
@@ -172,7 +173,7 @@ final readonly class Project
     public function hasPhpCode(): bool
     {
         foreach (['src', ...$this->autoloadPaths('autoload')] as $path) {
-            $path = $this->root . '/' . self::relative($path);
+            $path = $this->root . '/' . $this->relative($path);
 
             if (is_file($path) && str_ends_with($path, '.php')) {
                 return true;
@@ -227,7 +228,7 @@ final readonly class Project
         ];
 
         foreach ($declared as $path) {
-            $relative = self::relative($path);
+            $relative = $this->relative($path);
 
             if ($relative === '' || str_starts_with($relative, '/') || ! file_exists($this->root . '/' . $relative)) {
                 continue;
@@ -256,7 +257,7 @@ final readonly class Project
     }
 
     /** A path as composer.json spells it, without "./" and a trailing slash: "./src/" is "src". */
-    public static function relative(string $path): string
+    private function relative(string $path): string
     {
         if (str_starts_with($path, './')) {
             $path = substr($path, 2);
@@ -265,22 +266,22 @@ final readonly class Project
         return rtrim($path, '/');
     }
 
-    /** @return array<string, string> the require section, each package's constraint */
+    /** @return array<string> the require section, each package's constraint */
     public function require(): array
     {
         return $this->constraints($this->composer['require'] ?? null);
     }
 
-    /** @return array<string, string> the require-dev section, each package's constraint */
+    /** @return array<string> the require-dev section, each package's constraint */
     public function requireDev(): array
     {
         return $this->constraints($this->composer['require-dev'] ?? null);
     }
 
-    /** @return array<string, mixed> */
+    /** @return array<mixed> */
     public function scripts(): array
     {
-        return self::stringKeys($this->map($this->composer['scripts'] ?? null));
+        return $this->map($this->composer['scripts'] ?? null);
     }
 
     /** What extra.bluenostrum.<key> holds, or null when composer.json sets nothing there. */
@@ -293,16 +294,6 @@ final readonly class Project
     private function string(mixed $value): string|null
     {
         return is_string($value) ? $value : null;
-    }
-
-    /**
-     * @param array<mixed> $map
-     *
-     * @return array<string, mixed>
-     */
-    private static function stringKeys(array $map): array
-    {
-        return array_combine(array_map(strval(...), array_keys($map)), array_values($map));
     }
 
     /**

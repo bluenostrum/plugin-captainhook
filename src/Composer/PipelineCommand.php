@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bluenostrum\CaptainHook\Composer;
 
-use Bluenostrum\CaptainHook\InvalidSettings;
 use Bluenostrum\CaptainHook\Runner;
 use Composer\Command\BaseCommand;
 use Override;
@@ -44,8 +43,8 @@ abstract class PipelineCommand extends BaseCommand
     {
         try {
             $context = Context::of($this->requireComposer());
-        } catch (InvalidSettings | RuntimeException $exception) {
-            $this->getIO()->writeError($exception->getMessage());
+        } catch (RuntimeException $runtimeException) { // InvalidSettings among them
+            $this->getIO()->writeError($runtimeException->getMessage());
 
             return Command::INVALID;
         }
@@ -66,14 +65,14 @@ abstract class PipelineCommand extends BaseCommand
     {
         $executable = $context->tool($name);
 
-        if (! is_file($executable)) {
-            $this->getIO()->writeError(
-                sprintf('<error>%s is missing: composer require --dev %s.</error>', $executable, $package),
-            );
-
-            return 1;
+        if (is_file($executable)) {
+            return Runner::passthrough([PHP_BINARY, $executable, ...$arguments], $environment);
         }
 
-        return Runner::passthrough([PHP_BINARY, $executable, ...$arguments], $environment);
+        $this->getIO()->writeError(
+            sprintf('<error>%s is missing: composer require --dev %s.</error>', $executable, $package),
+        );
+
+        return 1;
     }
 }

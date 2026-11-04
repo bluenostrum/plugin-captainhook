@@ -93,17 +93,7 @@ final readonly class Plugins
     /** @return list<string> the keys under extra.bluenostrum the plugins read */
     public function settingsKeys(): array
     {
-        $keys = [];
-
-        foreach ($this->plugins as $plugin) {
-            if ($plugin->settings === null) {
-                continue;
-            }
-
-            $keys[] = $plugin->settings;
-        }
-
-        return $keys;
+        return array_map(static fn (Plugin $plugin): string => $plugin->settings, $this->plugins);
     }
 
     /** @return array<string, string> each command verify and ci run, by the plugin providing it */

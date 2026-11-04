@@ -35,7 +35,7 @@ final readonly class Plugin
         public string $name,
         public string $version,
         public bool $composerPlugin,
-        public string|null $settings,
+        public string $settings,
         public array $verify,
         public array $ci,
     ) {

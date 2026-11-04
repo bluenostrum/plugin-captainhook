@@ -28,6 +28,7 @@
         "composer/composer": "^2.10",
         "php-parallel-lint/php-parallel-lint": "^1.4",
         "roave/security-advisories": "dev-latest",
+        "symfony/console": "^8.1",
         "symfony/process": "^8.1"
     },
     "repositories": [
@@ -124,7 +125,7 @@
                     },
                     {
                         "errors": [
-                            "shadow-dependency"
+                            "dev-dependency-in-prod"
                         ],
                         "packages": [
                             "symfony/console"
@@ -132,7 +133,7 @@
                         "paths": [
                             "src"
                         ],
-                        "reason": "Composer provides symfony/console to a plugin at run time, as it provides its own classes; requiring it would install a copy beside the one Composer runs."
+                        "reason": "Composer provides symfony/console to a plugin at run time, as it provides its own classes; the dev requirement serves the tests."
                     },
                     {
                         "errors": [

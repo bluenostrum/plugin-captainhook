@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace Bluenostrum\CaptainHook\Doctor;
 
-use function array_keys;
 use function array_map;
+use function array_unique;
 use function implode;
 use function in_array;
 use function sort;
 use function sprintf;
 use function str_starts_with;
 use function strpos;
-use function strval;
 use function substr;
 
 /**
@@ -26,7 +25,8 @@ final readonly class Layout
     public const array ROOT_DIRECTORIES = ['bin', 'config', 'docs', 'public', 'resources', 'src', 'tests'];
 
     /**
-     * @param list<string>|null $files the files git tracks or would add; null outside a git work tree
+     * @param list<string>|null $files the files git tracks or would add; null outside a git work tree.
+     *                                An entry outside any directory, the empty one among them, is no concern
      *
      * @return list<string>
      */
@@ -51,10 +51,10 @@ final readonly class Layout
                 continue;
             }
 
-            $directories[$directory] = true;
+            $directories[] = $directory;
         }
 
-        $names = array_map(strval(...), array_keys($directories));
+        $names = array_unique($directories);
 
         sort($names);
 

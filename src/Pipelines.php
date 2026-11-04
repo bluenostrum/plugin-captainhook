@@ -8,6 +8,7 @@ use function array_any;
 use function array_keys;
 use function array_map;
 use function array_search;
+use function count;
 use function explode;
 use function file_exists;
 use function file_get_contents;
@@ -34,6 +35,12 @@ final readonly class Pipelines
 {
     /** The commands every project runs first, Composer's own. */
     private const array COMPOSER = [['audit'], ['validate', '--strict'], ['normalize', '--dry-run']];
+
+    /**
+     * The tool command the package itself provides to verify, with or without PHP code;
+     * bluenostrum/plugin-phpunit declares phpunit.
+     */
+    private const string OWN = 'lint';
 
     /** The order the tools run in ci, fastest first; a command not named here follows, by name. */
     private const array ORDER = ['lint', 'deps', 'phpcs', 'rector', 'phpstan', 'psalm', 'phpunit'];
@@ -81,17 +88,6 @@ final readonly class Pipelines
         ];
     }
 
-    /**
-     * The names of the tool commands the package itself provides to verify: lint, with or without
-     * PHP code; bluenostrum/plugin-phpunit declares phpunit.
-     *
-     * @return list<string>
-     */
-    public function own(): array
-    {
-        return ['lint'];
-    }
-
     /** @return list<Command>|null the project's pre-push commands, or null to run verify */
     public function prePush(): array|null
     {
@@ -119,7 +115,7 @@ final readonly class Pipelines
             return true;
         }
 
-        $program = trim(explode(' ', trim($command), 2)[0], '"\'');
+        $program = trim(explode(' ', trim($command))[0], '"\'');
 
         if ($program === '' || str_starts_with($program, '/') || str_contains($program, '..')) {
             return false;
@@ -143,7 +139,7 @@ final readonly class Pipelines
             $composer[] = Command::composer($this->composer, ...$arguments);
         }
 
-        return [...$composer, ...$this->sorted([...$this->own(), ...array_keys($this->plugins->verifyCommands())])];
+        return [...$composer, ...$this->sorted([self::OWN, ...array_keys($this->plugins->verifyCommands())])];
     }
 
     /**
@@ -156,7 +152,7 @@ final readonly class Pipelines
         $rank = static function (string $name): array {
             $known = array_search($name, self::ORDER, true);
 
-            return [$known === false ? 1 : 0, $known === false ? $name : $known];
+            return [$known === false ? count(self::ORDER) : $known, $name];
         };
 
         usort($names, static fn (string $a, string $b): int => $rank($a) <=> $rank($b));

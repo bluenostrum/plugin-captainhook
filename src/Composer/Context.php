@@ -35,12 +35,6 @@ final readonly class Context
     ) {
     }
 
-    /** Composer's bin directory, vendor/bin unless configured. */
-    private static function binDir(mixed $configured, string $root): string
-    {
-        return is_string($configured) ? $configured : $root . '/vendor/bin';
-    }
-
     public function doctor(): Doctor
     {
         return new Doctor($this->project, $this->plugins, $this->pipelines);
@@ -68,12 +62,19 @@ final readonly class Context
 
         $binary = is_string($binary) && $binary !== '' ? $binary : 'composer';
 
+        // Composer resolves bin-dir, vendor/bin unless configured, to a path.
+        $binDir = $composer->getConfig()->get('bin-dir');
+
+        if (! is_string($binDir)) {
+            throw new RuntimeException('Composer names no bin directory.');
+        }
+
         return new self(
             $project,
             $plugins,
             $settings,
             new Pipelines($project, $plugins, $settings, $binary),
-            self::binDir($composer->getConfig()->get('bin-dir'), $root),
+            $binDir,
             $binary,
         );
     }

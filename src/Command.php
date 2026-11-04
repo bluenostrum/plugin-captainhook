@@ -44,6 +44,6 @@ final readonly class Command
     {
         $label = str_starts_with($this->label, 'composer ') ? substr($this->label, 9) : $this->label;
 
-        return explode(' ', $label, 2)[0];
+        return explode(' ', $label)[0];
     }
 }

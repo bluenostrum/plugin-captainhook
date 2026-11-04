@@ -19,6 +19,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Process\Process;
 
 use function file_get_contents;
 use function is_array;
@@ -85,6 +86,16 @@ final class DoctorTest extends TestCase
 
         yield 'minimum-stability is stable' => [['minimum-stability' => 'stable'], []];
 
+        yield 'lint tool is on a development version, which only the plugins may not be' => [
+            ['require-dev' => ['php-parallel-lint/php-parallel-lint' => 'dev-master']],
+            [],
+        ];
+
+        yield 'own plugin declaration names a settings key the project sets' => [
+            ['extra' => ['bluenostrum' => ['plugin' => ['settings' => 'own'], 'own' => ['key' => 'value']]]],
+            [],
+        ];
+
         yield 'scripts of its own, named apart from the commands' => [
             ['scripts' => ['migrations' => 'php bin/app.php migrate', 'integration' => 'phpunit --testsuite=i']],
             [],
@@ -132,6 +143,19 @@ final class DoctorTest extends TestCase
             "config.allow-plugins must allow bluenostrum/plugin-phpcs, or Composer never loads its commands.\n",
         ];
 
+        yield 'a later key refusing one plugin after allowing another' => [
+            [
+                'config' => [
+                    'allow-plugins' => [
+                        'bluenostrum/plugin-*' => null,
+                        'bluenostrum/plugin-phpcs' => true,
+                        'bluenostrum/plugin-rector' => false,
+                    ],
+                ],
+            ],
+            "config.allow-plugins must allow bluenostrum/plugin-rector, or Composer never loads its commands.\n",
+        ];
+
         // Composer itself stops on a plugin allow-plugins says nothing about, so each is refused
         // explicitly after the pattern, which comes first and must not match.
         yield 'a pattern matching none of the plugins allows none' => [
@@ -148,6 +172,19 @@ final class DoctorTest extends TestCase
             "config.allow-plugins must allow bluenostrum/plugin-phpcs, or Composer never loads its commands.\n"
             . "config.allow-plugins must allow bluenostrum/plugin-rector, or Composer never loads its commands.\n",
         ];
+    }
+
+    /**
+     * Runs doctor as a project runs it, through Composer, and asserts that the same doctor, run
+     * in-process on the same project, prints exactly what the command printed.
+     */
+    private function doctor(Project $project): Process
+    {
+        $process = $project->run('doctor');
+
+        Assert::assertSame($process->getErrorOutput(), $project->doctor());
+
+        return $process;
     }
 
     /**
@@ -210,7 +247,7 @@ final class DoctorTest extends TestCase
     #[TestDox('doctor accepts a PHP project whose $_dataName')]
     public function testDoctorAcceptsLegitimateVariations(array $composer, array $files): void
     {
-        $process = $this->phpProject($composer, $files)->run('doctor');
+        $process = $this->doctor($this->phpProject($composer, $files));
 
         Assert::assertSame('', $process->getErrorOutput());
 
@@ -228,7 +265,7 @@ final class DoctorTest extends TestCase
             $project->write(sprintf('%s/file', $directory), '');
         }
 
-        Assert::assertSame(0, $project->run('doctor')->getExitCode());
+        Assert::assertSame(0, $this->doctor($project)->getExitCode());
     }
 
     #[TestDox('doctor asks a project without PHP code for no tool plugin, tool or configuration')]
@@ -249,7 +286,7 @@ final class DoctorTest extends TestCase
 
         $project->write('resources/run.php', '<?php');
 
-        $process = $project->run('doctor');
+        $process = $this->doctor($project);
 
         Assert::assertSame('', $process->getErrorOutput());
 
@@ -268,11 +305,28 @@ final class DoctorTest extends TestCase
 
         $project->write('captainhook.json', '{}');
 
-        $process = $project->run('doctor');
+        $process = $this->doctor($project);
 
         Assert::assertSame('', $process->getErrorOutput());
 
         Assert::assertSame(0, $process->getExitCode());
+    }
+
+    #[TestDox('doctor fails in a git work tree where git lists no file, where it cannot verify the layout')]
+    public function testDoctorFailsInAGitWorkTreeListingNoFile(): void
+    {
+        $project = new Project();
+
+        $project->write('.gitignore', "*\n");
+
+        $process = $this->doctor($project);
+
+        Assert::assertSame(1, $process->getExitCode());
+
+        Assert::assertSame(
+            "the project must be a git work tree with files in it, so doctor can check its layout.\n",
+            $process->getErrorOutput(),
+        );
     }
 
     #[TestDox('doctor fails outside a git work tree, where it cannot verify the layout')]
@@ -280,7 +334,7 @@ final class DoctorTest extends TestCase
     {
         $project = new Project(git: false);
 
-        $process = $project->run('doctor');
+        $process = $this->doctor($project);
 
         Assert::assertSame(1, $process->getExitCode());
 
@@ -297,7 +351,7 @@ final class DoctorTest extends TestCase
 
         $project->write('src/Thing.php', '<?php');
 
-        $process = $project->run('doctor');
+        $process = $this->doctor($project);
 
         Assert::assertSame(1, $process->getExitCode());
 
@@ -315,7 +369,7 @@ final class DoctorTest extends TestCase
     #[TestDox('doctor names each problem of a PHP project whose $_dataName')]
     public function testDoctorNamesEachWeakening(array $composer, array $files, string $problems): void
     {
-        $process = $this->phpProject($composer, $files)->run('doctor');
+        $process = $this->doctor($this->phpProject($composer, $files));
 
         Assert::assertSame($problems, $process->getErrorOutput());
 
@@ -344,7 +398,7 @@ final class DoctorTest extends TestCase
 
         $project->write('captainhook.json', '{}');
 
-        $process = $project->run('doctor');
+        $process = $this->doctor($project);
 
         Assert::assertSame(1, $process->getExitCode(), $process->getErrorOutput());
 
@@ -372,7 +426,7 @@ final class DoctorTest extends TestCase
 
         $project->write('src/README', '');
 
-        $process = $project->run('doctor');
+        $process = $this->doctor($project);
 
         Assert::assertSame(1, $process->getExitCode());
 
@@ -382,24 +436,31 @@ final class DoctorTest extends TestCase
         );
     }
 
-    #[TestDox('doctor names a root directory named outside ASCII as it is named, not as git quotes it')]
-    public function testDoctorNamesNonAsciiRootDirectoriesAsNamed(): void
+    #[TestDox('doctor names a root directory git tracks, and one named outside ASCII as it is named')]
+    public function testDoctorNamesTrackedAndNonAsciiRootDirectories(): void
     {
         $project = new Project();
 
+        $project->write('lib/Thing.txt', '');
+
+        $project->stage('lib/Thing.txt');
+
         $project->write('café/menu.txt', '');
 
-        $process = $project->run('doctor');
+        $process = $this->doctor($project);
 
         Assert::assertSame(1, $process->getExitCode());
 
-        Assert::assertSame(sprintf("café/ %s\n", self::LAYOUT), $process->getErrorOutput());
+        Assert::assertSame(
+            sprintf("café/ %s\nlib/ %s\n", self::LAYOUT, self::LAYOUT),
+            $process->getErrorOutput(),
+        );
     }
 
     #[TestDox('doctor passes a PHP project requiring the plugins and the tools and keeping the shared configurations')]
     public function testDoctorPassesAStandardPhpProject(): void
     {
-        $process = $this->phpProject()->run('doctor');
+        $process = $this->doctor($this->phpProject());
 
         Assert::assertSame('', $process->getErrorOutput());
 
@@ -409,7 +470,7 @@ final class DoctorTest extends TestCase
     #[TestDox('doctor passes when the hooks come from the package')]
     public function testDoctorPassesForAProjectOnTheSharedHooks(): void
     {
-        $process = new Project()->run('doctor');
+        $process = $this->doctor(new Project());
 
         Assert::assertSame('', $process->getErrorOutput());
 
@@ -431,11 +492,34 @@ final class DoctorTest extends TestCase
             composerPlugins: true,
         );
 
-        $process = $project->run('doctor');
+        $process = $this->doctor($project);
 
         Assert::assertSame($problems, $process->getErrorOutput());
 
         Assert::assertSame($problems === '' ? 0 : 1, $process->getExitCode());
+    }
+
+    #[TestDox('doctor requires of the package itself the plugins besides its own')]
+    public function testDoctorRequiresOfThePackageItselfTheOtherPlugins(): void
+    {
+        $project = new Project([
+            'name' => 'bluenostrum/plugin-captainhook',
+            'require-dev' => [
+                'bluenostrum/plugin-captainhook' => null,
+                'bluenostrum/plugin-dependency-analyser' => null,
+            ],
+            'extra' => ['captainhook' => ['config' => 'captainhook.dev.json']],
+        ]);
+
+        $process = $this->doctor($project);
+
+        Assert::assertSame(1, $process->getExitCode());
+
+        Assert::assertSame(
+            'require-dev must hold bluenostrum/plugin-dependency-analyser:'
+            . " composer require --dev bluenostrum/plugin-dependency-analyser.\n",
+            $process->getErrorOutput(),
+        );
     }
 
     #[TestDox('doctor still requires the hooks package of a project without PHP code')]
@@ -443,7 +527,7 @@ final class DoctorTest extends TestCase
     {
         $project = new Project(['require-dev' => ['bluenostrum/plugin-captainhook' => null]]);
 
-        $process = $project->run('doctor');
+        $process = $this->doctor($project);
 
         Assert::assertSame(1, $process->getExitCode());
 
@@ -482,12 +566,15 @@ final class DoctorTest extends TestCase
                     'bluenostrum/plugin-phpcs' => null,
                     'bluenostrum/plugin-phpunit' => null,
                     'bluenostrum/plugin-rector' => null,
+                    'php-parallel-lint/php-parallel-lint' => null,
                 ],
             ],
             [],
             "require-dev must hold bluenostrum/plugin-phpcs: composer require --dev bluenostrum/plugin-phpcs.\n"
             . "require-dev must hold bluenostrum/plugin-phpunit: composer require --dev bluenostrum/plugin-phpunit.\n"
-            . "require-dev must hold bluenostrum/plugin-rector: composer require --dev bluenostrum/plugin-rector.\n",
+            . "require-dev must hold bluenostrum/plugin-rector: composer require --dev bluenostrum/plugin-rector.\n"
+            . 'require-dev must hold php-parallel-lint/php-parallel-lint:'
+            . " composer require --dev php-parallel-lint/php-parallel-lint.\n",
         ];
 
         yield 'plugins sit in require, or on a development version' => [
@@ -513,7 +600,14 @@ final class DoctorTest extends TestCase
         ];
 
         yield 'scripts shadow the commands the plugins and the package provide' => [
-            ['scripts' => ['phpstan' => 'phpstan analyse --level 0', 'verify' => 'true', 'infection' => 'infection']],
+            [
+                'scripts' => [
+                    'migrations' => 'php bin/app.php migrate',
+                    'phpstan' => 'phpstan analyse --level 0',
+                    'verify' => 'true',
+                    'infection' => 'infection',
+                ],
+            ],
             [],
             sprintf('scripts.phpstan ' . self::SHADOWS, 'phpstan', 'bluenostrum/plugin-phpstan') . "\n"
             . sprintf('scripts.verify ' . self::SHADOWS, 'verify', 'bluenostrum/plugin-captainhook') . "\n"
@@ -568,6 +662,13 @@ final class DoctorTest extends TestCase
             . " var/; the settings go in composer.json; delete it.\n"
             . 'phpunit.dist.xml must not exist: PHPUnit runs the file bluenostrum/plugin-phpunit writes under'
             . " var/; the settings go in composer.json; delete it.\n",
+        ];
+
+        yield 'own file sits at the root beside the file of another plugin' => [
+            ['name' => 'bluenostrum/plugin-phpcs', 'require-dev' => ['bluenostrum/plugin-phpcs' => null]],
+            ['.phpcs.xml' => '<ruleset/>', 'phpstan.neon' => "parameters:\n"],
+            'phpstan.neon must not exist: PHPStan runs the file bluenostrum/plugin-phpstan writes under var/;'
+            . " the settings go in composer.json; delete it.\n",
         ];
 
         yield 'tool configurations the plugins own sit at the root' => [

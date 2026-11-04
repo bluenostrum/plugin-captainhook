@@ -41,10 +41,9 @@ final class FixCommand extends PipelineCommand
             $this->getIO()->write(
                 'Nothing to fix: neither bluenostrum/plugin-rector nor bluenostrum/plugin-phpcs is installed.',
             );
-
-            return 0;
         }
 
+        // With nothing to run, the run passes.
         return Runner::fromEnvironment()->serial($commands);
     }
 }

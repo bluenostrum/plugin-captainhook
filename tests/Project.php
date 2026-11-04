@@ -4,6 +4,14 @@ declare(strict_types=1);
 
 namespace Bluenostrum\CaptainHook\Tests;
 
+use Bluenostrum\CaptainHook\Doctor;
+use Bluenostrum\CaptainHook\InvalidSettings;
+use Bluenostrum\CaptainHook\Pipelines;
+use Bluenostrum\CaptainHook\Plugins;
+use Bluenostrum\CaptainHook\Project as Manifest;
+use Bluenostrum\CaptainHook\Settings;
+use Composer\Json\JsonFile;
+use Composer\Repository\InstalledFilesystemRepository;
 use RuntimeException;
 use Symfony\Component\Process\Process;
 
@@ -15,6 +23,7 @@ use function array_keys;
 use function array_map;
 use function array_unique;
 use function array_values;
+use function bin2hex;
 use function dirname;
 use function explode;
 use function file_get_contents;
@@ -28,12 +37,12 @@ use function is_string;
 use function json_encode;
 use function md5;
 use function mkdir;
+use function random_bytes;
 use function sort;
 use function sprintf;
 use function strval;
 use function sys_get_temp_dir;
 use function trim;
-use function uniqid;
 use function unlink;
 
 use const JSON_PRETTY_PRINT;
@@ -93,7 +102,7 @@ final readonly class Project
     /** @param array<string, mixed> $composer merged over a composer.json that passes doctor */
     public function __construct(array $composer = [], bool $git = true)
     {
-        $this->root = sprintf('%s/bluenostrum-dev-test-%s', sys_get_temp_dir(), uniqid());
+        $this->root = sprintf('%s/bluenostrum-dev-test-%s', sys_get_temp_dir(), bin2hex(random_bytes(8)));
 
         mkdir($this->root);
 
@@ -146,6 +155,34 @@ final readonly class Project
             self::prune(self::merge($base, $composer)),
             JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR,
         ));
+    }
+
+    /**
+     * What doctor prints for the project, computed in-process from the same objects the command
+     * builds (its composer.json, the plugins installed.json lists, its settings and pipelines), so
+     * the doctor's code runs where coverage and mutation testing see it: one problem per line, or
+     * the message that stops the command when the settings or the project are refused.
+     */
+    public function doctor(): string
+    {
+        try {
+            $project = Manifest::at($this->root);
+
+            $installed = $this->path('vendor/composer/installed.json');
+
+            $plugins = is_file($installed)
+                ? Plugins::installed(new InstalledFilesystemRepository(new JsonFile($installed)))
+                : Plugins::none();
+
+            $settings = Settings::of($project);
+        } catch (InvalidSettings | RuntimeException $exception) {
+            return $exception->getMessage() . "\n";
+        }
+
+        $problems = new Doctor($project, $plugins, new Pipelines($project, $plugins, $settings, 'composer'))
+            ->problems();
+
+        return $problems === [] ? '' : implode("\n", $problems) . "\n";
     }
 
     /**
@@ -278,6 +315,12 @@ final readonly class Project
         unlink($this->path($path));
     }
 
+    /** The directory the project sits in. */
+    public function root(): string
+    {
+        return $this->root;
+    }
+
     /**
      * Runs a command of the package from the project root, as "composer <command>" runs it, with
      * the fake Composer standing in for Composer, no colours, and a root version Composer need not
@@ -308,6 +351,12 @@ final readonly class Project
         $process->run();
 
         return $process;
+    }
+
+    /** Adds the path to git's index, so git tracks it without a commit. */
+    public function stage(string $path): void
+    {
+        $this->mustRun(['git', 'add', '--', $path]);
     }
 
     /**
