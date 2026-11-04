@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "c85258497e31110ad50a978d98185635",
+    "content-hash": "4043b1996df8ae82797fd5c4d8dc1377",
     "packages": [
         {
             "name": "captainhook/captainhook",
@@ -1833,7 +1833,7 @@
         },
         {
             "name": "symfony/deprecation-contracts",
-            "version": "v3.7.1",
+            "version": "v3.8.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/deprecation-contracts.git",
@@ -1880,7 +1880,7 @@
             "description": "A generic function and convention to trigger deprecation notices",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/deprecation-contracts/tree/v3.7.1"
+                "source": "https://github.com/symfony/deprecation-contracts/tree/v3.8.0"
             },
             "funding": [
                 {
@@ -2455,7 +2455,7 @@
         },
         {
             "name": "symfony/service-contracts",
-            "version": "v3.7.3",
+            "version": "v3.8.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/service-contracts.git",
@@ -2518,7 +2518,7 @@
                 "standards"
             ],
             "support": {
-                "source": "https://github.com/symfony/service-contracts/tree/v3.7.3"
+                "source": "https://github.com/symfony/service-contracts/tree/v3.8.0"
             },
             "funding": [
                 {
@@ -3451,58 +3451,94 @@
         },
         {
             "name": "bluenostrum/plugin-dependency-analyser",
-            "version": "1.2.0",
+            "version": "2.0.0",
             "source": {
                 "type": "git",
                 "url": "git@github.com:bluenostrum/plugin-dependency-analyser.git",
-                "reference": "3061db1fab2fa7458a07d721c062f8c9bfe0df54"
+                "reference": "b6366b5ae2c63e678059af5d14164e855edf9bae"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/bluenostrum/plugin-dependency-analyser/zipball/3061db1fab2fa7458a07d721c062f8c9bfe0df54",
-                "reference": "3061db1fab2fa7458a07d721c062f8c9bfe0df54",
+                "url": "https://api.github.com/repos/bluenostrum/plugin-dependency-analyser/zipball/b6366b5ae2c63e678059af5d14164e855edf9bae",
+                "reference": "b6366b5ae2c63e678059af5d14164e855edf9bae",
                 "shasum": ""
             },
             "require": {
+                "composer-plugin-api": "^2.6",
                 "php": "^8.5.12",
                 "shipmonk/composer-dependency-analyser": "^1.8.4"
             },
             "require-dev": {
-                "bluenostrum/plugin-captainhook": "^1.4",
-                "bluenostrum/plugin-infection": "^1.1",
-                "bluenostrum/plugin-phpcs": "^1.14",
-                "bluenostrum/plugin-phpstan": "^1.32",
-                "bluenostrum/plugin-rector": "^1.3",
-                "ergebnis/composer-normalize": "^2.56",
+                "bluenostrum/plugin-captainhook": "^2.0",
+                "bluenostrum/plugin-infection": "^2.0",
+                "bluenostrum/plugin-phpcs": "^2.0",
+                "bluenostrum/plugin-phpstan": "^2.0",
+                "bluenostrum/plugin-phpunit": "^1.0",
+                "bluenostrum/plugin-psalm": "^1.0",
+                "bluenostrum/plugin-rector": "^2.0",
+                "composer/composer": "^2.10",
                 "php-parallel-lint/php-parallel-lint": "^1.4",
-                "phpunit/phpunit": "^13.4.6",
                 "roave/security-advisories": "dev-latest",
-                "symfony/process": "^8.1",
-                "vimeo/psalm": "^7.0.0"
+                "symfony/process": "^8.1"
             },
-            "type": "library",
+            "type": "composer-plugin",
             "extra": {
                 "bluenostrum": {
                     "captainhook": {
-                        "ci": [
-                            "composer audit",
-                            "composer validate --strict",
-                            "composer normalize --dry-run",
-                            "composer lint",
-                            "composer deps",
-                            "composer phpcs",
-                            "composer rector",
-                            "composer phpstan",
-                            "composer psalm",
-                            "composer phpunit",
-                            "composer infection"
+                        "verify": [
+                            "composer deps"
+                        ]
+                    },
+                    "dependency-analyser": {
+                        "ignore": [
+                            {
+                                "errors": [
+                                    "dev-dependency-in-prod"
+                                ],
+                                "packages": [
+                                    "composer/composer"
+                                ],
+                                "paths": [
+                                    "src/Composer"
+                                ],
+                                "reason": "The plugin runs inside Composer, which provides those classes itself; composer-plugin-api is the requirement, and composer/composer serves the analysis and the tests."
+                            },
+                            {
+                                "errors": [
+                                    "shadow-dependency"
+                                ],
+                                "packages": [
+                                    "symfony/console"
+                                ],
+                                "paths": [
+                                    "src/Composer"
+                                ],
+                                "reason": "Composer provides symfony/console to a plugin at run time, as it provides its own classes; requiring it would install a copy beside the one Composer runs."
+                            }
+                        ]
+                    },
+                    "phpunit": {
+                        "ini": {
+                            "zend.assertions": "0"
+                        }
+                    },
+                    "plugin": {
+                        "settings": "dependency-analyser",
+                        "verify": [
+                            "deps"
+                        ]
+                    },
+                    "psalm": {
+                        "paths": [
+                            "composer-dependency-analyser.php"
                         ]
                     }
                 },
                 "captainhook": {
                     "config": "vendor/bluenostrum/plugin-captainhook/captainhook.json",
                     "force-install": true
-                }
+                },
+                "class": "Bluenostrum\\DependencyAnalyser\\Composer\\Plugin"
             },
             "autoload": {
                 "psr-4": {
@@ -3515,57 +3551,9 @@
                 }
             },
             "scripts": {
-                "coverage": [
-                    "@putenv XDEBUG_MODE=coverage",
-                    "php -d memory_limit=2G vendor/bin/phpunit --configuration phpunit.xml.dist --coverage-html var/coverage"
-                ],
                 "deps": [
                     "@putenv XDEBUG_MODE=off",
                     "composer-dependency-analyser"
-                ],
-                "fix": [
-                    "@putenv XDEBUG_MODE=off",
-                    "rector process",
-                    "@phpcbf"
-                ],
-                "infection": [
-                    "Composer\\Config::disableProcessTimeout",
-                    "@putenv XDEBUG_MODE=coverage",
-                    "php -d memory_limit=2G -d opcache.enable_cli=1 vendor/bin/infection --configuration=vendor/bluenostrum/plugin-infection/infection.json --threads=max --show-mutations=0 --no-progress"
-                ],
-                "infection-diff": [
-                    "Composer\\Config::disableProcessTimeout",
-                    "@putenv XDEBUG_MODE=coverage",
-                    "git add --intent-to-add --all -- src",
-                    "php -d memory_limit=2G -d opcache.enable_cli=1 vendor/bin/infection --configuration=vendor/bluenostrum/plugin-infection/infection.json --threads=max --show-mutations=0 --no-progress --git-diff-filter=AM --git-diff-base=origin/main --ignore-msi-with-no-mutations"
-                ],
-                "lint": [
-                    "@putenv XDEBUG_MODE=off",
-                    "parallel-lint ./src ./composer-dependency-analyser.php"
-                ],
-                "phpcbf": [
-                    "@putenv XDEBUG_MODE=off",
-                    "php -d memory_limit=2G vendor/bin/phpcbf"
-                ],
-                "phpcs": [
-                    "@putenv XDEBUG_MODE=off",
-                    "php -d memory_limit=2G vendor/bin/phpcs -s --colors --cache"
-                ],
-                "phpstan": [
-                    "@putenv XDEBUG_MODE=off",
-                    "phpstan analyse --memory-limit 2G"
-                ],
-                "phpunit": [
-                    "@putenv XDEBUG_MODE=off",
-                    "phpunit --configuration phpunit.xml.dist --no-coverage"
-                ],
-                "psalm": [
-                    "@putenv XDEBUG_MODE=off",
-                    "psalm --config psalm.xml"
-                ],
-                "rector": [
-                    "@putenv XDEBUG_MODE=off",
-                    "rector process --dry-run"
                 ]
             },
             "license": [
@@ -3577,58 +3565,200 @@
                     "email": "adelolmo@bluenostrum.com"
                 }
             ],
-            "description": "The bluenostrum dependency analysis standard, shipped as the configuration every repository runs composer-dependency-analyser with",
+            "description": "The bluenostrum dependency analysis standard, shipped as the configuration every repository runs composer-dependency-analyser with, and the composer deps command",
             "support": {
-                "source": "https://github.com/bluenostrum/plugin-dependency-analyser/tree/1.2.0",
+                "source": "https://github.com/bluenostrum/plugin-dependency-analyser/tree/2.0.0",
                 "issues": "https://github.com/bluenostrum/plugin-dependency-analyser/issues"
             },
-            "time": "2026-11-03T13:53:08+00:00"
+            "time": "2026-11-04T09:14:53+00:00"
         },
         {
             "name": "bluenostrum/plugin-infection",
-            "version": "1.1.0",
+            "version": "2.0.0",
             "source": {
                 "type": "git",
                 "url": "git@github.com:bluenostrum/plugin-infection.git",
-                "reference": "3a14d6fd54932eb66d3acbbf3117fde973b4074c"
+                "reference": "38d0068d4d64dbca07fd40c9cef14b58e3cf46db"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/bluenostrum/plugin-infection/zipball/3a14d6fd54932eb66d3acbbf3117fde973b4074c",
-                "reference": "3a14d6fd54932eb66d3acbbf3117fde973b4074c",
+                "url": "https://api.github.com/repos/bluenostrum/plugin-infection/zipball/38d0068d4d64dbca07fd40c9cef14b58e3cf46db",
+                "reference": "38d0068d4d64dbca07fd40c9cef14b58e3cf46db",
                 "shasum": ""
             },
             "require": {
+                "composer-plugin-api": "^2.6",
                 "infection/infection": "^0.35",
                 "php": "^8.5.12"
             },
             "require-dev": {
-                "bluenostrum/plugin-captainhook": "^1.0.2",
-                "ergebnis/composer-normalize": "^2.54",
-                "roave/security-advisories": "dev-latest"
+                "bluenostrum/plugin-captainhook": "^2.0",
+                "bluenostrum/plugin-dependency-analyser": "^2.0",
+                "bluenostrum/plugin-phpcs": "^2.0",
+                "bluenostrum/plugin-phpstan": "^2.0",
+                "bluenostrum/plugin-phpunit": "^1.0",
+                "bluenostrum/plugin-psalm": "^1.0",
+                "bluenostrum/plugin-rector": "^2.0",
+                "composer/composer": "^2.10",
+                "php-parallel-lint/php-parallel-lint": "^1.4",
+                "roave/security-advisories": "dev-latest",
+                "symfony/process": "^8.1"
             },
-            "type": "library",
+            "type": "composer-plugin",
             "extra": {
-                "bluenostrum-dev": {
-                    "check": [
-                        "composer audit",
-                        "composer validate --strict",
-                        "composer normalize --dry-run",
-                        "composer lint"
-                    ],
-                    "watch": [
-                        "infection.json"
-                    ]
+                "bluenostrum": {
+                    "captainhook": {
+                        "ci": [
+                            "composer infection"
+                        ],
+                        "watch": [
+                            "infection.json",
+                            "tests/"
+                        ]
+                    },
+                    "dependency-analyser": {
+                        "ignore": [
+                            {
+                                "errors": [
+                                    "unknown-class"
+                                ],
+                                "paths": [
+                                    "tests/consumer/project"
+                                ],
+                                "reason": "The consumer project loads its class from the copy Infection mutates, not through this repository's autoloader."
+                            },
+                            {
+                                "errors": [
+                                    "unused-dependency"
+                                ],
+                                "packages": [
+                                    "infection/infection"
+                                ],
+                                "reason": "The package ships infection.json and the command that runs the executable; no PHP code here references the package's classes."
+                            },
+                            {
+                                "errors": [
+                                    "dev-dependency-in-prod"
+                                ],
+                                "packages": [
+                                    "composer/composer"
+                                ],
+                                "paths": [
+                                    "src/Composer"
+                                ],
+                                "reason": "The plugin runs inside Composer, which provides those classes itself; composer-plugin-api is the requirement, and composer/composer serves the analysis and the tests."
+                            },
+                            {
+                                "errors": [
+                                    "shadow-dependency"
+                                ],
+                                "packages": [
+                                    "symfony/console"
+                                ],
+                                "paths": [
+                                    "src/Composer"
+                                ],
+                                "reason": "Composer provides symfony/console to a plugin at run time, as it provides its own classes; requiring it would install a copy beside the one Composer runs."
+                            }
+                        ]
+                    },
+                    "phpcs": {
+                        "exclude": [
+                            {
+                                "paths": [
+                                    "tests/consumer/project"
+                                ],
+                                "reason": "The consumer project is a fixture Infection runs on, not code to style."
+                            }
+                        ]
+                    },
+                    "phpstan": {
+                        "excludePaths": [
+                            {
+                                "paths": [
+                                    "tests/consumer/project"
+                                ],
+                                "reason": "The consumer project is a fixture Infection runs on, not code to analyse."
+                            }
+                        ]
+                    },
+                    "phpunit": {
+                        "ini": {
+                            "zend.assertions": "0"
+                        },
+                        "testsuites": {
+                            "plugin": {
+                                "directories": [
+                                    "tests/Composer"
+                                ],
+                                "suffix": "Test.php"
+                            }
+                        }
+                    },
+                    "plugin": {
+                        "ci": [
+                            "infection"
+                        ]
+                    },
+                    "psalm": {
+                        "ignoreFiles": [
+                            {
+                                "paths": [
+                                    "tests/consumer/project"
+                                ],
+                                "reason": "The consumer project is a fixture Infection runs on, not code to analyse."
+                            }
+                        ]
+                    },
+                    "rector": {
+                        "skip": [
+                            {
+                                "paths": [
+                                    "tests/consumer/project/*"
+                                ],
+                                "reason": "The consumer project is a fixture Infection runs on, not code to rewrite."
+                            }
+                        ]
+                    }
                 },
                 "captainhook": {
                     "config": "vendor/bluenostrum/plugin-captainhook/captainhook.json",
                     "force-install": true
+                },
+                "class": "Bluenostrum\\Infection\\Composer\\Plugin"
+            },
+            "autoload": {
+                "psr-4": {
+                    "Bluenostrum\\Infection\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Bluenostrum\\Infection\\Tests\\": "tests/"
                 }
             },
             "scripts": {
-                "lint": [
-                    "@putenv XDEBUG_MODE=off",
-                    "@php -r \"json_decode((string) file_get_contents('infection.json'), flags: JSON_THROW_ON_ERROR);\""
+                "consumer": [
+                    "Composer\\Config::disableProcessTimeout",
+                    "@putenv XDEBUG_MODE=coverage",
+                    "tests/consumer/run"
+                ],
+                "infection": [
+                    "Composer\\Config::disableProcessTimeout",
+                    "@composer phpunit --write-configuration",
+                    "@putenv XDEBUG_MODE=coverage",
+                    "mkdir -p vendor/bluenostrum/plugin-infection",
+                    "cp infection.json vendor/bluenostrum/plugin-infection/infection.json",
+                    "php -d memory_limit=2G -d opcache.enable_cli=1 vendor/bin/infection --configuration=vendor/bluenostrum/plugin-infection/infection.json --threads=max --show-mutations=0 --no-progress"
+                ],
+                "infection-diff": [
+                    "Composer\\Config::disableProcessTimeout",
+                    "@composer phpunit --write-configuration",
+                    "@putenv XDEBUG_MODE=coverage",
+                    "mkdir -p vendor/bluenostrum/plugin-infection",
+                    "cp infection.json vendor/bluenostrum/plugin-infection/infection.json",
+                    "git add --intent-to-add --all -- src",
+                    "php -d memory_limit=2G -d opcache.enable_cli=1 vendor/bin/infection --configuration=vendor/bluenostrum/plugin-infection/infection.json --threads=max --show-mutations=0 --no-progress --git-diff-filter=AM --git-diff-base=origin/main --ignore-msi-with-no-mutations"
                 ]
             },
             "license": [
@@ -3640,68 +3770,156 @@
                     "email": "adelolmo@bluenostrum.com"
                 }
             ],
-            "description": "The bluenostrum Infection standard, shipped as the configuration every repository runs Infection with",
+            "description": "The bluenostrum Infection standard, shipped as the configuration every repository runs Infection with, and the composer infection command",
             "support": {
-                "source": "https://github.com/bluenostrum/plugin-infection/tree/1.1.0",
+                "source": "https://github.com/bluenostrum/plugin-infection/tree/2.0.0",
                 "issues": "https://github.com/bluenostrum/plugin-infection/issues"
             },
-            "time": "2026-10-30T15:58:00+00:00"
+            "time": "2026-11-04T09:14:55+00:00"
         },
         {
             "name": "bluenostrum/plugin-phpcs",
-            "version": "1.14.0",
+            "version": "2.0.0",
             "source": {
                 "type": "git",
                 "url": "git@github.com:bluenostrum/plugin-phpcs.git",
-                "reference": "1de11633406418d03b8e66c57c21500f872248a7"
+                "reference": "0a40118975a2d139252838c8b1b50f4ebf5ef7c5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/bluenostrum/plugin-phpcs/zipball/1de11633406418d03b8e66c57c21500f872248a7",
-                "reference": "1de11633406418d03b8e66c57c21500f872248a7",
+                "url": "https://api.github.com/repos/bluenostrum/plugin-phpcs/zipball/0a40118975a2d139252838c8b1b50f4ebf5ef7c5",
+                "reference": "0a40118975a2d139252838c8b1b50f4ebf5ef7c5",
                 "shasum": ""
             },
             "require": {
+                "composer-plugin-api": "^2.6",
                 "doctrine/coding-standard": "^14.0",
+                "ext-dom": "*",
                 "ext-tokenizer": "*",
                 "php": "^8.5.12",
                 "squizlabs/php_codesniffer": "^4.0.4"
             },
             "require-dev": {
-                "bluenostrum/plugin-captainhook": "^1.3",
-                "bluenostrum/plugin-infection": "^1.1",
-                "bluenostrum/plugin-phpstan": "^1.32",
-                "bluenostrum/plugin-rector": "^1.3",
-                "ergebnis/composer-normalize": "^2.56",
+                "bluenostrum/plugin-captainhook": "^2.0",
+                "bluenostrum/plugin-dependency-analyser": "^2.0",
+                "bluenostrum/plugin-infection": "^2.0",
+                "bluenostrum/plugin-phpstan": "^2.0",
+                "bluenostrum/plugin-phpunit": "^1.0",
+                "bluenostrum/plugin-psalm": "^1.0",
+                "bluenostrum/plugin-rector": "^2.0",
+                "composer/composer": "^2.10",
                 "php-parallel-lint/php-parallel-lint": "^1.4",
-                "phpunit/phpunit": "^13.4.6",
                 "roave/security-advisories": "dev-latest",
-                "shipmonk/composer-dependency-analyser": "^1.8",
                 "symfony/process": "^8.1",
-                "vimeo/psalm": "^7.0.0",
                 "webmozart/assert": "^2.5"
             },
-            "type": "phpcodesniffer-standard",
+            "type": "composer-plugin",
             "extra": {
-                "bluenostrum-dev": {
-                    "ci": [
-                        "composer audit",
-                        "composer validate --strict",
-                        "composer normalize --dry-run",
-                        "composer lint",
-                        "composer deps",
-                        "composer phpcs",
-                        "composer rector",
-                        "composer phpstan",
-                        "composer psalm",
-                        "composer phpunit",
-                        "composer infection"
-                    ]
+                "bluenostrum": {
+                    "captainhook": {
+                        "verify": [
+                            "composer phpcs"
+                        ]
+                    },
+                    "dependency-analyser": {
+                        "ignore": [
+                            {
+                                "errors": [
+                                    "dev-dependency-in-prod"
+                                ],
+                                "packages": [
+                                    "webmozart/assert"
+                                ],
+                                "paths": [
+                                    "src/Bluenostrum/Sniffs/Webmozart/AssertSniff.php"
+                                ],
+                                "reason": "AssertSniff matches calls to Webmozart\\Assert\\Assert in the code it sniffs and names the class only through ::class, which never autoloads it."
+                            },
+                            {
+                                "errors": [
+                                    "dev-dependency-in-prod"
+                                ],
+                                "packages": [
+                                    "composer/composer"
+                                ],
+                                "paths": [
+                                    "src/Bluenostrum/Composer"
+                                ],
+                                "reason": "The plugin runs inside Composer, which provides those classes itself; composer-plugin-api is the requirement, and composer/composer serves the analysis and the tests."
+                            },
+                            {
+                                "errors": [
+                                    "shadow-dependency"
+                                ],
+                                "packages": [
+                                    "symfony/console"
+                                ],
+                                "paths": [
+                                    "src/Bluenostrum/Composer"
+                                ],
+                                "reason": "Composer provides symfony/console to a plugin at run time, as it provides its own classes; requiring it would install a copy beside the one Composer runs."
+                            }
+                        ]
+                    },
+                    "phpcs": {
+                        "exclude": [
+                            {
+                                "paths": [
+                                    "tests/Fixture"
+                                ],
+                                "reason": "The sniff fixtures hold the code the sniffs report; they are not code to style."
+                            }
+                        ]
+                    },
+                    "phpunit": {
+                        "const": {
+                            "PHP_CODESNIFFER_CBF": false,
+                            "PHP_CODESNIFFER_VERBOSITY": 0
+                        },
+                        "ini": {
+                            "zend.assertions": "0"
+                        }
+                    },
+                    "plugin": {
+                        "settings": "phpcs",
+                        "verify": [
+                            "phpcs"
+                        ]
+                    },
+                    "psalm": {
+                        "ignoreFiles": [
+                            {
+                                "paths": [
+                                    "tests/Fixture"
+                                ],
+                                "reason": "The sniff fixtures hold the code the sniffs report; they are not code to analyse."
+                            }
+                        ],
+                        "stubs": [
+                            "vendor/squizlabs/php_codesniffer/src/Sniffs/Sniff.php",
+                            "vendor/squizlabs/php_codesniffer/src/Files/File.php",
+                            "vendor/squizlabs/php_codesniffer/src/Files/LocalFile.php",
+                            "vendor/squizlabs/php_codesniffer/src/Config.php",
+                            "vendor/squizlabs/php_codesniffer/src/Ruleset.php",
+                            "vendor/squizlabs/php_codesniffer/src/Fixer.php"
+                        ]
+                    },
+                    "rector": {
+                        "skip": [
+                            {
+                                "paths": [
+                                    "tests/Fixture/*"
+                                ],
+                                "reason": "The sniff fixtures hold the code the sniffs report; they are not code to rewrite."
+                            }
+                        ]
+                    }
                 },
                 "captainhook": {
                     "config": "vendor/bluenostrum/plugin-captainhook/captainhook.json",
                     "force-install": true
-                }
+                },
+                "class": "Bluenostrum\\Composer\\Plugin"
             },
             "autoload": {
                 "psr-4": {
@@ -3718,57 +3936,13 @@
                 ]
             },
             "scripts": {
-                "coverage": [
-                    "@putenv XDEBUG_MODE=coverage",
-                    "php -d memory_limit=2G vendor/bin/phpunit --configuration phpunit.xml.dist --coverage-html var/coverage"
-                ],
-                "deps": [
-                    "@putenv XDEBUG_MODE=off",
-                    "composer-dependency-analyser"
-                ],
-                "fix": [
-                    "@putenv XDEBUG_MODE=off",
-                    "rector process",
-                    "@phpcbf"
-                ],
-                "infection": [
-                    "Composer\\Config::disableProcessTimeout",
-                    "@putenv XDEBUG_MODE=coverage",
-                    "php -d memory_limit=2G -d opcache.enable_cli=1 vendor/bin/infection --configuration=vendor/bluenostrum/plugin-infection/infection.json --threads=max --show-mutations=0 --no-progress"
-                ],
-                "infection-diff": [
-                    "Composer\\Config::disableProcessTimeout",
-                    "@putenv XDEBUG_MODE=coverage",
-                    "git add --intent-to-add --all -- src",
-                    "php -d memory_limit=2G -d opcache.enable_cli=1 vendor/bin/infection --configuration=vendor/bluenostrum/plugin-infection/infection.json --threads=max --show-mutations=0 --no-progress --git-diff-filter=AM --git-diff-base=origin/main --ignore-msi-with-no-mutations"
-                ],
-                "lint": [
-                    "@putenv XDEBUG_MODE=off",
-                    "parallel-lint ./src"
-                ],
                 "phpcbf": [
                     "@putenv XDEBUG_MODE=off",
-                    "php -d memory_limit=2G vendor/bin/phpcbf"
+                    "@php tests/Composer/run.php phpcs --fix"
                 ],
                 "phpcs": [
                     "@putenv XDEBUG_MODE=off",
-                    "php -d memory_limit=2G vendor/bin/phpcs -s --colors --cache"
-                ],
-                "phpstan": [
-                    "@putenv XDEBUG_MODE=off",
-                    "phpstan analyse --memory-limit 2G"
-                ],
-                "phpunit": [
-                    "@putenv XDEBUG_MODE=off",
-                    "phpunit --configuration phpunit.xml.dist --no-coverage"
-                ],
-                "psalm": [
-                    "@putenv XDEBUG_MODE=off",
-                    "psalm --config psalm.xml"
-                ],
-                "rector": [
-                    "@putenv XDEBUG_MODE=off",
-                    "rector process --dry-run"
+                    "@php tests/Composer/run.php phpcs"
                 ]
             },
             "license": [
@@ -3780,28 +3954,30 @@
                     "email": "adelolmo@bluenostrum.com"
                 }
             ],
-            "description": "Custom PHP_CodeSniffer rules for bluenostrum architecture enforcement",
+            "description": "Custom PHP_CodeSniffer rules for bluenostrum architecture enforcement, with the composer phpcs command",
             "support": {
-                "source": "https://github.com/bluenostrum/plugin-phpcs/tree/1.14.0",
+                "source": "https://github.com/bluenostrum/plugin-phpcs/tree/2.0.0",
                 "issues": "https://github.com/bluenostrum/plugin-phpcs/issues"
             },
-            "time": "2026-11-03T10:33:53+00:00"
+            "time": "2026-11-04T09:14:56+00:00"
         },
         {
             "name": "bluenostrum/plugin-phpstan",
-            "version": "1.32.0",
+            "version": "2.0.0",
             "source": {
                 "type": "git",
                 "url": "git@github.com:bluenostrum/plugin-phpstan.git",
-                "reference": "720f802a7880a6eb99f49fd327df849483209d40"
+                "reference": "65f085e80cf906daf9476bc63f036ef1ed86cb4b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/bluenostrum/plugin-phpstan/zipball/720f802a7880a6eb99f49fd327df849483209d40",
-                "reference": "720f802a7880a6eb99f49fd327df849483209d40",
+                "url": "https://api.github.com/repos/bluenostrum/plugin-phpstan/zipball/65f085e80cf906daf9476bc63f036ef1ed86cb4b",
+                "reference": "65f085e80cf906daf9476bc63f036ef1ed86cb4b",
                 "shasum": ""
             },
             "require": {
+                "composer-plugin-api": "^2.6",
+                "nette/neon": "^4.0",
                 "php": "^8.5.12",
                 "phpstan/phpstan": "^2.3",
                 "phpstan/phpstan-deprecation-rules": "^2.0",
@@ -3813,55 +3989,171 @@
                 "tomasvotruba/type-coverage": "^2.5"
             },
             "require-dev": {
-                "bluenostrum/plugin-captainhook": "^1.3",
-                "bluenostrum/plugin-infection": "^1.1",
-                "bluenostrum/plugin-phpcs": "^1.12",
-                "bluenostrum/plugin-rector": "^1.2.1",
+                "bluenostrum/plugin-captainhook": "^2.0",
+                "bluenostrum/plugin-dependency-analyser": "^2.0",
+                "bluenostrum/plugin-infection": "^2.0",
+                "bluenostrum/plugin-phpcs": "^2.0",
+                "bluenostrum/plugin-phpunit": "^1.0",
+                "bluenostrum/plugin-psalm": "^1.0",
+                "bluenostrum/plugin-rector": "^2.0",
+                "composer/composer": "^2.10",
                 "doctrine/orm": "^3.7",
-                "ergebnis/composer-normalize": "^2.56",
-                "nette/neon": "^4.0",
                 "nikic/php-parser": "^5.9",
                 "php-parallel-lint/php-parallel-lint": "^1.4",
                 "phpunit/phpunit": "^13.4.6",
                 "roave/security-advisories": "dev-latest",
-                "shipmonk/composer-dependency-analyser": "^1.8",
-                "vimeo/psalm": "^6.20.5"
+                "symfony/process": "^8.1"
             },
-            "type": "phpstan-extension",
+            "type": "composer-plugin",
             "extra": {
-                "bluenostrum-dev": {
-                    "check": [
-                        "composer audit",
-                        "composer validate --strict",
-                        "composer normalize --dry-run",
-                        "composer lint",
-                        "composer deps",
-                        "composer phpcs",
-                        "composer rector",
-                        "composer phpstan",
-                        "composer psalm",
-                        "composer phpunit",
-                        "composer reference"
-                    ],
-                    "ci": [
-                        "composer audit",
-                        "composer validate --strict",
-                        "composer normalize --dry-run",
-                        "composer lint",
-                        "composer deps",
-                        "composer phpcs",
-                        "composer rector",
-                        "composer phpstan",
-                        "composer psalm",
-                        "composer phpunit",
-                        "composer reference",
-                        "composer infection"
-                    ]
+                "bluenostrum": {
+                    "captainhook": {
+                        "verify": [
+                            "composer phpstan"
+                        ]
+                    },
+                    "dependency-analyser": {
+                        "ignore": [
+                            {
+                                "errors": [
+                                    "dev-dependency-in-prod"
+                                ],
+                                "packages": [
+                                    "nikic/php-parser"
+                                ],
+                                "reason": "The rules run inside PHPStan, whose package ships the parser; requiring it would install a second copy. It stays in require-dev for bin/generate-sensitive-parameters."
+                            },
+                            {
+                                "errors": [
+                                    "dev-dependency-in-prod"
+                                ],
+                                "packages": [
+                                    "doctrine/orm",
+                                    "phpunit/phpunit"
+                                ],
+                                "reason": "The Doctrine mapping and PHPUnit rules match those classes in the analysed code and name them only through ::class, which never autoloads them."
+                            },
+                            {
+                                "errors": [
+                                    "shadow-dependency"
+                                ],
+                                "packages": [
+                                    "webmozart/assert"
+                                ],
+                                "reason": "The Webmozart rules match the class in the analysed code and name it only through ::class, which never autoloads it."
+                            },
+                            {
+                                "errors": [
+                                    "unknown-class",
+                                    "shadow-dependency"
+                                ],
+                                "paths": [
+                                    "tests/Rule/Fixture"
+                                ],
+                                "reason": "The code the rule tests analyse, never run: it names vendors and classes that do not exist, miscases names on purpose, and uses extensions and packages only to give the rules something to report."
+                            },
+                            {
+                                "errors": [
+                                    "dev-dependency-in-prod"
+                                ],
+                                "packages": [
+                                    "composer/composer"
+                                ],
+                                "paths": [
+                                    "src/Composer"
+                                ],
+                                "reason": "The plugin runs inside Composer, which provides those classes itself; composer-plugin-api is the requirement, and composer/composer serves the analysis and the tests."
+                            },
+                            {
+                                "errors": [
+                                    "shadow-dependency"
+                                ],
+                                "packages": [
+                                    "symfony/console"
+                                ],
+                                "paths": [
+                                    "src/Composer"
+                                ],
+                                "reason": "Composer provides symfony/console to a plugin at run time, as it provides its own classes; requiring it would install a copy beside the one Composer runs."
+                            }
+                        ]
+                    },
+                    "phpcs": {
+                        "exclude": [
+                            {
+                                "paths": [
+                                    "tests/Rule/Fixture"
+                                ],
+                                "reason": "The rule fixtures hold the code the rules report; they are not code to style."
+                            }
+                        ]
+                    },
+                    "phpstan": {
+                        "excludePaths": [
+                            {
+                                "paths": [
+                                    "tests/Rule/Fixture"
+                                ],
+                                "reason": "The rule fixtures hold the code the rules report; they are not code to analyse."
+                            }
+                        ]
+                    },
+                    "phpunit": {
+                        "ini": {
+                            "zend.assertions": "0"
+                        },
+                        "testsuites": {
+                            "rules": {
+                                "directories": [
+                                    "tests"
+                                ],
+                                "exclude": [
+                                    "tests/Rule/Fixture"
+                                ]
+                            }
+                        }
+                    },
+                    "plugin": {
+                        "settings": "phpstan",
+                        "verify": [
+                            "phpstan"
+                        ]
+                    },
+                    "psalm": {
+                        "ignoreFiles": [
+                            {
+                                "paths": [
+                                    "tests/Rule/Fixture"
+                                ],
+                                "reason": "The rule fixtures hold the code the rules report; they are not code to analyse."
+                            }
+                        ]
+                    },
+                    "rector": {
+                        "skip": [
+                            {
+                                "paths": [
+                                    "tests/Rule/Fixture/*"
+                                ],
+                                "reason": "The rule fixtures hold the code the rules report; they are not code to rewrite."
+                            },
+                            {
+                                "paths": [
+                                    "src/Rule/BuiltInSensitiveParameters.php"
+                                ],
+                                "reason": "The generated lookup keys are lowercased Class::method strings, not class references.",
+                                "rules": [
+                                    "Rector\\CodingStyle\\Rector\\String_\\UseClassKeywordForClassNameResolutionRector"
+                                ]
+                            }
+                        ]
+                    }
                 },
                 "captainhook": {
                     "config": "vendor/bluenostrum/plugin-captainhook/captainhook.json",
                     "force-install": true
                 },
+                "class": "Bluenostrum\\PhpStan\\Composer\\Plugin",
                 "phpstan": {
                     "includes": [
                         "extension.neon"
@@ -3870,70 +4162,18 @@
             },
             "autoload": {
                 "psr-4": {
-                    "Bluenostrum\\PhpStan\\Rule\\": "src/"
+                    "Bluenostrum\\PhpStan\\": "src/"
                 }
             },
             "autoload-dev": {
                 "psr-4": {
-                    "Bluenostrum\\PhpStan\\Tests\\Rule\\": "tests/"
+                    "Bluenostrum\\PhpStan\\Tests\\": "tests/"
                 }
             },
             "scripts": {
-                "coverage": [
-                    "@putenv XDEBUG_MODE=coverage",
-                    "php -d memory_limit=2G vendor/bin/phpunit --configuration phpunit.xml.dist --coverage-html var/coverage"
-                ],
-                "deps": [
-                    "@putenv XDEBUG_MODE=off",
-                    "composer-dependency-analyser"
-                ],
-                "fix": [
-                    "@putenv XDEBUG_MODE=off",
-                    "rector process",
-                    "@phpcbf"
-                ],
-                "infection": [
-                    "Composer\\Config::disableProcessTimeout",
-                    "@putenv XDEBUG_MODE=coverage",
-                    "php -d memory_limit=2G -d opcache.enable_cli=1 vendor/bin/infection --configuration=vendor/bluenostrum/plugin-infection/infection.json --threads=max --show-mutations=0 --no-progress"
-                ],
-                "infection-diff": [
-                    "Composer\\Config::disableProcessTimeout",
-                    "@putenv XDEBUG_MODE=coverage",
-                    "git add --intent-to-add --all -- src",
-                    "php -d memory_limit=2G -d opcache.enable_cli=1 vendor/bin/infection --configuration=vendor/bluenostrum/plugin-infection/infection.json --threads=max --show-mutations=0 --no-progress --git-diff-filter=AM --git-diff-base=origin/main --ignore-msi-with-no-mutations"
-                ],
-                "lint": [
-                    "@putenv XDEBUG_MODE=off",
-                    "parallel-lint ./src"
-                ],
-                "phpcbf": [
-                    "@putenv XDEBUG_MODE=off",
-                    "php -d memory_limit=2G vendor/bin/phpcbf"
-                ],
-                "phpcs": [
-                    "@putenv XDEBUG_MODE=off",
-                    "php -d memory_limit=2G vendor/bin/phpcs -s --colors --cache"
-                ],
                 "phpstan": [
                     "@putenv XDEBUG_MODE=off",
-                    "phpstan analyse --memory-limit 2G"
-                ],
-                "phpunit": [
-                    "@putenv XDEBUG_MODE=off",
-                    "phpunit --configuration phpunit.xml.dist --no-coverage"
-                ],
-                "psalm": [
-                    "@putenv XDEBUG_MODE=off",
-                    "psalm --config psalm.xml"
-                ],
-                "rector": [
-                    "@putenv XDEBUG_MODE=off",
-                    "rector process --dry-run"
-                ],
-                "reference": [
-                    "@putenv XDEBUG_MODE=off",
-                    "bin/generate-configuration-reference --check"
+                    "@php tests/Composer/run.php phpstan"
                 ]
             },
             "license": [
@@ -3945,67 +4185,415 @@
                     "email": "adelolmo@bluenostrum.com"
                 }
             ],
-            "description": "Custom PHPStan rules for bluenostrum architecture enforcement",
+            "description": "Custom PHPStan rules for bluenostrum architecture enforcement, with the composer phpstan command",
             "support": {
-                "source": "https://github.com/bluenostrum/plugin-phpstan/tree/1.32.0",
+                "source": "https://github.com/bluenostrum/plugin-phpstan/tree/2.0.0",
                 "issues": "https://github.com/bluenostrum/plugin-phpstan/issues"
             },
-            "time": "2026-11-02T16:37:40+00:00"
+            "time": "2026-11-04T09:14:57+00:00"
         },
         {
-            "name": "bluenostrum/plugin-rector",
-            "version": "1.3.0",
+            "name": "bluenostrum/plugin-phpunit",
+            "version": "1.0.0",
             "source": {
                 "type": "git",
-                "url": "git@github.com:bluenostrum/plugin-rector.git",
-                "reference": "ee4205c5ee7e58365582a8c3b574c8c9cd518f52"
+                "url": "git@github.com:bluenostrum/plugin-phpunit.git",
+                "reference": "9d0d1e70d97ab025b1b108cdd1dbe42b6a998922"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/bluenostrum/plugin-rector/zipball/ee4205c5ee7e58365582a8c3b574c8c9cd518f52",
-                "reference": "ee4205c5ee7e58365582a8c3b574c8c9cd518f52",
+                "url": "https://api.github.com/repos/bluenostrum/plugin-phpunit/zipball/9d0d1e70d97ab025b1b108cdd1dbe42b6a998922",
+                "reference": "9d0d1e70d97ab025b1b108cdd1dbe42b6a998922",
                 "shasum": ""
             },
             "require": {
+                "composer-plugin-api": "^2.6",
+                "ext-dom": "*",
+                "php": "^8.5.12",
+                "phpunit/phpunit": "^13.4.6"
+            },
+            "require-dev": {
+                "bluenostrum/plugin-captainhook": "^2.0",
+                "bluenostrum/plugin-dependency-analyser": "^2.0",
+                "bluenostrum/plugin-infection": "^2.0",
+                "bluenostrum/plugin-phpcs": "^2.0",
+                "bluenostrum/plugin-phpstan": "^2.0",
+                "bluenostrum/plugin-psalm": "^1.0",
+                "bluenostrum/plugin-rector": "^2.0",
+                "composer/composer": "^2.10",
+                "php-parallel-lint/php-parallel-lint": "^1.4",
+                "roave/security-advisories": "dev-latest",
+                "symfony/process": "^8.1"
+            },
+            "type": "composer-plugin",
+            "extra": {
+                "bluenostrum": {
+                    "captainhook": {
+                        "verify": [
+                            "composer phpunit"
+                        ]
+                    },
+                    "dependency-analyser": {
+                        "ignore": [
+                            {
+                                "errors": [
+                                    "dev-dependency-in-prod"
+                                ],
+                                "packages": [
+                                    "composer/composer"
+                                ],
+                                "paths": [
+                                    "src/Composer"
+                                ],
+                                "reason": "The plugin runs inside Composer, which provides those classes itself; composer-plugin-api is the requirement, and composer/composer serves the analysis and the tests."
+                            },
+                            {
+                                "errors": [
+                                    "shadow-dependency"
+                                ],
+                                "packages": [
+                                    "symfony/console"
+                                ],
+                                "paths": [
+                                    "src/Composer"
+                                ],
+                                "reason": "Composer provides symfony/console to a plugin at run time, as it provides its own classes; requiring it would install a copy beside the one Composer runs."
+                            },
+                            {
+                                "errors": [
+                                    "prod-dependency-only-in-dev"
+                                ],
+                                "packages": [
+                                    "phpunit/phpunit"
+                                ],
+                                "reason": "The commands run PHPUnit as an executable, so no production code names its classes; the package requires it so a project gets PHPUnit from the package alone."
+                            }
+                        ]
+                    },
+                    "plugin": {
+                        "settings": "phpunit",
+                        "verify": [
+                            "phpunit"
+                        ]
+                    }
+                },
+                "captainhook": {
+                    "config": "vendor/bluenostrum/plugin-captainhook/captainhook.json",
+                    "force-install": true
+                },
+                "class": "Bluenostrum\\PhpUnit\\Composer\\Plugin"
+            },
+            "autoload": {
+                "psr-4": {
+                    "Bluenostrum\\PhpUnit\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Bluenostrum\\PhpUnit\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "coverage": [
+                    "@putenv XDEBUG_MODE=off",
+                    "@php tests/Composer/run.php coverage"
+                ],
+                "phpunit": [
+                    "@putenv XDEBUG_MODE=off",
+                    "@php tests/Composer/run.php phpunit"
+                ]
+            },
+            "license": [
+                "proprietary"
+            ],
+            "authors": [
+                {
+                    "name": "Antonio del Olmo",
+                    "email": "adelolmo@bluenostrum.com"
+                }
+            ],
+            "description": "The composer phpunit and coverage commands, running PHPUnit on the configuration every bluenostrum repository shares",
+            "support": {
+                "source": "https://github.com/bluenostrum/plugin-phpunit/tree/1.0.0",
+                "issues": "https://github.com/bluenostrum/plugin-phpunit/issues"
+            },
+            "time": "2026-11-04T09:15:01+00:00"
+        },
+        {
+            "name": "bluenostrum/plugin-psalm",
+            "version": "1.0.0",
+            "source": {
+                "type": "git",
+                "url": "git@github.com:bluenostrum/plugin-psalm.git",
+                "reference": "118f2742262409dd069869a482d2cec6d955f8ce"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/bluenostrum/plugin-psalm/zipball/118f2742262409dd069869a482d2cec6d955f8ce",
+                "reference": "118f2742262409dd069869a482d2cec6d955f8ce",
+                "shasum": ""
+            },
+            "require": {
+                "composer-plugin-api": "^2.6",
+                "ext-dom": "*",
+                "php": "^8.5.12",
+                "psalm/plugin-phpunit": "^0.21",
+                "vimeo/psalm": "^7.0"
+            },
+            "require-dev": {
+                "bluenostrum/plugin-captainhook": "^2.0",
+                "bluenostrum/plugin-dependency-analyser": "^2.0",
+                "bluenostrum/plugin-infection": "^2.0",
+                "bluenostrum/plugin-phpcs": "^2.0",
+                "bluenostrum/plugin-phpstan": "^2.0",
+                "bluenostrum/plugin-phpunit": "^1.0",
+                "bluenostrum/plugin-rector": "^2.0",
+                "composer/composer": "^2.10",
+                "php-parallel-lint/php-parallel-lint": "^1.4",
+                "roave/security-advisories": "dev-latest",
+                "symfony/process": "^8.1"
+            },
+            "type": "composer-plugin",
+            "extra": {
+                "bluenostrum": {
+                    "captainhook": {
+                        "verify": [
+                            "composer psalm"
+                        ]
+                    },
+                    "dependency-analyser": {
+                        "ignore": [
+                            {
+                                "errors": [
+                                    "dev-dependency-in-prod"
+                                ],
+                                "packages": [
+                                    "composer/composer"
+                                ],
+                                "paths": [
+                                    "src/Composer"
+                                ],
+                                "reason": "The plugin runs inside Composer, which provides those classes itself; composer-plugin-api is the requirement, and composer/composer serves the analysis and the tests."
+                            },
+                            {
+                                "errors": [
+                                    "shadow-dependency"
+                                ],
+                                "packages": [
+                                    "symfony/console"
+                                ],
+                                "paths": [
+                                    "src/Composer"
+                                ],
+                                "reason": "Composer provides symfony/console to a plugin at run time, as it provides its own classes; requiring it would install a copy beside the one Composer runs."
+                            }
+                        ]
+                    },
+                    "phpunit": {
+                        "ini": {
+                            "zend.assertions": "0"
+                        }
+                    },
+                    "plugin": {
+                        "settings": "psalm",
+                        "verify": [
+                            "psalm"
+                        ]
+                    }
+                },
+                "captainhook": {
+                    "config": "vendor/bluenostrum/plugin-captainhook/captainhook.json",
+                    "force-install": true
+                },
+                "class": "Bluenostrum\\Psalm\\Composer\\Plugin"
+            },
+            "autoload": {
+                "psr-4": {
+                    "Bluenostrum\\Psalm\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Bluenostrum\\Psalm\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "psalm": [
+                    "@putenv XDEBUG_MODE=off",
+                    "@php tests/Composer/run.php psalm"
+                ]
+            },
+            "license": [
+                "proprietary"
+            ],
+            "authors": [
+                {
+                    "name": "Antonio del Olmo",
+                    "email": "adelolmo@bluenostrum.com"
+                }
+            ],
+            "description": "The composer psalm command, running Psalm on the configuration every bluenostrum repository shares",
+            "support": {
+                "source": "https://github.com/bluenostrum/plugin-psalm/tree/1.0.0",
+                "issues": "https://github.com/bluenostrum/plugin-psalm/issues"
+            },
+            "time": "2026-11-04T09:15:00+00:00"
+        },
+        {
+            "name": "bluenostrum/plugin-rector",
+            "version": "2.0.0",
+            "source": {
+                "type": "git",
+                "url": "git@github.com:bluenostrum/plugin-rector.git",
+                "reference": "9ad0d9f57b442caf52335d3160aaf9a07a306bf3"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/bluenostrum/plugin-rector/zipball/9ad0d9f57b442caf52335d3160aaf9a07a306bf3",
+                "reference": "9ad0d9f57b442caf52335d3160aaf9a07a306bf3",
+                "shasum": ""
+            },
+            "require": {
+                "composer-plugin-api": "^2.6",
                 "php": "^8.5.12",
                 "phpstan/phpstan": "^2.3",
                 "rector/rector": "^2.8"
             },
             "require-dev": {
-                "bluenostrum/plugin-captainhook": "^1.3",
-                "bluenostrum/plugin-infection": "^1.1",
-                "bluenostrum/plugin-phpcs": "^1.12",
-                "bluenostrum/plugin-phpstan": "^1.32",
-                "ergebnis/composer-normalize": "^2.56",
+                "bluenostrum/plugin-captainhook": "^2.0",
+                "bluenostrum/plugin-dependency-analyser": "^2.0",
+                "bluenostrum/plugin-infection": "^2.0",
+                "bluenostrum/plugin-phpcs": "^2.0",
+                "bluenostrum/plugin-phpstan": "^2.0",
+                "bluenostrum/plugin-phpunit": "^1.0",
+                "bluenostrum/plugin-psalm": "^1.0",
+                "composer/composer": "^2.10",
                 "php-parallel-lint/php-parallel-lint": "^1.4",
                 "phpunit/phpunit": "^13.4.6",
                 "roave/security-advisories": "dev-latest",
-                "shipmonk/composer-dependency-analyser": "^1.8",
                 "symfony/process": "^8.1",
-                "vimeo/psalm": "^7.0.0",
                 "webmozart/assert": "^2.5"
             },
-            "type": "library",
+            "type": "composer-plugin",
             "extra": {
-                "bluenostrum-dev": {
-                    "ci": [
-                        "composer audit",
-                        "composer validate --strict",
-                        "composer normalize --dry-run",
-                        "composer lint",
-                        "composer deps",
-                        "composer phpcs",
-                        "composer rector",
-                        "composer phpstan",
-                        "composer psalm",
-                        "composer phpunit",
-                        "composer infection"
-                    ]
+                "bluenostrum": {
+                    "captainhook": {
+                        "verify": [
+                            "composer rector"
+                        ]
+                    },
+                    "dependency-analyser": {
+                        "ignore": [
+                            {
+                                "errors": [
+                                    "shadow-dependency"
+                                ],
+                                "packages": [
+                                    "nikic/php-parser"
+                                ],
+                                "reason": "The rules run inside Rector, whose package bundles the parser in its own vendor/; requiring it would install a second copy."
+                            },
+                            {
+                                "errors": [
+                                    "dev-dependency-in-prod"
+                                ],
+                                "packages": [
+                                    "phpunit/phpunit",
+                                    "webmozart/assert"
+                                ],
+                                "reason": "The PHPUnit and Webmozart rules match those classes in the refactored code and name them only through ::class, which never autoloads them."
+                            },
+                            {
+                                "errors": [
+                                    "dev-dependency-in-prod"
+                                ],
+                                "packages": [
+                                    "composer/composer"
+                                ],
+                                "paths": [
+                                    "src/Composer"
+                                ],
+                                "reason": "The plugin runs inside Composer, which provides those classes itself; composer-plugin-api is the requirement, and composer/composer serves the analysis and the tests."
+                            },
+                            {
+                                "errors": [
+                                    "shadow-dependency"
+                                ],
+                                "packages": [
+                                    "symfony/console"
+                                ],
+                                "paths": [
+                                    "src/Composer"
+                                ],
+                                "reason": "Composer provides symfony/console to a plugin at run time, as it provides its own classes; requiring it would install a copy beside the one Composer runs."
+                            }
+                        ]
+                    },
+                    "phpcs": {
+                        "exclude": [
+                            {
+                                "paths": [
+                                    "tests/Rule/*/Fixture/*"
+                                ],
+                                "reason": "Rector rule fixtures hold input and expected output; they are not code to style."
+                            }
+                        ]
+                    },
+                    "phpstan": {
+                        "excludePaths": [
+                            {
+                                "paths": [
+                                    "tests/Rule/*/Fixture/*"
+                                ],
+                                "reason": "Rector rule fixtures hold input and expected output; they are not code to analyse."
+                            }
+                        ]
+                    },
+                    "phpunit": {
+                        "ini": {
+                            "zend.assertions": "0"
+                        }
+                    },
+                    "plugin": {
+                        "settings": "rector",
+                        "verify": [
+                            "rector"
+                        ]
+                    },
+                    "psalm": {
+                        "suppress": [
+                            {
+                                "issue": "PropertyNotSetInConstructor",
+                                "paths": [
+                                    "src/Rule"
+                                ],
+                                "reason": "Rector sets AbstractRector's services through autowire() after construction."
+                            },
+                            {
+                                "issue": "UnresolvableInclude",
+                                "paths": [
+                                    "tests/PhpStanParityTest.php"
+                                ],
+                                "reason": "The parity test's autoloader includes the fixture halves it writes at run time."
+                            }
+                        ]
+                    },
+                    "rector": {
+                        "skip": [
+                            {
+                                "paths": [
+                                    "tests/Rule/*/Fixture/*"
+                                ],
+                                "reason": "Rector rule fixtures hold input and expected output; they are not code to rewrite."
+                            }
+                        ]
+                    }
                 },
                 "captainhook": {
                     "config": "vendor/bluenostrum/plugin-captainhook/captainhook.json",
                     "force-install": true
-                }
+                },
+                "class": "Bluenostrum\\Rector\\Composer\\Plugin"
             },
             "autoload": {
                 "psr-4": {
@@ -4018,57 +4606,13 @@
                 }
             },
             "scripts": {
-                "coverage": [
-                    "@putenv XDEBUG_MODE=coverage",
-                    "php -d memory_limit=2G vendor/bin/phpunit --configuration phpunit.xml.dist --coverage-html var/coverage"
-                ],
-                "deps": [
-                    "@putenv XDEBUG_MODE=off",
-                    "composer-dependency-analyser"
-                ],
-                "fix": [
-                    "@putenv XDEBUG_MODE=off",
-                    "rector process",
-                    "@phpcbf"
-                ],
-                "infection": [
-                    "Composer\\Config::disableProcessTimeout",
-                    "@putenv XDEBUG_MODE=coverage",
-                    "php -d memory_limit=2G -d opcache.enable_cli=1 vendor/bin/infection --configuration=vendor/bluenostrum/plugin-infection/infection.json --threads=max --show-mutations=0 --no-progress"
-                ],
-                "infection-diff": [
-                    "Composer\\Config::disableProcessTimeout",
-                    "@putenv XDEBUG_MODE=coverage",
-                    "git add --intent-to-add --all -- src",
-                    "php -d memory_limit=2G -d opcache.enable_cli=1 vendor/bin/infection --configuration=vendor/bluenostrum/plugin-infection/infection.json --threads=max --show-mutations=0 --no-progress --git-diff-filter=AM --git-diff-base=origin/main --ignore-msi-with-no-mutations"
-                ],
-                "lint": [
-                    "@putenv XDEBUG_MODE=off",
-                    "parallel-lint ./src"
-                ],
-                "phpcbf": [
-                    "@putenv XDEBUG_MODE=off",
-                    "php -d memory_limit=2G vendor/bin/phpcbf"
-                ],
-                "phpcs": [
-                    "@putenv XDEBUG_MODE=off",
-                    "php -d memory_limit=2G vendor/bin/phpcs -s --colors --cache"
-                ],
-                "phpstan": [
-                    "@putenv XDEBUG_MODE=off",
-                    "phpstan analyse --memory-limit 2G"
-                ],
-                "phpunit": [
-                    "@putenv XDEBUG_MODE=off",
-                    "phpunit --configuration phpunit.xml.dist --no-coverage"
-                ],
-                "psalm": [
-                    "@putenv XDEBUG_MODE=off",
-                    "psalm --config psalm.xml"
-                ],
                 "rector": [
                     "@putenv XDEBUG_MODE=off",
-                    "rector process --dry-run"
+                    "rector process --dry-run --config config/rector.php"
+                ],
+                "rector-fix": [
+                    "@putenv XDEBUG_MODE=off",
+                    "rector process --config config/rector.php"
                 ]
             },
             "license": [
@@ -4080,12 +4624,12 @@
                     "email": "adelolmo@bluenostrum.com"
                 }
             ],
-            "description": "Shared Rector preset and custom Rector rules for bluenostrum repositories",
+            "description": "Shared Rector preset and custom Rector rules for bluenostrum repositories, with the composer rector command",
             "support": {
-                "source": "https://github.com/bluenostrum/plugin-rector/tree/1.3.0",
+                "source": "https://github.com/bluenostrum/plugin-rector/tree/2.0.0",
                 "issues": "https://github.com/bluenostrum/plugin-rector/issues"
             },
-            "time": "2026-11-03T07:58:57+00:00"
+            "time": "2026-11-04T09:14:59+00:00"
         },
         {
             "name": "colinodell/json5",
@@ -6018,6 +6562,78 @@
             "time": "2026-02-22T16:28:03+00:00"
         },
         {
+            "name": "nette/neon",
+            "version": "v4.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/nette/neon.git",
+                "reference": "187c00a5c45d786a00ba08b3297f2ebb43d53c96"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/nette/neon/zipball/187c00a5c45d786a00ba08b3297f2ebb43d53c96",
+                "reference": "187c00a5c45d786a00ba08b3297f2ebb43d53c96",
+                "shasum": ""
+            },
+            "require": {
+                "ext-json": "*",
+                "ext-mbstring": "*",
+                "php": "8.4 - 8.6"
+            },
+            "require-dev": {
+                "nette/phpstan-rules": "^1.0",
+                "nette/tester": "^2.4",
+                "phpstan/extension-installer": "^1.4@stable",
+                "phpstan/phpstan": "^2.3@stable",
+                "tracy/tracy": "^2.7"
+            },
+            "bin": [
+                "bin/neon-lint"
+            ],
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "4.0-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Nette\\": "src"
+                },
+                "classmap": [
+                    "src/"
+                ]
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "BSD-3-Clause",
+                "GPL-2.0-only",
+                "GPL-3.0-only"
+            ],
+            "authors": [
+                {
+                    "name": "David Grudl",
+                    "homepage": "https://davidgrudl.com"
+                }
+            ],
+            "description": "🍸 Nette NEON: a human-friendly data format, simpler than YAML and with entities for objects. Comes with a fast encoder and decoder.",
+            "homepage": "https://neon.nette.org",
+            "keywords": [
+                "config",
+                "configuration",
+                "data format",
+                "neon",
+                "nette",
+                "parser",
+                "yaml"
+            ],
+            "support": {
+                "issues": "https://github.com/nette/neon/issues",
+                "source": "https://github.com/nette/neon/tree/v4.0.0"
+            },
+            "time": "2026-10-26T00:16:48+00:00"
+        },
+        {
             "name": "nikic/php-parser",
             "version": "v5.9.0",
             "source": {
@@ -7726,23 +8342,23 @@
         },
         {
             "name": "psalm/plugin-symfony",
-            "version": "v5.9.2",
+            "version": "v5.10.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/psalm/psalm-plugin-symfony.git",
-                "reference": "0ba16aa073e5c9bf2cd73b0c1f4bbdf02afa99a3"
+                "reference": "7e65cfa9737a4589387448d8bbab4b028601f7a2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/psalm/psalm-plugin-symfony/zipball/0ba16aa073e5c9bf2cd73b0c1f4bbdf02afa99a3",
-                "reference": "0ba16aa073e5c9bf2cd73b0c1f4bbdf02afa99a3",
+                "url": "https://api.github.com/repos/psalm/psalm-plugin-symfony/zipball/7e65cfa9737a4589387448d8bbab4b028601f7a2",
+                "reference": "7e65cfa9737a4589387448d8bbab4b028601f7a2",
                 "shasum": ""
             },
             "require": {
                 "ext-simplexml": "*",
-                "php": ">=8.1",
+                "php": ">=8.2",
                 "psalm/psalm-plugin-api": "^0.4",
-                "vimeo/psalm": "^7.0.0-rc13|dev-master"
+                "vimeo/psalm": "^7.0@stable|dev-master"
             },
             "conflict": {
                 "fidry/cpu-core-counter": "<1.2",
@@ -7793,9 +8409,9 @@
             "description": "Psalm Plugin for Symfony",
             "support": {
                 "issues": "https://github.com/psalm/psalm-plugin-symfony/issues",
-                "source": "https://github.com/psalm/psalm-plugin-symfony/tree/v5.9.2"
+                "source": "https://github.com/psalm/psalm-plugin-symfony/tree/v5.10.0"
             },
-            "time": "2026-11-03T00:10:24+00:00"
+            "time": "2026-11-03T23:52:18+00:00"
         },
         {
             "name": "psalm/psalm-plugin-api",
@@ -8113,21 +8729,21 @@
         },
         {
             "name": "rector/rector",
-            "version": "2.8.3",
+            "version": "2.8.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/rectorphp/rector.git",
-                "reference": "12ddb68d34acb91bcf3d00302bf1c7c1b5840bd6"
+                "reference": "55acbd956d7e3907f7d21aab54edd68a310609e6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/rectorphp/rector/zipball/12ddb68d34acb91bcf3d00302bf1c7c1b5840bd6",
-                "reference": "12ddb68d34acb91bcf3d00302bf1c7c1b5840bd6",
+                "url": "https://api.github.com/repos/rectorphp/rector/zipball/55acbd956d7e3907f7d21aab54edd68a310609e6",
+                "reference": "55acbd956d7e3907f7d21aab54edd68a310609e6",
                 "shasum": ""
             },
             "require": {
                 "php": "^7.4|^8.0",
-                "phpstan/phpstan": "^2.3.4"
+                "phpstan/phpstan": "^2.3.5"
             },
             "conflict": {
                 "rector/rector-doctrine": "*",
@@ -8158,7 +8774,7 @@
             ],
             "support": {
                 "issues": "https://github.com/rectorphp/rector/issues",
-                "source": "https://github.com/rectorphp/rector/tree/2.8.3"
+                "source": "https://github.com/rectorphp/rector/tree/2.8.4"
             },
             "funding": [
                 {
@@ -8166,7 +8782,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-10-29T05:51:41+00:00"
+            "time": "2026-11-03T18:48:08+00:00"
         },
         {
             "name": "revolt/event-loop",
@@ -11906,16 +12522,16 @@
         },
         {
             "name": "vimeo/psalm",
-            "version": "7.0.1",
+            "version": "7.0.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/vimeo/psalm.git",
-                "reference": "c3909231356b5fce30739ff0cf62bf50e6b5e7c7"
+                "reference": "5cd5e2ffff7497643dd51da31ae85bb5bc593090"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/vimeo/psalm/zipball/c3909231356b5fce30739ff0cf62bf50e6b5e7c7",
-                "reference": "c3909231356b5fce30739ff0cf62bf50e6b5e7c7",
+                "url": "https://api.github.com/repos/vimeo/psalm/zipball/5cd5e2ffff7497643dd51da31ae85bb5bc593090",
+                "reference": "5cd5e2ffff7497643dd51da31ae85bb5bc593090",
                 "shasum": ""
             },
             "require": {
@@ -12023,7 +12639,7 @@
                 "issues": "https://github.com/vimeo/psalm/issues",
                 "source": "https://github.com/vimeo/psalm"
             },
-            "time": "2026-11-03T11:14:30+00:00"
+            "time": "2026-11-03T22:56:00+00:00"
         },
         {
             "name": "webmozart/assert",
@@ -12101,8 +12717,6 @@
     "prefer-lowest": false,
     "platform": {
         "php": "^8.5.12",
-        "ext-dom": "*",
-        "ext-libxml": "*",
         "composer-plugin-api": "^2.6"
     },
     "platform-dev": {},
