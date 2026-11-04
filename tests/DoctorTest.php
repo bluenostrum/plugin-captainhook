@@ -212,7 +212,6 @@ final class DoctorTest extends TestCase
                 'bluenostrum/plugin-infection' => null,
                 'bluenostrum/plugin-phpcs' => null,
                 'bluenostrum/plugin-phpstan' => null,
-                'bluenostrum/plugin-psalm' => null,
                 'bluenostrum/plugin-rector' => null,
                 'phpunit/phpunit' => null,
             ],
@@ -417,14 +416,12 @@ final class DoctorTest extends TestCase
             [
                 'require-dev' => [
                     'bluenostrum/plugin-phpcs' => null,
-                    'bluenostrum/plugin-psalm' => null,
                     'phpunit/phpunit' => null,
                     'bluenostrum/plugin-rector' => null,
                 ],
             ],
             [],
             "require-dev must hold bluenostrum/plugin-phpcs: composer require --dev bluenostrum/plugin-phpcs.\n"
-            . "require-dev must hold bluenostrum/plugin-psalm: composer require --dev bluenostrum/plugin-psalm.\n"
             . "require-dev must hold bluenostrum/plugin-rector: composer require --dev bluenostrum/plugin-rector.\n"
             . "require-dev must hold phpunit/phpunit: composer require --dev phpunit/phpunit.\n",
         ];
