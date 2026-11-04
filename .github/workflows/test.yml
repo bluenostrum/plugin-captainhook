@@ -32,19 +32,27 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          coverage: none
+          coverage: xdebug
           tools: composer:v2
           extensions: fileinfo, intl, mbstring, xml, openssl
-          ini-values: memory_limit=2G, zend.assertions=0
+          ini-values: memory_limit=2G, xdebug.mode=off, zend.assertions=0
 
       # setup-php appends ini-values to conf.d/99-pecl.ini; keep them in a
       # file of our own so no later cleanup can drop them.
       - name: Pin project php.ini values
         run: |
-          printf 'memory_limit=2G\nzend.assertions=0\n' \
+          printf 'memory_limit=2G\nzend.assertions=0\nxdebug.mode=off\n' \
             | sudo tee /etc/php/8.5/cli/conf.d/99-zz-project.ini
           php -v
-          php -i | grep -E "^(zend.assertions|memory_limit) "
+          php -i | grep -E "^(zend.assertions|xdebug.mode|memory_limit) "
+
+      # Infection, which ci runs, measures coverage with Xdebug: loaded but off,
+      # switched on by composer infection itself.
+      - name: Verify Xdebug is loaded
+        run: |
+          php -v
+          php -m | grep -i xdebug || (echo "Xdebug not loaded" && exit 1)
+          php -i | grep -E "xdebug.mode|xdebug.client_port"
 
       - name: Get Composer cache directory
         id: composer-cache
@@ -125,12 +133,17 @@ jobs:
           COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ secrets.CORE_REPO_TOKEN }}"}}'
         run: composer install --no-interaction --prefer-dist --ansi
 
+      # Only the direct requirements go to their lower bounds: with
+      # --with-all-dependencies Composer also takes their own dependencies to the
+      # oldest releases they accept, and old symfony/string releases cannot run on
+      # PHP 8.4+. Those bounds are the dependencies' own, not this package's, so only
+      # what this package declares is tested at its bound.
       - name: Downgrade production dependencies to lowest versions
         env:
           COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ secrets.CORE_REPO_TOKEN }}"}}'
         run: |
           PACKAGES=$(php -r '$j = json_decode(file_get_contents("composer.json"), true); foreach (array_keys($j["require"]) as $p) { if ($p !== "php" && !str_starts_with($p, "ext-")) { echo $p, " "; } }')
-          composer update --prefer-lowest --prefer-stable --with-all-dependencies --no-interaction --prefer-dist --ansi $PACKAGES
+          composer update --prefer-lowest --prefer-stable --no-interaction --prefer-dist --ansi $PACKAGES
 
       - name: Show resolved production versions
         run: composer show --direct --no-dev
