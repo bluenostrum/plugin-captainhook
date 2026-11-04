@@ -41,8 +41,8 @@ final readonly class Commands
         'fix',
     ];
 
-    /** The keys under extra.bluenostrum every project may set, whatever is installed. */
-    private const array KEYS = [Settings::KEY, 'plugin'];
+    /** The keys under extra.bluenostrum every project may set, whatever is installed; the tool plugins share exclude. */
+    private const array KEYS = [Settings::KEY, 'exclude', 'plugin'];
 
     /** @return list<string> */
     private static function additionProblems(Project $project, Pipelines $pipelines): array

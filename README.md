@@ -71,7 +71,8 @@ Every command runs from the project root, as `composer <command>`:
 Each command owns its whole command line: a project passes nothing to it, so nothing narrows a
 run. The tool commands of the other plugins (`phpcs`, `rector`, `phpstan`, `psalm`, `phpunit`,
 `coverage`, `deps`, `infection`) come from those plugins, and each reads the project's settings from its own key under
-`extra.bluenostrum` in `composer.json`.
+`extra.bluenostrum` in `composer.json`. They also share `extra.bluenostrum.exclude`, the paths that are no code to
+check, such as fixtures or generated files, each group with its reason: every tool plugin leaves them out.
 
 ## Pipelines
 
@@ -147,7 +148,7 @@ belongs in the rules here. It requires:
 - **Stability:** `minimum-stability` absent or `stable`.
 - **Commands:** no script named as a command the package or an installed plugin provides, which
   Composer would skip; every key under `extra.bluenostrum` one the package or an installed plugin
-  reads; no `verify` or `ci` addition naming a command the pipeline runs already; `pre-push` running
+  reads, or the shared `exclude`, which the tool plugins validate; no `verify` or `ci` addition naming a command the pipeline runs already; `pre-push` running
   `composer verify`.
 - **Files:** none of the tool configurations an installed plugin owns at the root (`rector.php`,
   `infection.json`, `infection.json.dist`, `composer-dependency-analyser.php`, `phpcs.xml.dist`,

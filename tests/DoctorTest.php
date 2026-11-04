@@ -47,7 +47,7 @@ final class DoctorTest extends TestCase
     private const string SHADOWS = 'shadows the "%1$s" command %2$s provides, which Composer skips: delete the script.';
 
     private const string NO_SETTING = 'is no setting: no installed plugin reads it; the keys are captainhook,'
-        . ' dependency-analyser, infection, phpcs, phpstan, phpunit, plugin, psalm, rector.';
+        . ' dependency-analyser, exclude, infection, phpcs, phpstan, phpunit, plugin, psalm, rector.';
 
     /** The eight plugins declaring their commands and settings keys, as installed. */
     private const array PLUGINS = [
@@ -615,7 +615,7 @@ final class DoctorTest extends TestCase
         ];
 
         yield 'settings under keys no plugin reads' => [
-            ['extra' => ['bluenostrum' => ['psalm' => [], 'rector' => [], 'dev' => [], 'phpmd' => []]]],
+            ['extra' => ['bluenostrum' => ['exclude' => [], 'rector' => [], 'dev' => [], 'phpmd' => []]]],
             [],
             sprintf("extra.bluenostrum.dev %s\nextra.bluenostrum.phpmd %s\n", self::NO_SETTING, self::NO_SETTING),
         ];

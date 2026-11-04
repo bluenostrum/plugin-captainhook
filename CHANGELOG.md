@@ -9,6 +9,11 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
 
 ## [Unreleased]
 
+### Added
+
+- `doctor` accepts `extra.bluenostrum.exclude`, the paths the tool plugins share as no code to
+  check, whatever is installed; the tool plugins validate it.
+
 ## [2.0.1] - 2026-11-04
 
 ### Fixed
