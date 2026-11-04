@@ -9,6 +9,13 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-11-04
+
+### Fixed
+
+- `doctor` names a root directory whose name holds non-ASCII characters as it is named, `café/`,
+  where it gave the quoted, escaped spelling git prints for such paths: it reads `git ls-files -z`.
+
 ## [2.0.0] - 2026-11-04
 
 ### Changed
@@ -76,7 +83,8 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
 - The package requires `ext-dom`, `ext-libxml` and `ext-tokenizer`, which `doctor` reads the XML
   and PHP configurations with.
 
-[Unreleased]: https://github.com/bluenostrum/plugin-captainhook/compare/2.0.0...HEAD
+[Unreleased]: https://github.com/bluenostrum/plugin-captainhook/compare/2.0.1...HEAD
+[2.0.1]: https://github.com/bluenostrum/plugin-captainhook/compare/2.0.0...2.0.1
 [2.0.0]: https://github.com/bluenostrum/plugin-captainhook/compare/1.5.0...2.0.0
 [1.5.0]: https://github.com/bluenostrum/plugin-captainhook/compare/1.4.0...1.5.0
 [1.4.0]: https://github.com/bluenostrum/plugin-captainhook/compare/1.3.0...1.4.0
