@@ -9,6 +9,8 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-11-04
+
 ### Changed
 
 - The package is a Composer plugin providing the pipelines as commands: `composer verify`, `ci`, `pre-commit`, `pre-push` and `doctor`, and the tool commands `lint` and `fix`. The hooks run `composer pre-commit` and `composer pre-push`; `vendor/bin/bluenostrum-dev` and the bash pipelines are gone, and a repository deletes the scripts the commands replace. The pipeline is `verify`, not `check`: Composer resolves a command name against its own commands before it loads any plugin, and `check` abbreviates its `check-platform-reqs`, so a plugin command of that name could never run.
@@ -74,6 +76,7 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
 - The package requires `ext-dom`, `ext-libxml` and `ext-tokenizer`, which `doctor` reads the XML
   and PHP configurations with.
 
-[Unreleased]: https://github.com/bluenostrum/plugin-captainhook/compare/1.5.0...HEAD
+[Unreleased]: https://github.com/bluenostrum/plugin-captainhook/compare/2.0.0...HEAD
+[2.0.0]: https://github.com/bluenostrum/plugin-captainhook/compare/1.5.0...2.0.0
 [1.5.0]: https://github.com/bluenostrum/plugin-captainhook/compare/1.4.0...1.5.0
 [1.4.0]: https://github.com/bluenostrum/plugin-captainhook/compare/1.3.0...1.4.0
