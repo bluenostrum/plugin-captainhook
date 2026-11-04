@@ -382,6 +382,20 @@ final class DoctorTest extends TestCase
         );
     }
 
+    #[TestDox('doctor names a root directory named outside ASCII as it is named, not as git quotes it')]
+    public function testDoctorNamesNonAsciiRootDirectoriesAsNamed(): void
+    {
+        $project = new Project();
+
+        $project->write('café/menu.txt', '');
+
+        $process = $project->run('doctor');
+
+        Assert::assertSame(1, $process->getExitCode());
+
+        Assert::assertSame(sprintf("café/ %s\n", self::LAYOUT), $process->getErrorOutput());
+    }
+
     #[TestDox('doctor passes a PHP project requiring the plugins and the tools and keeping the shared configurations')]
     public function testDoctorPassesAStandardPhpProject(): void
     {

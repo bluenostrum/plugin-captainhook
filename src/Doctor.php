@@ -12,7 +12,6 @@ use Bluenostrum\CaptainHook\Doctor\Requirements;
 use Symfony\Component\Process\Process;
 
 use function explode;
-use function trim;
 
 /**
  * Names each way the project leaves the shared standard, one line each with its fix: the hooks,
@@ -33,27 +32,28 @@ final readonly class Doctor
     }
 
     /**
-     * The files git tracks or would add, less those it ignores; null outside a git work tree.
+     * The files git tracks or would add, less those it ignores; null outside a git work tree. git
+     * lists them NUL-terminated, each path as it is rather than quoted, so the last entry is empty.
      *
      * @return list<string>|null
      */
     private function files(): array|null
     {
         $process = new Process(
-            ['git', 'ls-files', '--cached', '--others', '--exclude-standard'],
+            ['git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard'],
             $this->project->root,
             timeout: null,
         );
 
         $process->run();
 
-        $output = trim($process->getOutput());
+        $output = $process->getOutput();
 
         if ($process->getExitCode() !== 0 || $output === '') {
             return null;
         }
 
-        return explode("\n", $output);
+        return explode("\0", $output);
     }
 
     /** @return list<string> */
