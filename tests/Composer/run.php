@@ -12,8 +12,8 @@ use Composer\XdebugHandler\XdebugHandler;
 // package as a plugin (a root package never is one): Composer's own application with the commands
 // added, restarted without Xdebug as Composer restarts itself. COMPOSER_BINARY names this script,
 // so a pipeline calls the commands back through it, as Composer names itself for a project that
-// installed the package.
-require dirname(__DIR__) . '/vendor/autoload.php';
+// installed the package. A project never runs it: Composer loads the plugin there.
+require dirname(__DIR__, 2) . '/vendor/autoload.php';
 
 $xdebug = new XdebugHandler('Composer');
 

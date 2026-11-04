@@ -38,7 +38,7 @@
         "enabled": true,
         "actions": [
             {
-                "action": "bin/bluenostrum-dev pre-commit"
+                "action": "tests/Composer/run.php pre-commit"
             }
         ]
     },
@@ -46,7 +46,7 @@
         "enabled": true,
         "actions": [
             {
-                "action": "bin/bluenostrum-dev pre-push"
+                "action": "tests/Composer/run.php pre-push"
             }
         ]
     }

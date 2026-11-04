@@ -1,4 +1,4 @@
-name: bin/bluenostrum-dev ci
+name: tests/Composer/run.php ci
 
 on:
   push:
@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   tests:
-    name: PHP ${{ matrix.php }} • bin/bluenostrum-dev ci
+    name: PHP ${{ matrix.php }} • tests/Composer/run.php ci
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -79,7 +79,7 @@ jobs:
         run: composer install --no-interaction --prefer-dist --ansi
 
       - name: Run quality + tests
-        run: bin/bluenostrum-dev ci
+        run: tests/Composer/run.php ci
 
   lowest-deps:
     name: PHP ${{ matrix.php }} • lowest production deps
@@ -149,4 +149,4 @@ jobs:
         run: composer show --direct --no-dev
 
       - name: Run PHPUnit against lowest versions
-        run: bin/bluenostrum-dev phpunit
+        run: tests/Composer/run.php phpunit

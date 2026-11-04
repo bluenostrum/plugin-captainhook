@@ -51,7 +51,7 @@ use const JSON_UNESCAPED_SLASHES;
 
 /**
  * A throwaway git repository with a composer.json, in which the tests run the package's commands
- * as a project runs "composer <command>": through bin/bluenostrum-dev, with tests/bin/composer
+ * as a project runs "composer <command>": through tests/Composer/run.php, with tests/bin/composer
  * standing in for Composer, on the PATH and as COMPOSER_BINARY, so a pipeline logs what it would
  * run instead of running it. The project takes its hooks from the package, requires the shared
  * plugins and the tools, holds no PHP code and ignores var/ and vendor/, so doctor passes unless a
@@ -60,7 +60,7 @@ use const JSON_UNESCAPED_SLASHES;
  */
 final readonly class Project
 {
-    private const string RUNNER = __DIR__ . '/../bin/bluenostrum-dev';
+    private const string RUNNER = __DIR__ . '/Composer/run.php';
 
     private const string BIN = __DIR__ . '/bin';
 
