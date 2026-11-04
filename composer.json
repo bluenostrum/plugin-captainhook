@@ -78,9 +78,6 @@
             "Bluenostrum\\CaptainHook\\Tests\\": "tests/"
         }
     },
-    "bin": [
-        "bin/bluenostrum-dev"
-    ],
     "config": {
         "allow-plugins": {
             "bluenostrum/plugin-*": true,

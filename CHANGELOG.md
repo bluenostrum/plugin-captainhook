@@ -9,6 +9,12 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
 
 ## [Unreleased]
 
+### Fixed
+
+- The package no longer installs `vendor/bin/bluenostrum-dev` into a project, where it failed on
+  a missing autoloader: the script runs this repository's own commands and tests only, and a
+  project runs `composer verify` and the other commands. It is left out of the package archive.
+
 ## [2.2.0] - 2026-11-04
 
 ### Changed
