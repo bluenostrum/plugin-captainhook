@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "14ff6ba4c66ecc5415ea48433a19118f",
+    "content-hash": "884fcea5b5724f9bbc7e09bb8dc80a3d",
     "packages": [
         {
             "name": "captainhook/captainhook",
@@ -3451,16 +3451,16 @@
         },
         {
             "name": "bluenostrum/plugin-dependency-analyser",
-            "version": "2.0.0",
+            "version": "2.1.0",
             "source": {
                 "type": "git",
                 "url": "git@github.com:bluenostrum/plugin-dependency-analyser.git",
-                "reference": "b6366b5ae2c63e678059af5d14164e855edf9bae"
+                "reference": "25e5a0c11c41b0434a8049b87d980426cfec5f42"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/bluenostrum/plugin-dependency-analyser/zipball/b6366b5ae2c63e678059af5d14164e855edf9bae",
-                "reference": "b6366b5ae2c63e678059af5d14164e855edf9bae",
+                "url": "https://api.github.com/repos/bluenostrum/plugin-dependency-analyser/zipball/25e5a0c11c41b0434a8049b87d980426cfec5f42",
+                "reference": "25e5a0c11c41b0434a8049b87d980426cfec5f42",
                 "shasum": ""
             },
             "require": {
@@ -3487,34 +3487,6 @@
                     "captainhook": {
                         "verify": [
                             "composer deps"
-                        ]
-                    },
-                    "dependency-analyser": {
-                        "ignore": [
-                            {
-                                "errors": [
-                                    "dev-dependency-in-prod"
-                                ],
-                                "packages": [
-                                    "composer/composer"
-                                ],
-                                "paths": [
-                                    "src/Composer"
-                                ],
-                                "reason": "The plugin runs inside Composer, which provides those classes itself; composer-plugin-api is the requirement, and composer/composer serves the analysis and the tests."
-                            },
-                            {
-                                "errors": [
-                                    "shadow-dependency"
-                                ],
-                                "packages": [
-                                    "symfony/console"
-                                ],
-                                "paths": [
-                                    "src/Composer"
-                                ],
-                                "reason": "Composer provides symfony/console to a plugin at run time, as it provides its own classes; requiring it would install a copy beside the one Composer runs."
-                            }
                         ]
                     },
                     "phpunit": {
@@ -3567,10 +3539,10 @@
             ],
             "description": "The bluenostrum dependency analysis standard, shipped as the configuration every repository runs composer-dependency-analyser with, and the composer deps command",
             "support": {
-                "source": "https://github.com/bluenostrum/plugin-dependency-analyser/tree/2.0.0",
+                "source": "https://github.com/bluenostrum/plugin-dependency-analyser/tree/2.1.0",
                 "issues": "https://github.com/bluenostrum/plugin-dependency-analyser/issues"
             },
-            "time": "2026-11-04T09:14:53+00:00"
+            "time": "2026-11-04T11:25:09+00:00"
         },
         {
             "name": "bluenostrum/plugin-infection",

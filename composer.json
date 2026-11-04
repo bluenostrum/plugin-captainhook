@@ -18,7 +18,7 @@
         "ramsey/conventional-commits": "^1.7"
     },
     "require-dev": {
-        "bluenostrum/plugin-dependency-analyser": "^2.0",
+        "bluenostrum/plugin-dependency-analyser": "^2.1",
         "bluenostrum/plugin-infection": "^2.0",
         "bluenostrum/plugin-phpcs": "^2.0",
         "bluenostrum/plugin-phpstan": "^2.0",
@@ -110,42 +110,6 @@
                             "ramsey/conventional-commits"
                         ],
                         "reason": "captainhook.json names its commit-msg validator; no PHP code does."
-                    },
-                    {
-                        "errors": [
-                            "dev-dependency-in-prod"
-                        ],
-                        "packages": [
-                            "composer/composer"
-                        ],
-                        "paths": [
-                            "src"
-                        ],
-                        "reason": "The plugin runs inside Composer, which provides those classes itself; composer-plugin-api is the requirement, and composer/composer serves the analysis and the tests."
-                    },
-                    {
-                        "errors": [
-                            "dev-dependency-in-prod"
-                        ],
-                        "packages": [
-                            "symfony/console"
-                        ],
-                        "paths": [
-                            "src"
-                        ],
-                        "reason": "Composer provides symfony/console to a plugin at run time, as it provides its own classes; the dev requirement serves the tests."
-                    },
-                    {
-                        "errors": [
-                            "dev-dependency-in-prod"
-                        ],
-                        "packages": [
-                            "symfony/process"
-                        ],
-                        "paths": [
-                            "src"
-                        ],
-                        "reason": "Composer provides symfony/process to a plugin at run time, as it provides its own classes; the dev requirement serves the tests."
                     }
                 ]
             },
