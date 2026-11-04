@@ -25,7 +25,6 @@ use function is_array;
 use function is_file;
 use function json_decode;
 use function sprintf;
-use function str_replace;
 
 use const JSON_THROW_ON_ERROR;
 
@@ -41,13 +40,6 @@ use const JSON_THROW_ON_ERROR;
 #[CoversClass(CaptainHookProject::class)]
 final class DoctorTest extends TestCase
 {
-    /** A phpunit.xml.dist that sets every attribute doctor requires. */
-    public const string PHPUNIT = '<?xml version="1.0"?><phpunit requireCoverageMetadata="true"'
-        . ' beStrictAboutChangesToGlobalState="true" beStrictAboutOutputDuringTests="true"'
-        . ' failOnDeprecation="true" failOnNotice="true" failOnPhpunitDeprecation="true"'
-        . ' failOnPhpunitNotice="true" failOnPhpunitWarning="true" failOnRisky="true"'
-        . ' failOnWarning="true" executionOrder="random"/>';
-
     private const string LAYOUT = 'is not a standard root directory: the root holds only bin/, config/, docs/,'
         . ' public/, resources/, src/, tests/; move it under resources/.';
 
@@ -56,13 +48,14 @@ final class DoctorTest extends TestCase
     private const string NO_SETTING = 'is no setting: no installed plugin reads it; the keys are captainhook,'
         . ' dependency-analyser, infection, phpcs, phpstan, phpunit, plugin, psalm, rector.';
 
-    /** The seven plugins declaring their commands and settings keys, as installed. */
+    /** The eight plugins declaring their commands and settings keys, as installed. */
     private const array PLUGINS = [
         'bluenostrum/plugin-captainhook' => ['settings' => 'captainhook'],
         'bluenostrum/plugin-dependency-analyser' => ['settings' => 'dependency-analyser', 'verify' => ['deps']],
         'bluenostrum/plugin-infection' => ['ci' => ['infection']],
         'bluenostrum/plugin-phpcs' => ['settings' => 'phpcs', 'verify' => ['phpcs']],
         'bluenostrum/plugin-phpstan' => ['settings' => 'phpstan', 'verify' => ['phpstan']],
+        'bluenostrum/plugin-phpunit' => ['settings' => 'phpunit', 'verify' => ['phpunit']],
         'bluenostrum/plugin-psalm' => ['settings' => 'psalm', 'verify' => ['psalm']],
         'bluenostrum/plugin-rector' => ['settings' => 'rector', 'verify' => ['rector']],
     ];
@@ -138,9 +131,8 @@ final class DoctorTest extends TestCase
     }
 
     /**
-     * A project with PHP code under its autoload path, every plugin installed and allowed, the
-     * generated files ignored, and the shared phpunit.xml.dist, so doctor passes;
-     * then the overrides.
+     * A project with PHP code under its autoload path and every plugin installed and allowed, so
+     * doctor passes; then the overrides.
      *
      * @param array<string, mixed>       $composer merged over the standard composer.json; null removes a key
      * @param array<string, string|null> $files    written over the standard ones; null removes one
@@ -153,10 +145,7 @@ final class DoctorTest extends TestCase
 
         $project->write('src/Acme/Thing.php', '<?php');
 
-        $standard = [
-            '.gitignore' => "/var/\n/vendor/\n/phpcs.xml.dist\n/phpstan.neon\n",
-            'phpunit.xml.dist' => self::PHPUNIT,
-        ];
+        $standard = ['.gitignore' => "/var/\n/vendor/\n"];
 
         foreach ([...$standard, ...$files] as $file => $content) {
             if ($content !== null) {
@@ -212,8 +201,8 @@ final class DoctorTest extends TestCase
                 'bluenostrum/plugin-infection' => null,
                 'bluenostrum/plugin-phpcs' => null,
                 'bluenostrum/plugin-phpstan' => null,
+                'bluenostrum/plugin-phpunit' => null,
                 'bluenostrum/plugin-rector' => null,
-                'phpunit/phpunit' => null,
             ],
             'autoload-dev' => ['psr-4' => ['Acme\\Tests\\' => 'tests/']],
         ]);
@@ -266,7 +255,7 @@ final class DoctorTest extends TestCase
     #[TestDox('doctor counts PHP under src/ as PHP code even when no autoload entry names it')]
     public function testDoctorFindsPhpCodeUnderSrcWithoutAutoload(): void
     {
-        $project = new Project();
+        $project = new Project(['require-dev' => ['bluenostrum/plugin-phpunit' => null]]);
 
         $project->write('src/Thing.php', '<?php');
 
@@ -275,7 +264,7 @@ final class DoctorTest extends TestCase
         Assert::assertSame(1, $process->getExitCode());
 
         Assert::assertSame(
-            "phpunit.xml.dist must exist: the project has PHP code to check.\n",
+            "require-dev must hold bluenostrum/plugin-phpunit: composer require --dev bluenostrum/plugin-phpunit.\n",
             $process->getErrorOutput(),
         );
     }
@@ -416,14 +405,14 @@ final class DoctorTest extends TestCase
             [
                 'require-dev' => [
                     'bluenostrum/plugin-phpcs' => null,
-                    'phpunit/phpunit' => null,
+                    'bluenostrum/plugin-phpunit' => null,
                     'bluenostrum/plugin-rector' => null,
                 ],
             ],
             [],
             "require-dev must hold bluenostrum/plugin-phpcs: composer require --dev bluenostrum/plugin-phpcs.\n"
-            . "require-dev must hold bluenostrum/plugin-rector: composer require --dev bluenostrum/plugin-rector.\n"
-            . "require-dev must hold phpunit/phpunit: composer require --dev phpunit/phpunit.\n",
+            . "require-dev must hold bluenostrum/plugin-phpunit: composer require --dev bluenostrum/plugin-phpunit.\n"
+            . "require-dev must hold bluenostrum/plugin-rector: composer require --dev bluenostrum/plugin-rector.\n",
         ];
 
         yield 'plugins sit in require, or on a development version' => [
@@ -489,6 +478,8 @@ final class DoctorTest extends TestCase
                 'phpstan.neon' => "parameters:\n",
                 'psalm.xml' => '<psalm/>',
                 'psalm.xml.dist' => '<psalm/>',
+                'phpunit.xml.dist' => '<phpunit/>',
+                'phpunit.dist.xml' => '<phpunit/>',
             ],
             'phpcs.xml.dist must not exist: PHP_CodeSniffer runs the file bluenostrum/plugin-phpcs writes under'
             . " var/; the exclusions go in composer.json; delete it.\n"
@@ -497,7 +488,11 @@ final class DoctorTest extends TestCase
             . 'psalm.xml must not exist: Psalm runs the file bluenostrum/plugin-psalm writes under var/;'
             . " the settings go in composer.json; delete it.\n"
             . 'psalm.xml.dist must not exist: Psalm runs the file bluenostrum/plugin-psalm writes under var/;'
-            . " the settings go in composer.json; delete it.\n",
+            . " the settings go in composer.json; delete it.\n"
+            . 'phpunit.xml.dist must not exist: PHPUnit runs the file bluenostrum/plugin-phpunit writes under'
+            . " var/; the settings go in composer.json; delete it.\n"
+            . 'phpunit.dist.xml must not exist: PHPUnit runs the file bluenostrum/plugin-phpunit writes under'
+            . " var/; the settings go in composer.json; delete it.\n",
         ];
 
         yield 'tool configurations the plugins own sit at the root' => [
@@ -511,47 +506,14 @@ final class DoctorTest extends TestCase
             ],
             'phpcs.xml must not exist: PHP_CodeSniffer runs the file bluenostrum/plugin-phpcs writes under var/;'
             . " the exclusions go in composer.json; delete it.\n"
+            . 'phpunit.xml must not exist: PHPUnit runs the file bluenostrum/plugin-phpunit writes under var/;'
+            . " the settings go in composer.json; delete it.\n"
             . "rector.php must not exist: Rector runs bluenostrum/plugin-rector's configuration;"
             . " the skips go in composer.json; delete it.\n"
             . "infection.json.dist must not exist: Infection runs bluenostrum/plugin-infection's configuration;"
             . " delete it.\n"
             . 'composer-dependency-analyser.php must not exist: the analyser runs'
-            . " bluenostrum/plugin-dependency-analyser's configuration; the ignores go in composer.json; delete it.\n"
-            . "phpunit.xml must not exist: PHPUnit reads it before phpunit.xml.dist, which doctor checks; delete it.\n",
-        ];
-
-        yield 'tool configurations are missing' => [
-            [],
-            ['phpunit.xml.dist' => null],
-            "phpunit.xml.dist must exist: the project has PHP code to check.\n",
-        ];
-
-        yield 'phpunit lets risky tests pass and runs in a fixed order' => [
-            [],
-            [
-                'phpunit.xml.dist' => str_replace(
-                    ['failOnRisky="true"', 'executionOrder="random"'],
-                    ['failOnRisky="false"', ''],
-                    self::PHPUNIT,
-                ),
-            ],
-            "phpunit.xml.dist must set failOnRisky=\"true\".\nphpunit.xml.dist must set executionOrder=\"random\".\n",
-        ];
-
-        yield 'phpunit configuration is bare' => [
-            [],
-            ['phpunit.xml.dist' => '<?xml version="1.0"?><phpunit/>'],
-            "phpunit.xml.dist must set requireCoverageMetadata=\"true\".\n"
-            . "phpunit.xml.dist must set beStrictAboutChangesToGlobalState=\"true\".\n"
-            . "phpunit.xml.dist must set beStrictAboutOutputDuringTests=\"true\".\n"
-            . "phpunit.xml.dist must set failOnDeprecation=\"true\".\n"
-            . "phpunit.xml.dist must set failOnNotice=\"true\".\n"
-            . "phpunit.xml.dist must set failOnPhpunitDeprecation=\"true\".\n"
-            . "phpunit.xml.dist must set failOnPhpunitNotice=\"true\".\n"
-            . "phpunit.xml.dist must set failOnPhpunitWarning=\"true\".\n"
-            . "phpunit.xml.dist must set failOnRisky=\"true\".\n"
-            . "phpunit.xml.dist must set failOnWarning=\"true\".\n"
-            . "phpunit.xml.dist must set executionOrder=\"random\".\n",
+            . " bluenostrum/plugin-dependency-analyser's configuration; the ignores go in composer.json; delete it.\n",
         ];
     }
 }

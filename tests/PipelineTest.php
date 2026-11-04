@@ -37,6 +37,7 @@ final class PipelineTest extends TestCase
         'bluenostrum/plugin-rector' => ['settings' => 'rector', 'verify' => ['rector']],
         'bluenostrum/plugin-phpstan' => ['settings' => 'phpstan', 'verify' => ['phpstan']],
         'bluenostrum/plugin-psalm' => ['settings' => 'psalm', 'verify' => ['psalm']],
+        'bluenostrum/plugin-phpunit' => ['settings' => 'phpunit', 'verify' => ['phpunit']],
         'bluenostrum/plugin-infection' => ['ci' => ['infection']],
         'bluenostrum/plugin-phpcs' => ['settings' => 'phpcs', 'verify' => ['phpcs']],
         'bluenostrum/plugin-dependency-analyser' => ['settings' => 'dependency-analyser', 'verify' => ['deps']],
@@ -93,20 +94,18 @@ final class PipelineTest extends TestCase
         Assert::assertSame('', $project->log());
     }
 
-    #[TestDox("verify runs the plugins' commands in the tools' order, and phpunit with PHP code")]
+    #[TestDox("verify runs the plugins' commands in the tools' order")]
     public function testCheckRunsThePluginCommands(): void
     {
         $project = $this->project();
 
         $project->install(self::PLUGINS);
 
-        $project->write('.gitignore', "/var/\n/vendor/\n/phpcs.xml.dist\n/phpstan.neon\n");
+        $project->write('.gitignore', "/var/\n/vendor/\n");
 
         $project->composer(['autoload' => ['psr-4' => ['Acme\\' => 'src/']]]);
 
         $project->write('src/Thing.php', '<?php');
-
-        $project->write('phpunit.xml.dist', DoctorTest::PHPUNIT);
 
         $process = $project->run('verify');
 

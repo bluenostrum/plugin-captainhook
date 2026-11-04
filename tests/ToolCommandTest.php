@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace Bluenostrum\CaptainHook\Tests;
 
 use Bluenostrum\CaptainHook\Composer\Commands;
-use Bluenostrum\CaptainHook\Composer\CoverageCommand;
 use Bluenostrum\CaptainHook\Composer\FixCommand;
 use Bluenostrum\CaptainHook\Composer\LintCommand;
-use Bluenostrum\CaptainHook\Composer\PhpunitCommand;
 use Bluenostrum\CaptainHook\Composer\PipelineCommand;
 use Bluenostrum\CaptainHook\Composer\Plugin;
 use Bluenostrum\CaptainHook\Settings;
@@ -32,10 +30,8 @@ use function sprintf;
 #[CoversClass(Commands::class)]
 #[CoversClass(Plugin::class)]
 #[CoversClass(PipelineCommand::class)]
-#[CoversClass(CoverageCommand::class)]
 #[CoversClass(FixCommand::class)]
 #[CoversClass(LintCommand::class)]
-#[CoversClass(PhpunitCommand::class)]
 #[CoversClass(Settings::class)]
 final class ToolCommandTest extends TestCase
 {
@@ -53,21 +49,6 @@ final class ToolCommandTest extends TestCase
         }
 
         return $project;
-    }
-
-    #[TestDox('coverage runs phpunit.xml.dist with an HTML report under var/coverage and Xdebug in coverage mode')]
-    public function testCoverageRunsWithAReport(): void
-    {
-        $project = $this->project([], 'phpunit');
-
-        $process = $project->run('coverage');
-
-        Assert::assertSame(0, $process->getExitCode(), $process->getErrorOutput());
-
-        Assert::assertSame(
-            "coverage: --configuration phpunit.xml.dist --coverage-html var/coverage\n",
-            file_get_contents($project->path('phpunit.log')),
-        );
     }
 
     #[TestDox('fix passes with nothing to run when no fixer plugin is installed')]
@@ -129,22 +110,6 @@ final class ToolCommandTest extends TestCase
         Assert::assertSame("off: src tests bin public\n", file_get_contents($project->path('parallel-lint.log')));
     }
 
-    #[TestDox('phpunit runs phpunit.xml.dist without coverage on the configured suite, and --fail-on-skipped')]
-    public function testPhpunitRunsTheConfiguredSuite(): void
-    {
-        $project = $this->project(['extra' => ['bluenostrum' => ['phpunit' => ['testsuite' => 'unit']]]], 'phpunit');
-
-        $project->run('phpunit');
-
-        $project->run('phpunit', ['--fail-on-skipped']);
-
-        Assert::assertSame(
-            "off: --configuration phpunit.xml.dist --no-coverage --testsuite=unit\n"
-            . "off: --configuration phpunit.xml.dist --no-coverage --testsuite=unit --fail-on-skipped\n",
-            file_get_contents($project->path('phpunit.log')),
-        );
-    }
-
     #[TestDox('The plugin provides every command')]
     public function testProvidesTheCommands(): void
     {
@@ -161,30 +126,11 @@ final class ToolCommandTest extends TestCase
         Assert::assertSame([CommandProvider::class => Commands::class], $plugin->getCapabilities());
 
         Assert::assertSame(
-            ['verify', 'ci', 'pre-commit', 'pre-push', 'doctor', 'lint', 'phpunit', 'coverage', 'fix'],
+            ['verify', 'ci', 'pre-commit', 'pre-push', 'doctor', 'lint', 'fix'],
             array_map(
                 static fn (BaseCommand $command): string|null => $command->getName(),
                 new Commands()->getCommands(),
             ),
-        );
-    }
-
-    #[TestDox('Malformed PHPUnit settings are refused with every problem')]
-    public function testRefusesMalformedPhpunitSettings(): void
-    {
-        $project = $this->project([
-            'extra' => ['bluenostrum' => ['phpunit' => ['testsuite' => '', 'suite' => 'unit']]],
-        ]);
-
-        $process = $project->run('phpunit');
-
-        Assert::assertSame(2, $process->getExitCode());
-
-        Assert::assertSame(
-            $project->path('composer.json') . " holds settings the pipelines cannot run with:\n"
-            . "- extra.bluenostrum.phpunit.suite is no setting: the only one is \"testsuite\".\n"
-            . "- extra.bluenostrum.phpunit.testsuite must name the test suite phpunit and infection run.\n",
-            $process->getErrorOutput(),
         );
     }
 
@@ -225,14 +171,15 @@ final class ToolCommandTest extends TestCase
     {
         $project = $this->project();
 
-        $project->write('src/A.php', '<?php');
+        $project->write('public/index.php', '<?php');
 
-        $process = $project->run('phpunit');
+        $process = $project->run('lint');
 
         Assert::assertSame(1, $process->getExitCode());
 
         Assert::assertSame(
-            $project->path('vendor/bin') . "/phpunit is missing: composer require --dev phpunit/phpunit.\n",
+            $project->path('vendor/bin')
+            . "/parallel-lint is missing: composer require --dev php-parallel-lint/php-parallel-lint.\n",
             $process->getErrorOutput(),
         );
     }

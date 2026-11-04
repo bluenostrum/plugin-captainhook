@@ -22,7 +22,7 @@ use function trim;
 use function usort;
 
 /**
- * What each pipeline runs. verify: Composer's own checks, the package's lint and phpunit,
+ * What each pipeline runs. verify: Composer's own checks, the package's lint,
  * the commands the installed plugins declare for verify, then the project's additions. ci:
  * verify's commands, the project's ci additions, then the commands the plugins declare for ci alone,
  * mutation testing last. pre-push: the project's commands, or verify. The project adds to the
@@ -50,7 +50,6 @@ final readonly class Pipelines
         'composer.json',
         'composer.lock',
         'extension.neon',
-        'phpunit.xml.dist',
     ];
 
     public function __construct(
@@ -83,14 +82,14 @@ final readonly class Pipelines
     }
 
     /**
-     * The names of the tool commands the package itself provides to verify: lint always, phpunit
-     * when the project has PHP code.
+     * The names of the tool commands the package itself provides to verify: lint, with or without
+     * PHP code; bluenostrum/plugin-phpunit declares phpunit.
      *
      * @return list<string>
      */
     public function own(): array
     {
-        return $this->project->hasPhpCode() ? ['lint', 'phpunit'] : ['lint'];
+        return ['lint'];
     }
 
     /** @return list<Command>|null the project's pre-push commands, or null to run verify */

@@ -15,9 +15,8 @@ use function trim;
 
 /**
  * The project's settings under extra.bluenostrum.captainhook (the commands verify and ci run
- * besides the shared ones, the commands pre-push runs, the paths the stamps watch) and
- * extra.bluenostrum.phpunit (the test suite the unit tests are), refused with every problem at
- * once when one is malformed.
+ * besides the shared ones, the commands pre-push runs, the paths the stamps watch), refused with
+ * every problem at once when one is malformed.
  *
  * @internal Not part of the package's API; the commands are.
  */
@@ -25,11 +24,7 @@ final class Settings
 {
     public const string KEY = 'captainhook';
 
-    public const string PHPUNIT_KEY = 'phpunit';
-
     private const string AT = 'extra.bluenostrum.' . self::KEY;
-
-    private const string PHPUNIT_AT = 'extra.bluenostrum.' . self::PHPUNIT_KEY;
 
     private const array KEYS = ['verify', 'ci', 'pre-push', 'watch'];
 
@@ -47,7 +42,6 @@ final class Settings
         public readonly array $ci,
         public readonly array|null $prePush,
         public readonly array $watch,
-        public readonly string|null $testsuite,
     ) {
     }
 
@@ -125,7 +119,7 @@ final class Settings
     /** @throws InvalidSettings */
     public static function of(Project $project): self
     {
-        $settings = new self([], [], null, [], null);
+        $settings = new self([], [], null, []);
 
         $parsed = $settings->parse($project);
 
@@ -161,7 +155,6 @@ final class Settings
             $this->additions('ci', $captainhook['ci'] ?? null),
             $this->prePush($captainhook['pre-push'] ?? null),
             $this->paths($captainhook['watch'] ?? null),
-            $this->testsuite($project),
         );
     }
 
@@ -201,33 +194,5 @@ final class Settings
     private function prePush(mixed $value): array|null
     {
         return $value === null ? null : $this->commands('pre-push', $value, true);
-    }
-
-    private function testsuite(Project $project): string|null
-    {
-        $phpunit = $this->object($project, self::PHPUNIT_KEY, self::PHPUNIT_AT, 'holding "testsuite"');
-
-        foreach (array_keys($phpunit) as $key) {
-            if ($key === 'testsuite') {
-                continue;
-            }
-
-            $this->problems[] = sprintf('%s.%s is no setting: the only one is "testsuite".', self::PHPUNIT_AT, $key);
-        }
-
-        if (($phpunit['testsuite'] ?? null) === null) {
-            return null;
-        }
-
-        if (! $this->isCommand($phpunit['testsuite'])) {
-            $this->problems[] = sprintf(
-                '%s.testsuite must name the test suite phpunit and infection run.',
-                self::PHPUNIT_AT,
-            );
-
-            return null;
-        }
-
-        return trim($phpunit['testsuite']);
     }
 }

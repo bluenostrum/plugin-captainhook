@@ -66,13 +66,11 @@ Every command runs from the project root, as `composer <command>`:
 | `pre-push` | The `pre-push` commands one after another, or `verify`, same stamp rule |
 | `doctor` | Fails, naming each problem with its fix, when the project leaves the shared hooks, plugins, commands, files or layout |
 | `lint` | `parallel-lint` over every autoload path and `bin/`, `config/` and `public/` that exist |
-| `phpunit` | PHPUnit on `phpunit.xml.dist` without coverage, on the test suite `extra.bluenostrum.phpunit.testsuite` names when set; `--fail-on-skipped` fails the run on a skipped test |
-| `coverage` | PHPUnit with an HTML report under `var/coverage` |
 | `fix` | `composer rector --fix`, then `composer phpcs --fix`, for the plugins installed |
 
 Each command owns its whole command line: a project passes nothing to it, so nothing narrows a
-run. The tool commands of the other plugins (`phpcs`, `rector`, `phpstan`, `psalm`, `deps`,
-`infection`) come from those plugins, and each reads the project's settings from its own key under
+run. The tool commands of the other plugins (`phpcs`, `rector`, `phpstan`, `psalm`, `phpunit`,
+`coverage`, `deps`, `infection`) come from those plugins, and each reads the project's settings from its own key under
 `extra.bluenostrum` in `composer.json`.
 
 ## Pipelines
@@ -80,9 +78,9 @@ run. The tool commands of the other plugins (`phpcs`, `rector`, `phpstan`, `psal
 `verify` runs, at once:
 
 1. `composer audit`, `composer validate --strict` and `composer normalize --dry-run`;
-2. `composer lint`, and with PHP code `composer phpunit`;
+2. `composer lint`;
 3. the commands the installed bluenostrum plugins declare for `verify` (`deps`, `phpcs`, `rector`,
-   `phpstan`, `psalm`), as `composer <command>`;
+   `phpstan`, `psalm`, `phpunit`), as `composer <command>`;
 4. the project's `verify` additions.
 
 `ci` runs `verify`'s commands one after another, then the project's `ci` additions, then the commands
@@ -109,14 +107,11 @@ A command is one line run by `bash -c`, so it may expand variables. A step that 
 teardown around others, such as a database container started with a `trap`, belongs in a script
 of the repository's own that `pre-push` names.
 
-Under `extra.bluenostrum.phpunit`:
-
-| Key | Holds |
-|---|---|
-| `testsuite` | The test suite `composer phpunit`, `composer coverage` and `composer infection` run, for a project whose other suites need a database |
+The test suite `composer phpunit` and `composer infection` run, and the rest of the PHPUnit
+settings, live under `extra.bluenostrum.phpunit`, which `bluenostrum/plugin-phpunit` documents.
 
 The stamps fingerprint every `autoload` and `autoload-dev` directory, `bin/`, `composer.json`,
-`composer.lock`, `extension.neon` and `phpunit.xml.dist`, then the `watch` paths;
+`composer.lock` and `extension.neon`, then the `watch` paths;
 each only when it exists and git does not ignore it.
 
 ```json
@@ -127,9 +122,6 @@ each only when it exists and git does not ignore it.
             "ci": ["composer migrations", "composer phpunit-integration"],
             "pre-push": ["composer verify", "bin/integration"],
             "watch": ["config/", "public/", "resources/"]
-        },
-        "phpunit": {
-            "testsuite": "unit"
         }
     }
 }
@@ -147,10 +139,10 @@ belongs in the rules here. It requires:
   `config.allow-plugins`.
 - **Plugins:** `bluenostrum/plugin-captainhook` and `bluenostrum/plugin-dependency-analyser` in
   `require-dev` on a released version (not `*` or `dev-…`); with PHP code also `plugin-infection`,
-  `plugin-phpcs`, `plugin-phpstan` and `plugin-rector`. `plugin-psalm` is optional: it targets
+  `plugin-phpcs`, `plugin-phpstan`, `plugin-phpunit` and `plugin-rector`. `plugin-psalm` is optional: it targets
   Psalm 7, and a repository still on Psalm 6 keeps its `psalm.xml` and a `psalm` script of its
-  own, added to `verify`. A plugin does not require itself, and none sits in `require`. `php-parallel-lint/php-parallel-lint` always, and
-  `phpunit/phpunit` with PHP code, in `require-dev`.
+  own, added to `verify`. A plugin does not require itself, and none sits in `require`.
+  `php-parallel-lint/php-parallel-lint`, which `lint` runs, in `require-dev`.
 - **Stability:** `minimum-stability` absent or `stable`.
 - **Commands:** no script named as a command the package or an installed plugin provides, which
   Composer would skip; every key under `extra.bluenostrum` one the package or an installed plugin
@@ -159,14 +151,9 @@ belongs in the rules here. It requires:
 - **Files:** none of the tool configurations an installed plugin owns at the root (`rector.php`,
   `infection.json`, `infection.json.dist`, `composer-dependency-analyser.php`, `phpcs.xml.dist`,
   `.phpcs.xml`, `phpcs.xml`, `.phpcs.xml.dist`, `phpstan.neon`, `phpstan.neon.dist`,
-  `phpstan.dist.neon`, `psalm.xml` and `psalm.xml.dist`: the plugins run the files they ship or
-  write under `var/`), nor
-  `phpunit.xml`, which PHPUnit reads before `phpunit.xml.dist`; a plugin may hold the file it
-  ships.
-- **Configurations:** with PHP code, `phpunit.xml.dist` setting `requireCoverageMetadata`, `beStrictAboutChangesToGlobalState`,
-  `beStrictAboutOutputDuringTests`, `failOnDeprecation`, `failOnNotice`, `failOnPhpunitDeprecation`,
-  `failOnPhpunitNotice`, `failOnPhpunitWarning`, `failOnRisky` and `failOnWarning` to `true`, and
-  `executionOrder="random"`.
+  `phpstan.dist.neon`, `psalm.xml`, `psalm.xml.dist`, `phpunit.xml`, `phpunit.xml.dist` and
+  `phpunit.dist.xml`: the plugins run the files they ship or write under `var/`); a plugin may
+  hold the file it ships.
 - **Layout:** every root directory holding a file git does not ignore is one of `bin/`, `config/`,
   `docs/`, `public/`, `resources/`, `src/` and `tests/`, dot directories aside. Anything else
   (Docker files, migrations, fixtures) goes under `resources/` or `tests/`.

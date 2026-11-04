@@ -38,13 +38,11 @@ final readonly class Commands
         'pre-push',
         'doctor',
         'lint',
-        'phpunit',
         'fix',
-        'coverage',
     ];
 
     /** The keys under extra.bluenostrum every project may set, whatever is installed. */
-    private const array KEYS = [Settings::KEY, Settings::PHPUNIT_KEY, 'plugin'];
+    private const array KEYS = [Settings::KEY, 'plugin'];
 
     /** @return list<string> */
     private static function additionProblems(Project $project, Pipelines $pipelines): array

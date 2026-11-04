@@ -13,10 +13,10 @@ use function sprintf;
 
 /**
  * Every repository requires the hooks package and the dependency analyser, and with PHP code the
- * four tool plugins and the tools the package's own commands run, each in require-dev on a
- * released version; a plugin does not require itself. bluenostrum/plugin-psalm is optional: it
- * targets Psalm 7, and a repository still on Psalm 6 runs Psalm through a script of its own.
- * Only stable releases are installed.
+ * five tool plugins, each in require-dev on a released version; a plugin does not require itself.
+ * The tool the package's own lint runs, parallel-lint, is required for development too.
+ * bluenostrum/plugin-psalm is optional: it targets Psalm 7, and a repository still on Psalm 6 runs
+ * Psalm through a script of its own. Only stable releases are installed.
  *
  * @internal
  */
@@ -25,19 +25,18 @@ final readonly class Requirements
     /** The packages every repository requires for development, whatever it holds. */
     public const array BASE_PLUGINS = [Doctor::PACKAGE, 'bluenostrum/plugin-dependency-analyser'];
 
-    /** ... and with PHP code, the four tool plugins too. */
+    /** ... and with PHP code, the five tool plugins too. */
     public const array PLUGINS = [
         ...self::BASE_PLUGINS,
         'bluenostrum/plugin-infection',
         'bluenostrum/plugin-phpcs',
         'bluenostrum/plugin-phpstan',
+        'bluenostrum/plugin-phpunit',
         'bluenostrum/plugin-rector',
     ];
 
-    /** The tools the package's own commands run: parallel-lint always, PHPUnit with PHP code. */
+    /** The tool the package's own lint runs. */
     private const array TOOLS = ['php-parallel-lint/php-parallel-lint'];
-
-    private const array PHP_TOOLS = [...self::TOOLS, 'phpunit/phpunit'];
 
     /**
      * Why the package is not required for development as it should be, or null.
@@ -94,7 +93,7 @@ final readonly class Requirements
 
         return [
             ...self::packageProblems($project, $php ? self::PLUGINS : self::BASE_PLUGINS, true),
-            ...self::packageProblems($project, $php ? self::PHP_TOOLS : self::TOOLS, false),
+            ...self::packageProblems($project, self::TOOLS, false),
             ...self::stabilityProblems($project),
         ];
     }

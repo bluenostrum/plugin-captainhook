@@ -11,8 +11,6 @@
     ],
     "require": {
         "php": "^8.5.12",
-        "ext-dom": "*",
-        "ext-libxml": "*",
         "composer-plugin-api": "^2.6",
         "captainhook/captainhook-phar": "^5.29",
         "captainhook/plugin-composer": "^5.3",
@@ -24,11 +22,11 @@
         "bluenostrum/plugin-infection": "^2.0",
         "bluenostrum/plugin-phpcs": "^2.0",
         "bluenostrum/plugin-phpstan": "^2.0",
+        "bluenostrum/plugin-phpunit": "^1.0",
         "bluenostrum/plugin-psalm": "^1.0",
         "bluenostrum/plugin-rector": "^2.0",
         "composer/composer": "^2.10",
         "php-parallel-lint/php-parallel-lint": "^1.4",
-        "phpunit/phpunit": "^13.4.6",
         "roave/security-advisories": "dev-latest",
         "symfony/process": "^8.1"
     },
@@ -62,6 +60,11 @@
             "name": "plugin-psalm",
             "type": "vcs",
             "url": "https://github.com/bluenostrum/plugin-psalm"
+        },
+        {
+            "name": "plugin-phpunit",
+            "type": "vcs",
+            "url": "https://github.com/bluenostrum/plugin-phpunit"
         }
     ],
     "autoload": {
@@ -83,6 +86,7 @@
             "bluenostrum/plugin-infection": true,
             "bluenostrum/plugin-phpcs": true,
             "bluenostrum/plugin-phpstan": true,
+            "bluenostrum/plugin-phpunit": true,
             "bluenostrum/plugin-psalm": true,
             "bluenostrum/plugin-rector": true,
             "captainhook/captainhook-phar": true,
@@ -147,7 +151,24 @@
                             "src"
                         ],
                         "reason": "Composer provides symfony/process to a plugin at run time, as it provides its own classes; the dev requirement serves the tests."
+                    },
+                    {
+                        "errors": [
+                            "shadow-dependency"
+                        ],
+                        "packages": [
+                            "phpunit/phpunit"
+                        ],
+                        "paths": [
+                            "tests"
+                        ],
+                        "reason": "bluenostrum/plugin-phpunit requires PHPUnit and owns its version; the tests use its classes."
                     }
+                ]
+            },
+            "phpunit": {
+                "source": [
+                    "bin/hook-block-self-credit"
                 ]
             },
             "plugin": {

@@ -22,8 +22,6 @@ final class Commands implements CommandProvider
             new PrePushCommand(),
             new DoctorCommand(),
             new LintCommand(),
-            new PhpunitCommand(),
-            new CoverageCommand(),
             new FixCommand(),
         ];
     }
