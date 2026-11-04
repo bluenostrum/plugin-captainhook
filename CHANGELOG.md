@@ -9,6 +9,8 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-11-04
+
 ### Added
 
 - `doctor` accepts `extra.bluenostrum.exclude`, the paths the tool plugins share as no code to
@@ -88,7 +90,8 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
 - The package requires `ext-dom`, `ext-libxml` and `ext-tokenizer`, which `doctor` reads the XML
   and PHP configurations with.
 
-[Unreleased]: https://github.com/bluenostrum/plugin-captainhook/compare/2.0.1...HEAD
+[Unreleased]: https://github.com/bluenostrum/plugin-captainhook/compare/2.1.0...HEAD
+[2.1.0]: https://github.com/bluenostrum/plugin-captainhook/compare/2.0.1...2.1.0
 [2.0.1]: https://github.com/bluenostrum/plugin-captainhook/compare/2.0.0...2.0.1
 [2.0.0]: https://github.com/bluenostrum/plugin-captainhook/compare/1.5.0...2.0.0
 [1.5.0]: https://github.com/bluenostrum/plugin-captainhook/compare/1.4.0...1.5.0
