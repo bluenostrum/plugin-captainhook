@@ -112,6 +112,44 @@ final class DoctorTest extends TestCase
         ];
     }
 
+    /** @return iterable<string, array{array<string, mixed>, string}> */
+    public static function allowPluginsVariations(): iterable
+    {
+        yield 'a pattern allows every installed bluenostrum plugin' => [[], ''];
+
+        yield 'true allows every plugin' => [['config' => ['allow-plugins' => true]], ''];
+
+        yield 'an earlier key refusing one plugin decides before the pattern' => [
+            [
+                'config' => [
+                    'allow-plugins' => [
+                        'bluenostrum/plugin-*' => null,
+                        'bluenostrum/plugin-phpcs' => false,
+                        'BlueNostrum/*' => true,
+                    ],
+                ],
+            ],
+            "config.allow-plugins must allow bluenostrum/plugin-phpcs, or Composer never loads its commands.\n",
+        ];
+
+        // Composer itself stops on a plugin allow-plugins says nothing about, so each is refused
+        // explicitly after the pattern, which comes first and must not match.
+        yield 'a pattern matching none of the plugins allows none' => [
+            [
+                'config' => [
+                    'allow-plugins' => [
+                        'bluenostrum/plugin-*' => null,
+                        'bluenostrum/plugins-*' => true,
+                        'bluenostrum/plugin-phpcs' => false,
+                        'bluenostrum/plugin-rector' => false,
+                    ],
+                ],
+            ],
+            "config.allow-plugins must allow bluenostrum/plugin-phpcs, or Composer never loads its commands.\n"
+            . "config.allow-plugins must allow bluenostrum/plugin-rector, or Composer never loads its commands.\n",
+        ];
+    }
+
     /**
      * The first action of a hook in a CaptainHook configuration.
      *
@@ -290,6 +328,7 @@ final class DoctorTest extends TestCase
         $project = new Project([
             'config' => [
                 'allow-plugins' => [
+                    'bluenostrum/plugin-*' => null,
                     'captainhook/plugin-composer' => false,
                     'ergebnis/composer-normalize' => null,
                     'bluenostrum/plugin-rector' => false,
@@ -361,6 +400,28 @@ final class DoctorTest extends TestCase
         Assert::assertSame('', $process->getErrorOutput());
 
         Assert::assertSame(0, $process->getExitCode());
+    }
+
+    /** @param array<string, mixed> $composer */
+    #[DataProvider('allowPluginsVariations')]
+    #[TestDox('doctor reads config.allow-plugins as Composer does when $_dataName')]
+    public function testDoctorReadsAllowPluginsAsComposerDoes(array $composer, string $problems): void
+    {
+        $project = $this->phpProject($composer);
+
+        $project->install(
+            [
+                'bluenostrum/plugin-phpcs' => ['settings' => 'phpcs', 'verify' => ['phpcs']],
+                'bluenostrum/plugin-rector' => ['settings' => 'rector', 'verify' => ['rector']],
+            ],
+            composerPlugins: true,
+        );
+
+        $process = $project->run('doctor');
+
+        Assert::assertSame($problems, $process->getErrorOutput());
+
+        Assert::assertSame($problems === '' ? 0 : 1, $process->getExitCode());
     }
 
     #[TestDox('doctor still requires the hooks package of a project without PHP code')]

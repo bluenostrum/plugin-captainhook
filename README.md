@@ -24,14 +24,14 @@ composer require --dev bluenostrum/plugin-captainhook
 
 It brings CaptainHook, its Composer plugin, the conventional-commit validator and
 `ergebnis/composer-normalize`, which the pipelines run as `composer normalize`, with it; the
-repository drops its own requirements on them. Allow the three plugins and point CaptainHook at the
-package's hook configuration, then delete the repository's own `captainhook.json` and the scripts
+repository drops its own requirements on them. Allow the plugins, every bluenostrum one through a
+single pattern, and point CaptainHook at the package's hook configuration, then delete the repository's own `captainhook.json` and the scripts
 the commands replace:
 
 ```json
 "config": {
     "allow-plugins": {
-        "bluenostrum/plugin-captainhook": true,
+        "bluenostrum/plugin-*": true,
         "captainhook/plugin-composer": true,
         "ergebnis/composer-normalize": true
     }
@@ -136,7 +136,8 @@ belongs in the rules here. It requires:
 - **Hooks:** `extra.captainhook.config` naming the package's `captainhook.json`, no
   `captainhook.json` of the project's own, and `captainhook/plugin-composer`,
   `ergebnis/composer-normalize` and every installed bluenostrum plugin allowed in
-  `config.allow-plugins`.
+  `config.allow-plugins`, read as Composer reads it: `true` allows every plugin, and in a map the
+  first key matching the plugin decides, a pattern such as `bluenostrum/plugin-*` included.
 - **Plugins:** `bluenostrum/plugin-captainhook` and `bluenostrum/plugin-dependency-analyser` in
   `require-dev` on a released version (not `*` or `dev-…`); with PHP code also `plugin-infection`,
   `plugin-phpcs`, `plugin-phpstan`, `plugin-phpunit` and `plugin-rector`. `plugin-psalm` is optional: it targets

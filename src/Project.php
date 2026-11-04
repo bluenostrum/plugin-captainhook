@@ -19,10 +19,13 @@ use function is_file;
 use function is_readable;
 use function is_string;
 use function json_decode;
+use function preg_match;
+use function preg_quote;
 use function rtrim;
 use function scandir;
 use function sprintf;
 use function str_ends_with;
+use function str_replace;
 use function str_starts_with;
 use function strval;
 use function substr;
@@ -46,10 +49,28 @@ final readonly class Project
     ) {
     }
 
-    /** Whether config.allow-plugins allows the plugin. */
+    /**
+     * Whether config.allow-plugins allows the plugin, as Composer reads it: true allows every
+     * plugin and false none; a map is read in order, each key a package-name pattern where "*"
+     * matches any characters, case-insensitively, and the first key matching the plugin decides.
+     */
     public function allowsPlugin(string $name): bool
     {
-        return ($this->map($this->config()['allow-plugins'] ?? null)[$name] ?? null) === true;
+        if (($this->config()['allow-plugins'] ?? null) === true) {
+            return true;
+        }
+
+        $allowed = $this->map($this->config()['allow-plugins'] ?? null);
+
+        foreach (array_keys($allowed) as $pattern) {
+            $regexp = '{^' . str_replace('\\*', '.*', preg_quote((string) $pattern)) . '$}i';
+
+            if (preg_match($regexp, $name) === 1) {
+                return $allowed[$pattern] === true;
+            }
+        }
+
+        return false;
     }
 
     public static function at(string $root): self

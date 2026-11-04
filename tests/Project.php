@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bluenostrum\CaptainHook\Tests;
 
-use Bluenostrum\CaptainHook\Composer\Plugin;
 use RuntimeException;
 use Symfony\Component\Process\Process;
 
@@ -27,6 +26,7 @@ use function is_dir;
 use function is_file;
 use function is_string;
 use function json_encode;
+use function md5;
 use function mkdir;
 use function sort;
 use function sprintf;
@@ -54,6 +54,39 @@ final readonly class Project
     private const string RUNNER = __DIR__ . '/../bin/bluenostrum-dev';
 
     private const string BIN = __DIR__ . '/bin';
+
+    /**
+     * The Composer plugin an installed package is, when Composer loads it: one of its own under the
+     * package's namespace, providing nothing, since Composer copies a plugin class's source from
+     * the package's autoload before it activates it.
+     */
+    private const string FAKE_PLUGIN = <<<'PHP'
+        <?php
+
+        declare(strict_types=1);
+
+        namespace %s;
+
+        use Composer\Composer;
+        use Composer\IO\IOInterface;
+        use Composer\Plugin\PluginInterface;
+
+        final class Plugin implements PluginInterface
+        {
+            public function activate(Composer $composer, IOInterface $io): void
+            {
+            }
+
+            public function deactivate(Composer $composer, IOInterface $io): void
+            {
+            }
+
+            public function uninstall(Composer $composer, IOInterface $io): void
+            {
+            }
+        }
+
+        PHP;
 
     private string $root;
 
@@ -99,14 +132,7 @@ final readonly class Project
             ],
             'config' => [
                 'allow-plugins' => [
-                    'bluenostrum/plugin-captainhook' => true,
-                    'bluenostrum/plugin-dependency-analyser' => true,
-                    'bluenostrum/plugin-infection' => true,
-                    'bluenostrum/plugin-phpcs' => true,
-                    'bluenostrum/plugin-phpstan' => true,
-                    'bluenostrum/plugin-phpunit' => true,
-                    'bluenostrum/plugin-psalm' => true,
-                    'bluenostrum/plugin-rector' => true,
+                    'bluenostrum/plugin-*' => true,
                     'captainhook/plugin-composer' => true,
                     'ergebnis/composer-normalize' => true,
                 ],
@@ -128,26 +154,31 @@ final readonly class Project
      * Composer checks before it counts a package as installed.
      *
      * @param array<string, array<string, mixed>> $plugins         each package's declaration, by name
-     * @param bool                                $composerPlugins whether Composer loads them, as plugins of this
-     *                                                             package's class
+     * @param bool                                $composerPlugins whether Composer loads them, each as a
+     *                                                             plugin class of its own that does nothing
      */
     public function install(array $plugins, bool $composerPlugins = false): void
     {
         $packages = [];
 
         foreach ($plugins as $name => $declaration) {
+            $namespace = 'Fake' . md5($name);
+
             $packages[] = [
                 'name' => $name,
                 'version' => '2.0.0',
                 'version_normalized' => '2.0.0.0',
                 'type' => $composerPlugins ? 'composer-plugin' : 'library',
                 'require' => $composerPlugins ? ['composer-plugin-api' => '^2.6'] : [],
+                'autoload' => ['psr-4' => [$namespace . '\\' => 'src/']],
                 'extra' => [
                     'bluenostrum' => ['plugin' => $declaration],
-                    'class' => Plugin::class,
+                    'class' => $namespace . '\\Plugin',
                 ],
                 'install-path' => '../' . $name,
             ];
+
+            $this->write(sprintf('vendor/%s/src/Plugin.php', $name), sprintf(self::FAKE_PLUGIN, $namespace));
 
             $this->write(
                 sprintf('vendor/%s/composer.json', $name),

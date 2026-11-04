@@ -82,13 +82,7 @@
     ],
     "config": {
         "allow-plugins": {
-            "bluenostrum/plugin-dependency-analyser": true,
-            "bluenostrum/plugin-infection": true,
-            "bluenostrum/plugin-phpcs": true,
-            "bluenostrum/plugin-phpstan": true,
-            "bluenostrum/plugin-phpunit": true,
-            "bluenostrum/plugin-psalm": true,
-            "bluenostrum/plugin-rector": true,
+            "bluenostrum/plugin-*": true,
             "captainhook/captainhook-phar": true,
             "captainhook/plugin-composer": true,
             "dealerdirect/phpcodesniffer-composer-installer": true,
