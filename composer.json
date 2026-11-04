@@ -145,18 +145,6 @@
                             "src"
                         ],
                         "reason": "Composer provides symfony/process to a plugin at run time, as it provides its own classes; the dev requirement serves the tests."
-                    },
-                    {
-                        "errors": [
-                            "shadow-dependency"
-                        ],
-                        "packages": [
-                            "phpunit/phpunit"
-                        ],
-                        "paths": [
-                            "tests"
-                        ],
-                        "reason": "bluenostrum/plugin-phpunit requires PHPUnit and owns its version; the tests use its classes."
                     }
                 ]
             },
