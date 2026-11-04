@@ -9,6 +9,12 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
 
 ## [Unreleased]
 
+### Changed
+
+- `doctor` requires `bluenostrum/plugin-psalm` in `require-dev` of every repository with PHP code,
+  as it does the other tool plugins: it is no longer optional, since no repository stays on
+  Psalm 6, and a `psalm.xml` of the repository's own is refused wherever it is installed.
+
 ## [2.1.0] - 2026-11-04
 
 ### Added

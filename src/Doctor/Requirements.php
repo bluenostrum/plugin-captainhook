@@ -13,10 +13,9 @@ use function sprintf;
 
 /**
  * Every repository requires the hooks package and the dependency analyser, and with PHP code the
- * five tool plugins, each in require-dev on a released version; a plugin does not require itself.
- * The tool the package's own lint runs, parallel-lint, is required for development too.
- * bluenostrum/plugin-psalm is optional: it targets Psalm 7, and a repository still on Psalm 6 runs
- * Psalm through a script of its own. Only stable releases are installed.
+ * six tool plugins, each in require-dev on a released version; a plugin does not require itself.
+ * The tool the package's own lint runs, parallel-lint, is required for development too. Only
+ * stable releases are installed.
  *
  * @internal
  */
@@ -25,13 +24,14 @@ final readonly class Requirements
     /** The packages every repository requires for development, whatever it holds. */
     public const array BASE_PLUGINS = [Doctor::PACKAGE, 'bluenostrum/plugin-dependency-analyser'];
 
-    /** ... and with PHP code, the five tool plugins too. */
+    /** ... and with PHP code, the six tool plugins too. */
     public const array PLUGINS = [
         ...self::BASE_PLUGINS,
         'bluenostrum/plugin-infection',
         'bluenostrum/plugin-phpcs',
         'bluenostrum/plugin-phpstan',
         'bluenostrum/plugin-phpunit',
+        'bluenostrum/plugin-psalm',
         'bluenostrum/plugin-rector',
     ];
 

@@ -277,6 +277,7 @@ final class DoctorTest extends TestCase
                 'bluenostrum/plugin-phpcs' => null,
                 'bluenostrum/plugin-phpstan' => null,
                 'bluenostrum/plugin-phpunit' => null,
+                'bluenostrum/plugin-psalm' => null,
                 'bluenostrum/plugin-rector' => null,
             ],
             'autoload-dev' => ['psr-4' => ['Acme\\Tests\\' => 'tests/']],
@@ -565,6 +566,7 @@ final class DoctorTest extends TestCase
                 'require-dev' => [
                     'bluenostrum/plugin-phpcs' => null,
                     'bluenostrum/plugin-phpunit' => null,
+                    'bluenostrum/plugin-psalm' => null,
                     'bluenostrum/plugin-rector' => null,
                     'php-parallel-lint/php-parallel-lint' => null,
                 ],
@@ -572,6 +574,7 @@ final class DoctorTest extends TestCase
             [],
             "require-dev must hold bluenostrum/plugin-phpcs: composer require --dev bluenostrum/plugin-phpcs.\n"
             . "require-dev must hold bluenostrum/plugin-phpunit: composer require --dev bluenostrum/plugin-phpunit.\n"
+            . "require-dev must hold bluenostrum/plugin-psalm: composer require --dev bluenostrum/plugin-psalm.\n"
             . "require-dev must hold bluenostrum/plugin-rector: composer require --dev bluenostrum/plugin-rector.\n"
             . 'require-dev must hold php-parallel-lint/php-parallel-lint:'
             . " composer require --dev php-parallel-lint/php-parallel-lint.\n",

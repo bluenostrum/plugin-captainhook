@@ -141,9 +141,8 @@ belongs in the rules here. It requires:
   first key matching the plugin decides, a pattern such as `bluenostrum/plugin-*` included.
 - **Plugins:** `bluenostrum/plugin-captainhook` and `bluenostrum/plugin-dependency-analyser` in
   `require-dev` on a released version (not `*` or `dev-…`); with PHP code also `plugin-infection`,
-  `plugin-phpcs`, `plugin-phpstan`, `plugin-phpunit` and `plugin-rector`. `plugin-psalm` is optional: it targets
-  Psalm 7, and a repository still on Psalm 6 keeps its `psalm.xml` and a `psalm` script of its
-  own, added to `verify`. A plugin does not require itself, and none sits in `require`.
+  `plugin-phpcs`, `plugin-phpstan`, `plugin-phpunit`, `plugin-psalm` and `plugin-rector`. A plugin
+  does not require itself, and none sits in `require`.
   `php-parallel-lint/php-parallel-lint`, which `lint` runs, in `require-dev`.
 - **Stability:** `minimum-stability` absent or `stable`.
 - **Commands:** no script named as a command the package or an installed plugin provides, which
