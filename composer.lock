@@ -3451,16 +3451,16 @@
         },
         {
             "name": "bluenostrum/plugin-dependency-analyser",
-            "version": "2.1.0",
+            "version": "2.1.1",
             "source": {
                 "type": "git",
                 "url": "git@github.com:bluenostrum/plugin-dependency-analyser.git",
-                "reference": "25e5a0c11c41b0434a8049b87d980426cfec5f42"
+                "reference": "d9289d085a7516f3035cd5ed267b5444322faa09"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/bluenostrum/plugin-dependency-analyser/zipball/25e5a0c11c41b0434a8049b87d980426cfec5f42",
-                "reference": "25e5a0c11c41b0434a8049b87d980426cfec5f42",
+                "url": "https://api.github.com/repos/bluenostrum/plugin-dependency-analyser/zipball/d9289d085a7516f3035cd5ed267b5444322faa09",
+                "reference": "d9289d085a7516f3035cd5ed267b5444322faa09",
                 "shasum": ""
             },
             "require": {
@@ -3539,10 +3539,10 @@
             ],
             "description": "The bluenostrum dependency analysis standard, shipped as the configuration every repository runs composer-dependency-analyser with, and the composer deps command",
             "support": {
-                "source": "https://github.com/bluenostrum/plugin-dependency-analyser/tree/2.1.0",
+                "source": "https://github.com/bluenostrum/plugin-dependency-analyser/tree/2.1.1",
                 "issues": "https://github.com/bluenostrum/plugin-dependency-analyser/issues"
             },
-            "time": "2026-11-04T11:25:09+00:00"
+            "time": "2026-11-04T11:32:46+00:00"
         },
         {
             "name": "bluenostrum/plugin-infection",
