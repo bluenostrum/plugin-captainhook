@@ -1,0 +1,31 @@
+name: composer registry
+
+# Asks bluenostrum/website to rebuild the Composer registry served at
+# https://bluenostrum.com/packages whenever a release tag is pushed, or on
+# demand from the Actions tab.
+on:
+  push:
+    tags: [ '*' ]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  notify:
+    name: Rebuild bluenostrum.com/packages
+    runs-on: ubuntu-latest
+
+    steps:
+      # Requires repo secret: REGISTRY_DISPATCH_TOKEN (a fine-grained PAT
+      # scoped to bluenostrum/website only, with Contents: read and write,
+      # which repository_dispatch requires).
+      - name: Dispatch package-tagged to bluenostrum/website
+        env:
+          GH_TOKEN: ${{ secrets.REGISTRY_DISPATCH_TOKEN }}
+          PACKAGE: ${{ github.repository }}
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          gh api --method POST repos/bluenostrum/website/dispatches \
+            -f event_type=package-tagged \
+            -f "client_payload[package]=$PACKAGE" \
+            -f "client_payload[tag]=$TAG"
