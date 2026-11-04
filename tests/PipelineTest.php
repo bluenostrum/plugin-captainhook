@@ -36,6 +36,7 @@ final class PipelineTest extends TestCase
     private const array PLUGINS = [
         'bluenostrum/plugin-rector' => ['settings' => 'rector', 'verify' => ['rector']],
         'bluenostrum/plugin-phpstan' => ['settings' => 'phpstan', 'verify' => ['phpstan']],
+        'bluenostrum/plugin-psalm' => ['settings' => 'psalm', 'verify' => ['psalm']],
         'bluenostrum/plugin-infection' => ['ci' => ['infection']],
         'bluenostrum/plugin-phpcs' => ['settings' => 'phpcs', 'verify' => ['phpcs']],
         'bluenostrum/plugin-dependency-analyser' => ['settings' => 'dependency-analyser', 'verify' => ['deps']],
@@ -92,7 +93,7 @@ final class PipelineTest extends TestCase
         Assert::assertSame('', $project->log());
     }
 
-    #[TestDox("verify runs the plugins' commands in the tools' order, and psalm and phpunit with PHP code")]
+    #[TestDox("verify runs the plugins' commands in the tools' order, and phpunit with PHP code")]
     public function testCheckRunsThePluginCommands(): void
     {
         $project = $this->project();
@@ -104,8 +105,6 @@ final class PipelineTest extends TestCase
         $project->composer(['autoload' => ['psr-4' => ['Acme\\' => 'src/']]]);
 
         $project->write('src/Thing.php', '<?php');
-
-        $project->write('psalm.xml', DoctorTest::PSALM);
 
         $project->write('phpunit.xml.dist', DoctorTest::PHPUNIT);
 

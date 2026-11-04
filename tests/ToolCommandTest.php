@@ -11,7 +11,6 @@ use Bluenostrum\CaptainHook\Composer\LintCommand;
 use Bluenostrum\CaptainHook\Composer\PhpunitCommand;
 use Bluenostrum\CaptainHook\Composer\PipelineCommand;
 use Bluenostrum\CaptainHook\Composer\Plugin;
-use Bluenostrum\CaptainHook\Composer\PsalmCommand;
 use Bluenostrum\CaptainHook\Settings;
 use Composer\Command\BaseCommand;
 use Composer\Composer;
@@ -37,7 +36,6 @@ use function sprintf;
 #[CoversClass(FixCommand::class)]
 #[CoversClass(LintCommand::class)]
 #[CoversClass(PhpunitCommand::class)]
-#[CoversClass(PsalmCommand::class)]
 #[CoversClass(Settings::class)]
 final class ToolCommandTest extends TestCase
 {
@@ -163,24 +161,12 @@ final class ToolCommandTest extends TestCase
         Assert::assertSame([CommandProvider::class => Commands::class], $plugin->getCapabilities());
 
         Assert::assertSame(
-            ['verify', 'ci', 'pre-commit', 'pre-push', 'doctor', 'lint', 'psalm', 'phpunit', 'coverage', 'fix'],
+            ['verify', 'ci', 'pre-commit', 'pre-push', 'doctor', 'lint', 'phpunit', 'coverage', 'fix'],
             array_map(
                 static fn (BaseCommand $command): string|null => $command->getName(),
                 new Commands()->getCommands(),
             ),
         );
-    }
-
-    #[TestDox('psalm runs on psalm.xml with Xdebug off')]
-    public function testPsalmRunsOnTheProjectConfiguration(): void
-    {
-        $project = $this->project([], 'psalm');
-
-        $process = $project->run('psalm');
-
-        Assert::assertSame(0, $process->getExitCode(), $process->getErrorOutput());
-
-        Assert::assertSame("off: --config psalm.xml\n", file_get_contents($project->path('psalm.log')));
     }
 
     #[TestDox('Malformed PHPUnit settings are refused with every problem')]
@@ -241,12 +227,12 @@ final class ToolCommandTest extends TestCase
 
         $project->write('src/A.php', '<?php');
 
-        $process = $project->run('psalm');
+        $process = $project->run('phpunit');
 
         Assert::assertSame(1, $process->getExitCode());
 
         Assert::assertSame(
-            $project->path('vendor/bin') . "/psalm is missing: composer require --dev vimeo/psalm.\n",
+            $project->path('vendor/bin') . "/phpunit is missing: composer require --dev phpunit/phpunit.\n",
             $process->getErrorOutput(),
         );
     }

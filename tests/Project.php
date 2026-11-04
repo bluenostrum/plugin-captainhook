@@ -92,10 +92,10 @@ final readonly class Project
                 'bluenostrum/plugin-infection' => '^2.0',
                 'bluenostrum/plugin-phpcs' => '^2.0',
                 'bluenostrum/plugin-phpstan' => '^2.0',
+                'bluenostrum/plugin-psalm' => '^1.0',
                 'bluenostrum/plugin-rector' => '^2.0',
                 'php-parallel-lint/php-parallel-lint' => '^1.4',
                 'phpunit/phpunit' => '^13.4',
-                'vimeo/psalm' => '^7.0',
             ],
             'config' => [
                 'allow-plugins' => [
@@ -104,6 +104,7 @@ final readonly class Project
                     'bluenostrum/plugin-infection' => true,
                     'bluenostrum/plugin-phpcs' => true,
                     'bluenostrum/plugin-phpstan' => true,
+                    'bluenostrum/plugin-psalm' => true,
                     'bluenostrum/plugin-rector' => true,
                     'captainhook/plugin-composer' => true,
                     'ergebnis/composer-normalize' => true,

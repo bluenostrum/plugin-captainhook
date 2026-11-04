@@ -13,7 +13,7 @@ use function sprintf;
 
 /**
  * Every repository requires the hooks package and the dependency analyser, and with PHP code the
- * four tool plugins and the tools the package's own commands run, each in require-dev on a
+ * five tool plugins and the tools the package's own commands run, each in require-dev on a
  * released version; a plugin does not require itself. Only stable releases are installed.
  *
  * @internal
@@ -23,19 +23,20 @@ final readonly class Requirements
     /** The packages every repository requires for development, whatever it holds. */
     public const array BASE_PLUGINS = [Doctor::PACKAGE, 'bluenostrum/plugin-dependency-analyser'];
 
-    /** ... and with PHP code, the four tool plugins too. */
+    /** ... and with PHP code, the five tool plugins too. */
     public const array PLUGINS = [
         ...self::BASE_PLUGINS,
         'bluenostrum/plugin-infection',
         'bluenostrum/plugin-phpcs',
         'bluenostrum/plugin-phpstan',
+        'bluenostrum/plugin-psalm',
         'bluenostrum/plugin-rector',
     ];
 
-    /** The tools the package's own commands run: parallel-lint always, Psalm and PHPUnit with PHP code. */
+    /** The tools the package's own commands run: parallel-lint always, PHPUnit with PHP code. */
     private const array TOOLS = ['php-parallel-lint/php-parallel-lint'];
 
-    private const array PHP_TOOLS = [...self::TOOLS, 'phpunit/phpunit', 'vimeo/psalm'];
+    private const array PHP_TOOLS = [...self::TOOLS, 'phpunit/phpunit'];
 
     /**
      * Why the package is not required for development as it should be, or null.

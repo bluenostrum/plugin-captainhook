@@ -66,14 +66,13 @@ Every command runs from the project root, as `composer <command>`:
 | `pre-push` | The `pre-push` commands one after another, or `verify`, same stamp rule |
 | `doctor` | Fails, naming each problem with its fix, when the project leaves the shared hooks, plugins, commands, files or layout |
 | `lint` | `parallel-lint` over every autoload path and `bin/`, `config/` and `public/` that exist |
-| `psalm` | Psalm on `psalm.xml` |
 | `phpunit` | PHPUnit on `phpunit.xml.dist` without coverage, on the test suite `extra.bluenostrum.phpunit.testsuite` names when set; `--fail-on-skipped` fails the run on a skipped test |
 | `coverage` | PHPUnit with an HTML report under `var/coverage` |
 | `fix` | `composer rector --fix`, then `composer phpcs --fix`, for the plugins installed |
 
 Each command owns its whole command line: a project passes nothing to it, so nothing narrows a
-run. The tool commands of the other plugins (`phpcs`, `rector`, `phpstan`, `deps`, `infection`)
-come from those plugins, and each reads the project's settings from its own key under
+run. The tool commands of the other plugins (`phpcs`, `rector`, `phpstan`, `psalm`, `deps`,
+`infection`) come from those plugins, and each reads the project's settings from its own key under
 `extra.bluenostrum` in `composer.json`.
 
 ## Pipelines
@@ -81,9 +80,9 @@ come from those plugins, and each reads the project's settings from its own key 
 `verify` runs, at once:
 
 1. `composer audit`, `composer validate --strict` and `composer normalize --dry-run`;
-2. `composer lint`, and with PHP code `composer psalm` and `composer phpunit`;
+2. `composer lint`, and with PHP code `composer phpunit`;
 3. the commands the installed bluenostrum plugins declare for `verify` (`deps`, `phpcs`, `rector`,
-   `phpstan`), as `composer <command>`;
+   `phpstan`, `psalm`), as `composer <command>`;
 4. the project's `verify` additions.
 
 `ci` runs `verify`'s commands one after another, then the project's `ci` additions, then the commands
@@ -117,7 +116,7 @@ Under `extra.bluenostrum.phpunit`:
 | `testsuite` | The test suite `composer phpunit`, `composer coverage` and `composer infection` run, for a project whose other suites need a database |
 
 The stamps fingerprint every `autoload` and `autoload-dev` directory, `bin/`, `composer.json`,
-`composer.lock`, `extension.neon`, `phpunit.xml.dist` and `psalm.xml`, then the `watch` paths;
+`composer.lock`, `extension.neon` and `phpunit.xml.dist`, then the `watch` paths;
 each only when it exists and git does not ignore it.
 
 ```json
@@ -148,9 +147,9 @@ belongs in the rules here. It requires:
   `config.allow-plugins`.
 - **Plugins:** `bluenostrum/plugin-captainhook` and `bluenostrum/plugin-dependency-analyser` in
   `require-dev` on a released version (not `*` or `dev-…`); with PHP code also `plugin-infection`,
-  `plugin-phpcs`, `plugin-phpstan` and `plugin-rector`. A plugin does not require itself, and none
-  sits in `require`. `php-parallel-lint/php-parallel-lint` always, `phpunit/phpunit` and
-  `vimeo/psalm` with PHP code, in `require-dev`.
+  `plugin-phpcs`, `plugin-phpstan`, `plugin-psalm` and `plugin-rector`. A plugin does not require
+  itself, and none sits in `require`. `php-parallel-lint/php-parallel-lint` always, and
+  `phpunit/phpunit` with PHP code, in `require-dev`.
 - **Stability:** `minimum-stability` absent or `stable`.
 - **Commands:** no script named as a command the package or an installed plugin provides, which
   Composer would skip; every key under `extra.bluenostrum` one the package or an installed plugin
@@ -158,14 +157,12 @@ belongs in the rules here. It requires:
   `composer verify`.
 - **Files:** none of the tool configurations an installed plugin owns at the root (`rector.php`,
   `infection.json`, `infection.json.dist`, `composer-dependency-analyser.php`, `phpcs.xml.dist`,
-  `.phpcs.xml`, `phpcs.xml`, `.phpcs.xml.dist`, `phpstan.neon`, `phpstan.neon.dist` and
-  `phpstan.dist.neon`: the plugins run the files they ship or write under `var/`), nor
+  `.phpcs.xml`, `phpcs.xml`, `.phpcs.xml.dist`, `phpstan.neon`, `phpstan.neon.dist`,
+  `phpstan.dist.neon`, `psalm.xml` and `psalm.xml.dist`: the plugins run the files they ship or
+  write under `var/`), nor
   `phpunit.xml`, which PHPUnit reads before `phpunit.xml.dist`; a plugin may hold the file it
   ships.
-- **Configurations:** with PHP code, `psalm.xml` setting `errorLevel="1"`, listing `src` and
-  `tests` under `<projectFiles>`, setting no `errorBaseline`, ignoring neither all of `src/` nor
-  all of `tests/`, and suppressing no issue everywhere or for all of `src/`; and `phpunit.xml.dist`
-  setting `requireCoverageMetadata`, `beStrictAboutChangesToGlobalState`,
+- **Configurations:** with PHP code, `phpunit.xml.dist` setting `requireCoverageMetadata`, `beStrictAboutChangesToGlobalState`,
   `beStrictAboutOutputDuringTests`, `failOnDeprecation`, `failOnNotice`, `failOnPhpunitDeprecation`,
   `failOnPhpunitNotice`, `failOnPhpunitWarning`, `failOnRisky` and `failOnWarning` to `true`, and
   `executionOrder="random"`.

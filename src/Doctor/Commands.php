@@ -38,7 +38,6 @@ final readonly class Commands
         'pre-push',
         'doctor',
         'lint',
-        'psalm',
         'phpunit',
         'fix',
         'coverage',
