@@ -11,7 +11,13 @@ use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Process\Exception\ProcessSignaledException;
 use Symfony\Component\Process\Process;
+
+use function file_get_contents;
+use function sprintf;
+use function str_repeat;
+use function trim;
 
 #[CoversClass(Run::class)]
 #[CoversClass(Runner::class)]
@@ -22,6 +28,31 @@ final class RunTest extends TestCase
         $command = Command::shell($line);
 
         return new Run($command, new Process($command->argv, timeout: null));
+    }
+
+    #[TestDox('A parallel run that throws stops the commands still running')]
+    public function testAParallelRunThatThrowsStopsItsCommands(): void
+    {
+        $project = new Project(git: false);
+
+        $pid = $project->path('pid');
+
+        $runner = new Runner(false, false);
+
+        try {
+            $runner->parallel([
+                Command::shell(sprintf('until [ -s %1$s ]; do sleep 0.01; done; kill -KILL $$', $pid)),
+                Command::shell(sprintf('echo $$ > %1$s.part; mv %1$s.part %1$s; exec sleep 30', $pid)),
+            ]);
+
+            Assert::fail('The killed command should have made the run throw.');
+        } catch (ProcessSignaledException $processSignaledException) {
+            Assert::assertSame(9, $processSignaledException->getSignal());
+        }
+
+        $alive = new Process(['kill', '-0', trim((string) file_get_contents($pid))]);
+
+        Assert::assertSame(1, $alive->run());
     }
 
     #[TestDox('A run collects everything its command printed, in order, and fails with it')]
@@ -36,6 +67,18 @@ final class RunTest extends TestCase
         Assert::assertSame('onetwothree', $run->log);
 
         Assert::assertFalse($run->passed());
+    }
+
+    #[TestDox('A run keeps only the last 256 KiB of what its command printed')]
+    public function testARunKeepsABoundedTail(): void
+    {
+        $run = $this->command("printf head; head -c 262144 /dev/zero | tr '\\0' x; printf tail");
+
+        $run->start();
+
+        $run->wait();
+
+        Assert::assertSame(str_repeat('x', 262140) . 'tail', $run->log);
     }
 
     #[TestDox('A run passes when its command exits with 0')]

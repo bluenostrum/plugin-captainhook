@@ -23,11 +23,15 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
   was.
 - The stamp asks git which watched paths it ignores in one `git check-ignore --stdin -z` call,
   in place of one call per path.
+- `verify` keeps the last 256 KiB of each command's output for its report, not the whole output,
+  so a command printing without end no longer grows the memory of the run.
 
 ### Fixed
 
 - The stamp removes its scratch index under `var/` when a git call throws, not only when it
   returns.
+- `verify` stops the commands still running when its parallel run throws, rather than leave them
+  behind.
 
 ## [2.2.1] - 2026-11-04
 

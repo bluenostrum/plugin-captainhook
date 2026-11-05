@@ -55,8 +55,9 @@ final readonly class Runner
     /**
      * Runs every command at once, captures each one's output, and once all have finished prints a
      * line per command in the order given, headed by [ok] or [fail] with its duration, as the
-     * runner collected it, followed by the log of each failed command. A last line counts the
-     * failures and names the tools. Returns 1 when any command failed.
+     * runner collected it, followed by the log of each failed command, its last Run::TAIL bytes. A
+     * last line counts the failures and names the tools. Returns 1 when any command failed. When
+     * the run throws, every command still running is stopped.
      *
      * @param list<Command> $commands
      */
@@ -67,12 +68,18 @@ final readonly class Runner
             $commands,
         );
 
-        foreach ($runs as $run) {
-            $run->start();
-        }
+        try {
+            foreach ($runs as $run) {
+                $run->start();
+            }
 
-        foreach ($runs as $run) {
-            $run->wait();
+            foreach ($runs as $run) {
+                $run->wait();
+            }
+        } finally {
+            foreach ($runs as $run) {
+                $run->stop();
+            }
         }
 
         $failed = [];
