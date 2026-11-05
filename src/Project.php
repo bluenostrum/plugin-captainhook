@@ -320,4 +320,10 @@ final readonly class Project
 
         return $strings;
     }
+
+    /** What config.vendor-dir holds, in the form it is written in; null when it is not set to a string. */
+    public function vendorDirectory(): string|null
+    {
+        return $this->string($this->config()['vendor-dir'] ?? null);
+    }
 }

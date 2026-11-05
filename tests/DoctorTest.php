@@ -86,6 +86,8 @@ final class DoctorTest extends TestCase
 
         yield 'minimum-stability is stable' => [['minimum-stability' => 'stable'], []];
 
+        yield 'vendor-dir names the standard vendor directory' => [['config' => ['vendor-dir' => 'vendor']], []];
+
         yield 'lint tool is on a development version, which only the plugins may not be' => [
             ['require-dev' => ['php-parallel-lint/php-parallel-lint' => 'dev-master']],
             [],
@@ -600,6 +602,20 @@ final class DoctorTest extends TestCase
             [],
             'minimum-stability is "dev": remove it, or set it to "stable", so only stable releases are'
             . " installed.\n",
+        ];
+
+        yield 'vendor-dir moves the vendor directory out of the project' => [
+            ['config' => ['vendor-dir' => '../shared-vendor']],
+            [],
+            'config.vendor-dir is "../shared-vendor": remove it, or set it to "vendor", so every tool finds the'
+            . " dependencies in vendor/.\n",
+        ];
+
+        yield 'vendor-dir moves the vendor directory inside the project' => [
+            ['config' => ['vendor-dir' => 'libs/vendor']],
+            [],
+            'config.vendor-dir is "libs/vendor": remove it, or set it to "vendor", so every tool finds the'
+            . " dependencies in vendor/.\n",
         ];
 
         yield 'scripts shadow the commands the plugins and the package provide' => [

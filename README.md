@@ -146,6 +146,7 @@ belongs in the rules here. It requires:
   does not require itself, and none sits in `require`.
   `php-parallel-lint/php-parallel-lint`, which `lint` runs, in `require-dev`.
 - **Stability:** `minimum-stability` absent or `stable`.
+- **Vendor directory:** `config.vendor-dir` absent or `vendor`.
 - **Commands:** no script named as a command the package or an installed plugin provides, which
   Composer would skip; every key under `extra.bluenostrum` one the package or an installed plugin
   reads, or the shared `exclude`, which the tool plugins validate; no `verify` or `ci` addition naming a command the pipeline runs already; `pre-push` running

@@ -9,6 +9,12 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
 
 ## [Unreleased]
 
+### Added
+
+- `doctor` refuses a `config.vendor-dir` other than `vendor`, with the fix: every tool plugin
+  reads the dependencies from `vendor/`, so a project that moves the directory is no longer
+  accepted.
+
 ### Changed
 
 - The package requires `bluenostrum/plugin-composer` and refuses malformed settings with its
