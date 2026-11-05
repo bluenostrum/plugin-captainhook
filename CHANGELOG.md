@@ -21,6 +21,8 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
   `Bluenostrum\Composer\InvalidSettings`, the one exception every tool plugin throws, in place of
   its own `Bluenostrum\CaptainHook\InvalidSettings`, which is removed. Every message stays as it
   was.
+- The stamp asks git which watched paths it ignores in one `git check-ignore --stdin -z` call,
+  in place of one call per path.
 
 ### Fixed
 

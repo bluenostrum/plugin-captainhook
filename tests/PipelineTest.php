@@ -16,10 +16,15 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Process\ExecutableFinder;
 
+use function chmod;
 use function file_get_contents;
+use function getenv;
+use function is_string;
 use function scandir;
 use function sprintf;
+use function str_repeat;
 
 #[CoversClass(VerifyCommand::class)]
 #[CoversClass(CiCommand::class)]
@@ -43,6 +48,14 @@ final class PipelineTest extends TestCase
         'bluenostrum/plugin-phpcs' => ['settings' => 'phpcs', 'verify' => ['phpcs']],
         'bluenostrum/plugin-dependency-analyser' => ['settings' => 'dependency-analyser', 'verify' => ['deps']],
     ];
+
+    /** A git that logs each check-ignore call to $GIT_CALLS, then runs the real one. */
+    private const string GIT = <<<'BASH'
+        #!/usr/bin/env bash
+        if [ "$1" = check-ignore ]; then printf '%s\n' "$*" >> "$GIT_CALLS"; fi
+        exec "$REAL_GIT" "$@"
+
+        BASH;
 
     /** @param array<string, mixed> $settings extra.bluenostrum.captainhook */
     private function project(array $settings = [], bool $git = true): Project
@@ -203,6 +216,58 @@ final class PipelineTest extends TestCase
         );
 
         Assert::assertFileDoesNotExist($project->path('ran'));
+    }
+
+    #[TestDox('pre-commit asks git once which watched paths it ignores, whatever characters their names hold')]
+    public function testPreCommitAsksGitOnceForTheIgnoredPaths(): void
+    {
+        $project = $this->project([
+            'verify' => ['echo run >> runs'],
+            'watch' => ['kept file', "kept\nname", 'ignored file', "ignored\nname"],
+        ]);
+
+        $project->write('.gitignore', "/var/\n/vendor/\nignored*\n");
+
+        foreach (['kept file', "kept\nname", 'ignored file', "ignored\nname"] as $path) {
+            $project->write($path, 'first');
+        }
+
+        $project->write('var/fake/git', self::GIT);
+
+        chmod($project->path('var/fake/git'), 0o755);
+
+        $path = getenv('PATH');
+
+        $environment = [
+            'PATH' => $project->path('var/fake') . ':' . __DIR__ . '/bin:' . (is_string($path) ? $path : ''),
+            'REAL_GIT' => (string) new ExecutableFinder()->find('git'),
+            'GIT_CALLS' => $project->path('var/git-calls'),
+        ];
+
+        $first = $project->run('pre-commit', environment: $environment);
+
+        Assert::assertSame(0, $first->getExitCode(), $first->getErrorOutput());
+
+        $project->write("ignored\nname", 'changed');
+
+        $project->write('ignored file', 'changed');
+
+        $project->run('pre-commit', environment: $environment);
+
+        $project->write("kept\nname", 'changed');
+
+        $project->run('pre-commit', environment: $environment);
+
+        $project->write('kept file', 'changed');
+
+        $project->run('pre-commit', environment: $environment);
+
+        Assert::assertSame("run\nrun\nrun\n", file_get_contents($project->path('runs')));
+
+        Assert::assertSame(
+            str_repeat("check-ignore --stdin -z\n", 4),
+            file_get_contents($project->path('var/git-calls')),
+        );
     }
 
     #[TestDox('pre-commit still skips when only an unwatched file changes')]

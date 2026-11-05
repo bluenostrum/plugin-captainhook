@@ -6,12 +6,17 @@ namespace Bluenostrum\CaptainHook;
 
 use Symfony\Component\Process\Process;
 
+use function array_diff;
+use function array_values;
+use function explode;
 use function file_get_contents;
 use function file_put_contents;
 use function fwrite;
+use function implode;
 use function is_dir;
 use function is_file;
 use function mkdir;
+use function rtrim;
 use function sprintf;
 use function tempnam;
 use function trim;
@@ -49,15 +54,7 @@ final readonly class Stamp
      */
     private function fingerprint(array $watched): string|null
     {
-        $paths = [];
-
-        foreach ($watched as $path) {
-            if ($this->git(['check-ignore', '--quiet', '--', $path])->getExitCode() === 0) {
-                continue;
-            }
-
-            $paths[] = $path;
-        }
+        $paths = array_values(array_diff($watched, $this->ignored($watched)));
 
         $index = tempnam($this->root . '/var', 'index');
 
@@ -90,13 +87,32 @@ final readonly class Stamp
      * @param list<string>          $arguments
      * @param array<string, string> $environment
      */
-    private function git(array $arguments, array $environment = []): Process
+    private function git(array $arguments, array $environment = [], string|null $input = null): Process
     {
-        $process = new Process(['git', ...$arguments], $this->root, $environment, timeout: null);
+        $process = new Process(['git', ...$arguments], $this->root, $environment, $input, timeout: null);
 
         $process->run();
 
         return $process;
+    }
+
+    /**
+     * The watched paths git ignores, asked in one call with every path NUL-terminated, so a name
+     * may hold any character; none when nothing is watched.
+     *
+     * @param list<string> $watched
+     *
+     * @return list<string>
+     */
+    private function ignored(array $watched): array
+    {
+        if ($watched === []) {
+            return [];
+        }
+
+        $output = $this->git(['check-ignore', '--stdin', '-z'], input: implode("\0", $watched) . "\0")->getOutput();
+
+        return explode("\0", rtrim($output, "\0"));
     }
 
     /**
