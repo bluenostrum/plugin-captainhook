@@ -32,6 +32,10 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
   returns.
 - `verify` stops the commands still running when its parallel run throws, rather than leave them
   behind.
+- `verify` runs each command of its parallel run in a process group of its own and stops the
+  whole group, TERM then KILL after 10 seconds, so what a command started, a tool behind
+  `composer` or a background job of a shell line, no longer outlives it. The group comes from
+  `setsid`, or from Perl where `setsid` is missing, as on macOS.
 
 ## [2.2.1] - 2026-11-04
 

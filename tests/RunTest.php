@@ -25,9 +25,39 @@ final class RunTest extends TestCase
 {
     private function command(string $line): Run
     {
-        $command = Command::shell($line);
+        return new Run(Command::shell($line));
+    }
 
-        return new Run($command, new Process($command->argv, timeout: null));
+    #[TestDox('A parallel run that throws kills what its commands started, even what ignores TERM')]
+    public function testAParallelRunThatThrowsKillsWhatItsCommandsStarted(): void
+    {
+        $project = new Project(git: false);
+
+        $pid = $project->path('pid');
+
+        try {
+            new Runner(false, false)->parallel([
+                Command::shell(sprintf('until [ -s %1$s ]; do sleep 0.01; done; kill -KILL $$', $pid)),
+                Command::shell(sprintf(
+                    "(trap '' TERM; exec sleep 30) & echo \$! > %1\$s.part; mv %1\$s.part %1\$s; wait",
+                    $pid,
+                )),
+            ]);
+
+            Assert::fail('The killed command should have made the run throw.');
+        } catch (ProcessSignaledException $processSignaledException) {
+            Assert::assertSame(9, $processSignaledException->getSignal());
+        }
+
+        $alive = new Process([
+            'bash',
+            '-c',
+            'for _ in $(seq 100); do kill -0 "$1" 2>/dev/null || exit 1; sleep 0.01; done',
+            'alive',
+            trim((string) file_get_contents($pid)),
+        ]);
+
+        Assert::assertSame(1, $alive->run());
     }
 
     #[TestDox('A parallel run that throws stops the commands still running')]
@@ -118,6 +148,30 @@ final class RunTest extends TestCase
         Assert::assertSame(0, $quick->seconds());
 
         Assert::assertSame(1, $slow->seconds());
+    }
+
+    #[TestDox('A stopped run sends TERM to what its command started before it kills them')]
+    public function testAStoppedRunTerminatesWhatItsCommandStarted(): void
+    {
+        $project = new Project(git: false);
+
+        $ready = $project->path('ready');
+
+        $marker = $project->path('marker');
+
+        $run = $this->command(sprintf(
+            "trap 'wait; exit' TERM; (trap 'echo term > %s; exit' TERM; sleep 30 & touch %s; wait) & wait",
+            $marker,
+            $ready,
+        ));
+
+        $run->start();
+
+        new Process(['bash', '-c', 'until [ -e "$1" ]; do sleep 0.01; done', 'ready', $ready])->run();
+
+        $run->stop();
+
+        Assert::assertSame("term\n", file_get_contents($marker));
     }
 
     #[TestDox('The runner colours text only when told to')]

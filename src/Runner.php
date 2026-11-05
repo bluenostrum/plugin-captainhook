@@ -63,10 +63,7 @@ final readonly class Runner
      */
     public function parallel(array $commands): int
     {
-        $runs = array_map(
-            static fn (Command $command): Run => new Run($command, new Process($command->argv, timeout: null)),
-            $commands,
-        );
+        $runs = array_map(static fn (Command $command): Run => new Run($command), $commands);
 
         try {
             foreach ($runs as $run) {

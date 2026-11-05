@@ -90,6 +90,10 @@ the plugins declare for `ci` alone (`infection`), mutation testing last. `pre-pu
 project's `pre-push` commands, or `verify`. `pre-commit` and `pre-push` fingerprint the watched
 paths with git, so outside a git work tree they exit 2 and run nothing.
 
+`verify` starts each command in a session of its own, through `setsid` or, where it is missing as
+on macOS, Perl's, so without a terminal; when the run fails to finish it stops each whole session,
+what the command started with it, TERM first and KILL 10 seconds later.
+
 A project has PHP code when a `*.php` file sits under `src/` or an `autoload` (not
 `autoload-dev`) path.
 
