@@ -22,6 +22,11 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
   its own `Bluenostrum\CaptainHook\InvalidSettings`, which is removed. Every message stays as it
   was.
 
+### Fixed
+
+- The stamp removes its scratch index under `var/` when a git call throws, not only when it
+  returns.
+
 ## [2.2.1] - 2026-11-04
 
 ### Fixed

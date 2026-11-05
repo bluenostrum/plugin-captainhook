@@ -65,14 +65,16 @@ final readonly class Stamp
             return null;
         }
 
-        unlink($index);
-
-        $added = $this->git(['add', '--all', '--', ...$paths], ['GIT_INDEX_FILE' => $index]);
-
-        $tree = $added->getExitCode() === 0 ? $this->git(['write-tree'], ['GIT_INDEX_FILE' => $index]) : null;
-
-        if (is_file($index)) {
+        try {
             unlink($index);
+
+            $added = $this->git(['add', '--all', '--', ...$paths], ['GIT_INDEX_FILE' => $index]);
+
+            $tree = $added->getExitCode() === 0 ? $this->git(['write-tree'], ['GIT_INDEX_FILE' => $index]) : null;
+        } finally {
+            if (is_file($index)) {
+                unlink($index);
+            }
         }
 
         if (! $tree instanceof Process || $tree->getExitCode() !== 0) {

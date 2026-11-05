@@ -18,6 +18,7 @@ use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 use function file_get_contents;
+use function scandir;
 use function sprintf;
 
 #[CoversClass(VerifyCommand::class)]
@@ -230,6 +231,16 @@ final class PipelineTest extends TestCase
         $process = $project->run('pre-commit');
 
         Assert::assertSame(0, $process->getExitCode(), $process->getErrorOutput());
+    }
+
+    #[TestDox('pre-commit removes its scratch index, leaving only the stamp under var/')]
+    public function testPreCommitRemovesItsScratchIndex(): void
+    {
+        $project = $this->project(['verify' => ['true']]);
+
+        $project->run('pre-commit');
+
+        Assert::assertSame(['.', '..', '.stamp-pre-commit'], scandir($project->path('var')));
     }
 
     #[TestDox('pre-commit runs verify again once a watched file changes')]
