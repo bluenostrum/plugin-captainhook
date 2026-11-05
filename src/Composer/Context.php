@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Bluenostrum\CaptainHook\Composer;
 
 use Bluenostrum\CaptainHook\Doctor;
-use Bluenostrum\CaptainHook\InvalidSettings;
 use Bluenostrum\CaptainHook\Pipelines;
 use Bluenostrum\CaptainHook\Plugins;
 use Bluenostrum\CaptainHook\Project;
 use Bluenostrum\CaptainHook\Settings;
+use Bluenostrum\Composer\InvalidSettings;
 use Composer\Composer;
 use Composer\Util\Platform;
 use RuntimeException;

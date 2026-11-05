@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Bluenostrum\CaptainHook\Tests;
 
 use Bluenostrum\CaptainHook\Doctor;
-use Bluenostrum\CaptainHook\InvalidSettings;
 use Bluenostrum\CaptainHook\Pipelines;
 use Bluenostrum\CaptainHook\Plugins;
 use Bluenostrum\CaptainHook\Project as Manifest;
 use Bluenostrum\CaptainHook\Settings;
+use Bluenostrum\Composer\InvalidSettings;
 use Composer\Json\JsonFile;
 use Composer\Repository\InstalledFilesystemRepository;
 use RuntimeException;

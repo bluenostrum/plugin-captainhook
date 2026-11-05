@@ -4,8 +4,73 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "453f03201766e4a2893f6a72c4c01d4f",
+    "content-hash": "d83d72b1336c9862d8158db93ffc82d7",
     "packages": [
+        {
+            "name": "bluenostrum/plugin-composer",
+            "version": "1.0.0",
+            "source": {
+                "type": "git",
+                "url": "git@github.com:bluenostrum/plugin-composer.git",
+                "reference": "100b3cca40a08318f1819b48f5fe8b56582b92d1"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/bluenostrum/plugin-composer/zipball/100b3cca40a08318f1819b48f5fe8b56582b92d1",
+                "reference": "100b3cca40a08318f1819b48f5fe8b56582b92d1",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.5.12"
+            },
+            "require-dev": {
+                "bluenostrum/plugin-captainhook": "^2.2.1",
+                "bluenostrum/plugin-dependency-analyser": "^2.1",
+                "bluenostrum/plugin-infection": "^2.0",
+                "bluenostrum/plugin-phpcs": "^2.0",
+                "bluenostrum/plugin-phpstan": "^2.3",
+                "bluenostrum/plugin-phpunit": "^1.0",
+                "bluenostrum/plugin-psalm": "^1.1",
+                "bluenostrum/plugin-rector": "^2.0",
+                "php-parallel-lint/php-parallel-lint": "^1.4",
+                "roave/security-advisories": "dev-latest"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-main": "1.x-dev"
+                },
+                "captainhook": {
+                    "config": "vendor/bluenostrum/plugin-captainhook/captainhook.json",
+                    "force-install": true
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Bluenostrum\\Composer\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Bluenostrum\\Composer\\Tests\\": "tests/"
+                }
+            },
+            "license": [
+                "proprietary"
+            ],
+            "authors": [
+                {
+                    "name": "Antonio del Olmo",
+                    "email": "adelolmo@bluenostrum.com"
+                }
+            ],
+            "description": "What every bluenostrum tool plugin shares: the project's composer.json and installed packages, the settings problems, and the paths every tool leaves alone",
+            "support": {
+                "source": "https://github.com/bluenostrum/plugin-composer/tree/1.0.0",
+                "issues": "https://github.com/bluenostrum/plugin-composer/issues"
+            },
+            "time": "2026-11-04T17:41:22+00:00"
+        },
         {
             "name": "captainhook/captainhook",
             "version": "5.29.2",

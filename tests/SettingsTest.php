@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Bluenostrum\CaptainHook\Tests;
 
-use Bluenostrum\CaptainHook\InvalidSettings;
 use Bluenostrum\CaptainHook\Project as Manifest;
 use Bluenostrum\CaptainHook\Settings;
+use Bluenostrum\Composer\InvalidSettings;
 use Override;
 use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -21,7 +21,6 @@ use function sprintf;
 use const JSON_THROW_ON_ERROR;
 
 #[CoversClass(Settings::class)]
-#[CoversClass(InvalidSettings::class)]
 final class SettingsTest extends TestCase
 {
     private const string AT = 'extra.bluenostrum.captainhook';

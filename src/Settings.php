@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bluenostrum\CaptainHook;
 
+use Bluenostrum\Composer\InvalidSettings;
+
 use function array_is_list;
 use function array_keys;
 use function in_array;
@@ -124,7 +126,11 @@ final class Settings
         $parsed = $settings->parse($project);
 
         if ($settings->problems !== []) {
-            throw InvalidSettings::of($project->file(), $settings->problems);
+            throw InvalidSettings::of(
+                $project->file(),
+                'holds settings the pipelines cannot run with',
+                $settings->problems,
+            );
         }
 
         return $parsed;

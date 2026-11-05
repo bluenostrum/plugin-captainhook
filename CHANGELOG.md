@@ -9,6 +9,13 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
 
 ## [Unreleased]
 
+### Changed
+
+- The package requires `bluenostrum/plugin-composer` and refuses malformed settings with its
+  `Bluenostrum\Composer\InvalidSettings`, the one exception every tool plugin throws, in place of
+  its own `Bluenostrum\CaptainHook\InvalidSettings`, which is removed. Every message stays as it
+  was.
+
 ## [2.2.1] - 2026-11-04
 
 ### Fixed
