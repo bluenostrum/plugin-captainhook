@@ -1,14 +1,12 @@
 {
   "permissions": {
     "allow": [
-      "Bash(bin/bluenostrum-dev:*)",
       "Bash(composer audit:*)",
       "Bash(composer coverage:*)",
       "Bash(composer deps:*)",
       "Bash(composer fix:*)",
       "Bash(composer lint:*)",
       "Bash(composer normalize:*)",
-      "Bash(composer phpcbf:*)",
       "Bash(composer phpcs:*)",
       "Bash(composer phpstan:*)",
       "Bash(composer phpunit:*)",
@@ -46,6 +44,7 @@
       "Bash(php:*)",
       "Bash(rector process:*)",
       "Bash(tail:*)",
+      "Bash(tests/Composer/run.php:*)",
       "Bash(tree:*)",
       "Bash(vendor/bin/phpcbf:*)",
       "Bash(vendor/bin/phpcs:*)",
