@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bluenostrum\CaptainHook;
 
+use Bluenostrum\Composer\Values;
 use JsonException;
 use RuntimeException;
 
@@ -61,7 +62,7 @@ final readonly class Project
             return true;
         }
 
-        $allowed = $this->map($this->config()['allow-plugins'] ?? null);
+        $allowed = Values::map($this->config()['allow-plugins'] ?? null);
 
         foreach (array_keys($allowed) as $pattern) {
             $regexp = '{^' . str_replace('\\*', '.*', preg_quote((string) $pattern)) . '$}i';
@@ -111,31 +112,31 @@ final readonly class Project
      */
     public function autoloadPaths(string $section): array
     {
-        $autoload = $this->map($this->composer[$section] ?? null);
+        $autoload = Values::map($this->composer[$section] ?? null);
 
         $paths = [];
 
         foreach (['psr-4', 'psr-0'] as $standard) {
-            foreach (array_map($this->strings(...), $this->map($autoload[$standard] ?? null)) as $directories) {
+            foreach (array_map(Values::strings(...), Values::map($autoload[$standard] ?? null)) as $directories) {
                 foreach ($directories as $directory) {
                     $paths[] = $directory;
                 }
             }
         }
 
-        return [...$paths, ...$this->strings($autoload['classmap'] ?? null)];
+        return [...$paths, ...Values::strings($autoload['classmap'] ?? null)];
     }
 
     /** @return array<mixed> what extra.bluenostrum holds */
     public function bluenostrum(): array
     {
-        return $this->map($this->extra()['bluenostrum'] ?? null);
+        return Values::map($this->extra()['bluenostrum'] ?? null);
     }
 
     /** @return array<mixed> */
     private function config(): array
     {
-        return $this->map($this->composer['config'] ?? null);
+        return Values::map($this->composer['config'] ?? null);
     }
 
     /** @return array<string> */
@@ -143,7 +144,7 @@ final readonly class Project
     {
         $constraints = [];
 
-        foreach ($this->map($section) as $package => $constraint) {
+        foreach (Values::map($section) as $package => $constraint) {
             if (! is_string($constraint)) {
                 continue;
             }
@@ -157,7 +158,7 @@ final readonly class Project
     /** @return array<mixed> */
     public function extra(): array
     {
-        return $this->map($this->composer['extra'] ?? null);
+        return Values::map($this->composer['extra'] ?? null);
     }
 
     public function file(): string
@@ -240,20 +241,14 @@ final readonly class Project
         return array_values($paths);
     }
 
-    /** @return array<mixed> the value when it is an array, else none */
-    private function map(mixed $value): array
-    {
-        return is_array($value) ? $value : [];
-    }
-
     public function minimumStability(): string|null
     {
-        return $this->string($this->composer['minimum-stability'] ?? null);
+        return Values::string($this->composer['minimum-stability'] ?? null);
     }
 
     public function name(): string|null
     {
-        return $this->string($this->composer['name'] ?? null);
+        return Values::string($this->composer['name'] ?? null);
     }
 
     /** A path as composer.json spells it, without "./" and a trailing slash: "./src/" is "src". */
@@ -281,7 +276,7 @@ final readonly class Project
     /** @return array<mixed> */
     public function scripts(): array
     {
-        return $this->map($this->composer['scripts'] ?? null);
+        return Values::map($this->composer['scripts'] ?? null);
     }
 
     /** What extra.bluenostrum.<key> holds, or null when composer.json sets nothing there. */
@@ -290,40 +285,9 @@ final readonly class Project
         return $this->bluenostrum()[$key] ?? null;
     }
 
-    /** The value when it is a string, else null. */
-    private function string(mixed $value): string|null
-    {
-        return is_string($value) ? $value : null;
-    }
-
-    /**
-     * The value when it is a string, its string items when it is an array, else none, so an
-     * entry of an unexpected shape is ignored rather than fatal.
-     *
-     * @return list<string>
-     */
-    private function strings(mixed $value): array
-    {
-        if (is_string($value)) {
-            return [$value];
-        }
-
-        $strings = [];
-
-        foreach ($this->map($value) as $item) {
-            if (! is_string($item)) {
-                continue;
-            }
-
-            $strings[] = $item;
-        }
-
-        return $strings;
-    }
-
     /** What config.vendor-dir holds, in the form it is written in; null when it is not set to a string. */
     public function vendorDirectory(): string|null
     {
-        return $this->string($this->config()['vendor-dir'] ?? null);
+        return Values::string($this->config()['vendor-dir'] ?? null);
     }
 }

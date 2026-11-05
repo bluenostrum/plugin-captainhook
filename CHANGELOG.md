@@ -21,6 +21,8 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
   `Bluenostrum\Composer\InvalidSettings`, the one exception every tool plugin throws, in place of
   its own `Bluenostrum\CaptainHook\InvalidSettings`, which is removed. Every message stays as it
   was.
+- `composer.json` and a plugin's declaration are read through `bluenostrum/plugin-composer`'s
+  `Values`, which needs `^1.1`, in place of the package's own copies; nothing read changes.
 - The stamp asks git which watched paths it ignores in one `git check-ignore --stdin -z` call,
   in place of one call per path.
 - `verify` keeps the last 256 KiB of each command's output for its report, not the whole output,

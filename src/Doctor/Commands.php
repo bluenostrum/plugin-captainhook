@@ -9,12 +9,12 @@ use Bluenostrum\CaptainHook\Pipelines;
 use Bluenostrum\CaptainHook\Plugins;
 use Bluenostrum\CaptainHook\Project;
 use Bluenostrum\CaptainHook\Settings;
+use Bluenostrum\Composer\Values;
 
 use function array_keys;
 use function array_unique;
 use function implode;
 use function in_array;
-use function is_array;
 use function is_string;
 use function preg_replace;
 use function sort;
@@ -51,7 +51,7 @@ final readonly class Commands
 
         $automatic = $pipelines->automatic();
 
-        $captainhook = self::map($project->settings(Settings::KEY));
+        $captainhook = Values::map($project->settings(Settings::KEY));
 
         foreach (['verify', 'ci'] as $key) {
             foreach (self::strings($captainhook[$key] ?? null) as $addition) {
@@ -83,7 +83,7 @@ final readonly class Commands
     {
         $known = [...self::KEYS, ...$plugins->settingsKeys()];
 
-        $ownKey = self::string(self::map($project->settings('plugin'))['settings'] ?? null);
+        $ownKey = Values::string(Values::map($project->settings('plugin'))['settings'] ?? null);
 
         if ($ownKey !== null) {
             $known[] = $ownKey;
@@ -108,12 +108,6 @@ final readonly class Commands
         }
 
         return $problems;
-    }
-
-    /** @return array<mixed> the value when it is an array, else none */
-    private static function map(mixed $value): array
-    {
-        return is_array($value) ? $value : [];
     }
 
     /** @return list<string> */
@@ -158,17 +152,12 @@ final readonly class Commands
         return $problems;
     }
 
-    private static function string(mixed $value): string|null
-    {
-        return is_string($value) ? $value : null;
-    }
-
-    /** @return list<string> the strings among a list; anything else is none */
+    /** @return list<string> the strings among a list; anything else, a lone string included, is none */
     private static function strings(mixed $value): array
     {
         $strings = [];
 
-        foreach (self::map($value) as $item) {
+        foreach (Values::map($value) as $item) {
             if (! is_string($item)) {
                 continue;
             }

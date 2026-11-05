@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Bluenostrum\CaptainHook;
 
+use Bluenostrum\Composer\Values;
 use Composer\Package\PackageInterface;
 
-use function is_array;
 use function is_string;
 use function str_starts_with;
 use function strlen;
@@ -47,12 +47,6 @@ final readonly class Plugin
         return $this->verify !== [] || $this->ci !== [];
     }
 
-    /** @return array<mixed> the value when it is an array, else none */
-    private static function map(mixed $value): array
-    {
-        return is_array($value) ? $value : [];
-    }
-
     /** What the package declares, or null when it is no bluenostrum plugin. */
     public static function of(PackageInterface $package): self|null
     {
@@ -62,7 +56,7 @@ final readonly class Plugin
             return null;
         }
 
-        $declaration = self::map(self::map($package->getExtra()['bluenostrum'] ?? null)[self::KEY] ?? null);
+        $declaration = Values::map(Values::map($package->getExtra()['bluenostrum'] ?? null)[self::KEY] ?? null);
 
         $settings = self::string($declaration['settings'] ?? null) ?? substr($name, strlen(self::PREFIX));
 
@@ -76,17 +70,20 @@ final readonly class Plugin
         );
     }
 
+    /** The value when it is a non-empty string, else null. */
     private static function string(mixed $value): string|null
     {
-        return is_string($value) && $value !== '' ? $value : null;
+        $string = Values::string($value);
+
+        return $string === '' ? null : $string;
     }
 
-    /** @return list<string> the strings of a declared list; anything else is none */
+    /** @return list<string> the non-empty strings of a declared list; anything else, a lone string included, is none */
     private static function strings(mixed $value): array
     {
         $strings = [];
 
-        foreach (self::map($value) as $item) {
+        foreach (Values::map($value) as $item) {
             if (! is_string($item) || $item === '') {
                 continue;
             }

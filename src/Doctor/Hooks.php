@@ -7,9 +7,9 @@ namespace Bluenostrum\CaptainHook\Doctor;
 use Bluenostrum\CaptainHook\Doctor;
 use Bluenostrum\CaptainHook\Plugins;
 use Bluenostrum\CaptainHook\Project;
+use Bluenostrum\Composer\Values;
 
 use function file_exists;
-use function is_array;
 use function sprintf;
 
 /**
@@ -25,13 +25,7 @@ final readonly class Hooks
     /** Whether extra.captainhook.config names the package's hook configuration. */
     private static function hooksFromThePackage(Project $project): bool
     {
-        return (self::map($project->extra()['captainhook'] ?? null)['config'] ?? null) === self::CONFIG;
-    }
-
-    /** @return array<mixed> the value when it is an array, else none */
-    private static function map(mixed $value): array
-    {
-        return is_array($value) ? $value : [];
+        return (Values::map($project->extra()['captainhook'] ?? null)['config'] ?? null) === self::CONFIG;
     }
 
     /** @return list<string> */
