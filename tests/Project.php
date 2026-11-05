@@ -37,9 +37,11 @@ use function is_string;
 use function json_encode;
 use function md5;
 use function mkdir;
+use function putenv;
 use function random_bytes;
 use function sort;
 use function sprintf;
+use function str_starts_with;
 use function strval;
 use function sys_get_temp_dir;
 use function trim;
@@ -102,6 +104,8 @@ final readonly class Project
     /** @param array<string, mixed> $composer merged over a composer.json that passes doctor */
     public function __construct(array $composer = [], bool $git = true)
     {
+        $this->forgetTheOuterRepository();
+
         $this->root = sprintf('%s/bluenostrum-dev-test-%s', sys_get_temp_dir(), bin2hex(random_bytes(8)));
 
         mkdir($this->root);
@@ -183,6 +187,21 @@ final readonly class Project
             ->problems();
 
         return $problems === [] ? '' : implode("\n", $problems) . "\n";
+    }
+
+    /**
+     * Drops the GIT_* variables a git hook exports, such as GIT_INDEX_FILE, so neither these tests
+     * nor the processes they start reach the repository whose hook runs them.
+     */
+    private function forgetTheOuterRepository(): void
+    {
+        foreach (array_keys(getenv()) as $name) {
+            if (! str_starts_with($name, 'GIT_')) {
+                continue;
+            }
+
+            putenv($name);
+        }
     }
 
     /**
