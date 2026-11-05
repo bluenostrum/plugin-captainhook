@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bluenostrum\CaptainHook\Composer;
 
+use Bluenostrum\CaptainHook\Interrupted;
 use Bluenostrum\CaptainHook\Runner;
 use Composer\Command\BaseCommand;
 use Override;
@@ -19,8 +20,9 @@ use const PHP_BINARY;
 
 /**
  * A command of the package: builds the context from the project Composer runs in, stops with
- * exit 2 when the settings are malformed or there is no project, and runs. doctor() names the
- * problems of the project and prints them; a tool runs through tool().
+ * exit 2 when the settings are malformed or there is no project, and runs, exiting 128 plus the
+ * signal's number when a signal interrupts its parallel run. doctor() names the problems of the
+ * project and prints them; a tool runs through tool().
  */
 abstract class PipelineCommand extends BaseCommand
 {
@@ -49,7 +51,11 @@ abstract class PipelineCommand extends BaseCommand
             return Command::INVALID;
         }
 
-        return $this->perform($context, $input);
+        try {
+            return $this->perform($context, $input);
+        } catch (Interrupted $interrupted) {
+            return $interrupted->getCode();
+        }
     }
 
     abstract protected function perform(Context $context, InputInterface $input): int;

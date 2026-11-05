@@ -8,9 +8,11 @@ use Symfony\Component\Process\Process;
 
 use function array_map;
 use function count;
+use function function_exists;
 use function fwrite;
 use function getenv;
 use function implode;
+use function microtime;
 use function sprintf;
 use function stream_isatty;
 
@@ -29,21 +31,30 @@ final readonly class Runner
 
     public const int RED = 31;
 
+    /**
+     * @param bool $trap Whether a parallel run takes HUP, INT and TERM itself, which needs pcntl,
+     *                   and so can start each command in a session of its own, out of the
+     *                   terminal's reach; without, the commands share PHP's process group, where
+     *                   Ctrl-C reaches them, and a stop reaches each command alone, not what it
+     *                   started
+     */
     public function __construct(
         private bool $colour,
         private bool $verbose,
+        private bool $trap,
     ) {
     }
 
     /**
      * Colours when stdout is a terminal and NO_COLOR is unset or empty; prints every log under
-     * VERIFY_VERBOSE=1.
+     * VERIFY_VERBOSE=1; traps signals when pcntl is there.
      */
     public static function fromEnvironment(): self
     {
         return new self(
             stream_isatty(STDOUT) && (getenv('NO_COLOR') === false || getenv('NO_COLOR') === ''),
             getenv('VERIFY_VERBOSE') === '1',
+            function_exists('pcntl_signal'),
         );
     }
 
@@ -57,13 +68,18 @@ final readonly class Runner
      * line per command in the order given, headed by [ok] or [fail] with its duration, as the
      * runner collected it, followed by the log of each failed command, its last Run::TAIL bytes. A
      * last line counts the failures and names the tools. Returns 1 when any command failed. When
-     * the run throws, every command still running is stopped.
+     * the run throws, every command still running is stopped, all at once: TERM to each, then KILL
+     * to what is left Run::GRACE seconds later. On HUP, INT or TERM a trapping runner sends TERM to
+     * every command's group at once, KILL on a further one, stops them as above once the command it
+     * waits for has ended, and throws Interrupted, the handlers it found back in place.
      *
      * @param list<Command> $commands
      */
     public function parallel(array $commands): int
     {
-        $runs = array_map(static fn (Command $command): Run => new Run($command), $commands);
+        $runs = array_map(fn (Command $command): Run => new Run($command, $this->trap), $commands);
+
+        $trap = $this->trap ? new Trap($runs) : null;
 
         try {
             foreach ($runs as $run) {
@@ -71,12 +87,22 @@ final readonly class Runner
             }
 
             foreach ($runs as $run) {
+                $trap?->check();
+
                 $run->wait();
             }
         } finally {
             foreach ($runs as $run) {
-                $run->stop();
+                $run->terminate();
             }
+
+            $deadline = microtime(true) + Run::GRACE;
+
+            foreach ($runs as $run) {
+                $run->kill($deadline);
+            }
+
+            $trap?->release();
         }
 
         $failed = [];

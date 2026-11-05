@@ -1,0 +1,34 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use Bluenostrum\CaptainHook\Command;
+use Bluenostrum\CaptainHook\Runner;
+use Symfony\Component\Process\Process;
+
+require dirname(__DIR__, 2) . '/vendor/autoload.php';
+
+$caught = [];
+
+foreach ([SIGINT, SIGTERM] as $signal) {
+    pcntl_signal($signal, static function (int $signal) use (&$caught): void {
+        $caught[] = $signal;
+    });
+}
+
+$status = new Runner(false, false, true)->parallel(array_map(Command::shell(...), array_slice($argv, 1)));
+
+foreach ([SIGINT, SIGTERM] as $signal) {
+    new Process(['kill', '-' . $signal, (string) getmypid()])->mustRun();
+}
+
+pcntl_signal_dispatch();
+
+fwrite(STDERR, sprintf("%d: %s, async %s\n", $status, implode(' ', $caught), pcntl_async_signals() ? 'on' : 'off'));
+
+new Process(['kill', '-' . SIGHUP, (string) getmypid()])->mustRun();
+
+pcntl_signal_dispatch();
+
+exit(0);

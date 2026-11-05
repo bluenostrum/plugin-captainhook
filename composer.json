@@ -33,6 +33,9 @@
         "symfony/console": "^8.1",
         "symfony/process": "^8.1"
     },
+    "suggest": {
+        "ext-pcntl": "Lets verify stop its commands, and what they started, on Ctrl-C"
+    },
     "repositories": [
         {
             "type": "composer",
@@ -78,6 +81,15 @@
                             "ramsey/conventional-commits"
                         ],
                         "reason": "captainhook.json names its commit-msg validator; no PHP code does."
+                    },
+                    {
+                        "errors": [
+                            "shadow-dependency"
+                        ],
+                        "extensions": [
+                            "ext-pcntl"
+                        ],
+                        "reason": "Optional: verify traps signals only where function_exists('pcntl_signal'), and the tests that need it require it."
                     }
                 ]
             },

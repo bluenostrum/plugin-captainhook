@@ -90,9 +90,15 @@ the plugins declare for `ci` alone (`infection`), mutation testing last. `pre-pu
 project's `pre-push` commands, or `verify`. `pre-commit` and `pre-push` fingerprint the watched
 paths with git, so outside a git work tree they exit 2 and run nothing.
 
-`verify` starts each command in a session of its own, through `setsid` or, where it is missing as
-on macOS, Perl's, so without a terminal; when the run fails to finish it stops each whole session,
-what the command started with it, TERM first and KILL 10 seconds later.
+Where PHP has the `pcntl` extension, `verify` starts each command in a session of its own, through
+`setsid` or, where it is missing as on macOS, Perl's, so without a terminal; when the run fails to
+finish it stops each whole session, what the command started with it, TERM first and KILL 10 seconds
+later. Since Ctrl-C then reaches only Composer, `verify` takes INT, TERM and HUP itself while it
+runs: it sends TERM to every session at once, KILL on a second signal, stops them as above, and
+exits with 128 plus the signal's number (130 for Ctrl-C), with Composer's own handlers back in
+place. Without `pcntl`, as in the official Docker PHP images, the commands run in Composer's process
+group, so Ctrl-C reaches them from the terminal as it reaches Composer, but when the run fails to
+finish only each command is stopped, not what it started.
 
 A project has PHP code when a `*.php` file sits under `src/` or an `autoload` (not
 `autoload-dev`) path.

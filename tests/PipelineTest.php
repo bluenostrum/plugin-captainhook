@@ -13,10 +13,12 @@ use Bluenostrum\CaptainHook\Runner;
 use Bluenostrum\CaptainHook\Stamp;
 use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\ExecutableFinder;
+use Symfony\Component\Process\Process;
 
 use function chmod;
 use function file_get_contents;
@@ -25,6 +27,7 @@ use function is_string;
 use function scandir;
 use function sprintf;
 use function str_repeat;
+use function trim;
 
 #[CoversClass(VerifyCommand::class)]
 #[CoversClass(CiCommand::class)]
@@ -151,6 +154,50 @@ final class PipelineTest extends TestCase
         );
 
         Assert::assertSame(self::SHARED, $project->logged());
+    }
+
+    #[RequiresPhpExtension('pcntl')]
+    #[TestDox('verify stops its commands and what they started on $signal, exiting $status')]
+    #[TestWith(['INT', 130])]
+    #[TestWith(['TERM', 143])]
+    #[TestWith(['HUP', 129])]
+    public function testCheckStopsItsCommandsOnASignal(string $signal, int $status): void
+    {
+        $project = $this->project([
+            'verify' => [
+                'sleep 30 & echo $! > child.part; mv child.part child;'
+                . ' echo $PPID > php.part; mv php.part php; wait',
+            ],
+        ]);
+
+        $process = $project->start('verify');
+
+        try {
+            $ready = new Process(
+                ['bash', '-c', 'for _ in $(seq 1000); do [ -e php ] && exit 0; sleep 0.01; done; exit 1'],
+                $project->root(),
+            );
+
+            Assert::assertSame(0, $ready->run(), $process->getErrorOutput() . $process->getOutput());
+
+            new Process(['kill', '-s', $signal, trim((string) file_get_contents($project->path('php')))])->mustRun();
+
+            Assert::assertSame($status, $process->wait(), $process->getErrorOutput() . $process->getOutput());
+
+            Assert::assertSame('', $process->getOutput());
+        } finally {
+            $process->stop(0);
+        }
+
+        $alive = new Process([
+            'bash',
+            '-c',
+            'for _ in $(seq 100); do kill -0 "$1" 2>/dev/null || exit 1; sleep 0.01; done; kill -KILL "$1"',
+            'alive',
+            trim((string) file_get_contents($project->path('child'))),
+        ]);
+
+        Assert::assertSame(1, $alive->run());
     }
 
     #[TestDox("ci runs verify's commands, the ci additions and the plugins' ci commands in order, and stops at a fail")]

@@ -36,6 +36,13 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
   whole group, TERM then KILL after 10 seconds, so what a command started, a tool behind
   `composer` or a background job of a shell line, no longer outlives it. The group comes from
   `setsid`, or from Perl where `setsid` is missing, as on macOS.
+- Ctrl-C, TERM or HUP during `verify` stop its commands again, now that they run outside the
+  terminal's process group: with `pcntl`, `verify` takes the signal, sends TERM to every command's
+  group at once and KILL on a second signal, stops them as on a failure, puts back the handlers
+  it found and exits with 128 plus the signal's number, where it used to die and leave every
+  command running. Without `pcntl` the commands stay in Composer's process group, where Ctrl-C
+  reaches them, and a failed run stops each command alone, as before the group stop. A failed run
+  also stops its commands all at once, in 10 seconds at most, not 10 seconds each.
 
 ## [2.2.1] - 2026-11-04
 

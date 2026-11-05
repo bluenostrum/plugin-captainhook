@@ -10,8 +10,10 @@ use function microtime;
 use function substr;
 
 /**
- * One command of a parallel run, in a process group of its own: its process, the last TAIL bytes
- * of the output it produced, in order, and how long it took as the runner observed it.
+ * One command of a parallel run: its process, the last TAIL bytes of the output it produced, in
+ * order, and how long it took as the runner observed it. It runs as the leader of a session of its
+ * own, so of a process group that stops with it, or, without one, in PHP's process group, where
+ * the terminal's signals reach it.
  *
  * @internal Not part of the package's API; the commands are.
  */
@@ -20,8 +22,8 @@ final class Run
     /** The bytes of a command's output a run keeps, from its end: what a failure report needs. */
     public const int TAIL = 262144;
 
-    /** The seconds a stopped command has after TERM before its group is killed. */
-    public const int GRACE = 10;
+    /** The seconds a stopped command has after TERM before it is killed. */
+    public const float GRACE = 10.0;
 
     /**
      * Runs its arguments as the leader of a new session, so of a new process group: through setsid
@@ -35,17 +37,60 @@ final class Run
 
     public private(set) string $log = '';
 
+    /** The process group signalled to stop the command, its id negated, for kill() to finish. */
+    private string|null $group = null;
+
+    private int|null $pid = null;
+
     private readonly Process $process;
 
     private float $started;
 
     private int $seconds = 0;
 
-    public function __construct(public readonly Command $command)
-    {
-        $this->process = new Process(['bash', '-c', self::GROUP, 'group', ...$command->argv], timeout: null);
+    public function __construct(
+        public readonly Command $command,
+        private readonly bool $session,
+    ) {
+        $this->process = new Process(
+            $session ? ['bash', '-c', self::GROUP, 'group', ...$command->argv] : $command->argv,
+            timeout: null,
+        );
 
         $this->started = microtime(true);
+    }
+
+    /**
+     * Sends the signal to a started command at once, by the id it was started with, without asking
+     * its process, which is what a signal handler may do: to its whole process group when it leads
+     * one, whose rest kill() then kills, else to it alone.
+     */
+    public function interrupt(string $signal): void
+    {
+        if ($this->pid === null) {
+            return;
+        }
+
+        if ($this->session) {
+            $this->group = '-' . $this->pid;
+        }
+
+        $this->signal($signal, $this->group ?? (string) $this->pid);
+    }
+
+    /**
+     * Once terminate() has sent TERM, gives the command until the deadline, a microtime, to exit,
+     * kills it when it has not, then kills what is left of its process group when it leads one.
+     */
+    public function kill(float $deadline): void
+    {
+        $this->process->stop($deadline - microtime(true));
+
+        if ($this->group === null) {
+            return;
+        }
+
+        $this->signal('KILL', $this->group);
     }
 
     public function passed(): bool
@@ -58,9 +103,10 @@ final class Run
         return $this->seconds;
     }
 
-    private function signal(string $signal, int $group): void
+    /** Sends the signal to a process id, or to a process group as its id negated. */
+    private function signal(string $signal, string $target): void
     {
-        new Process(['bash', '-c', 'kill -s "$1" -- "$2" 2>/dev/null', 'kill', $signal, '-' . $group])->run();
+        new Process(['bash', '-c', 'kill -s "$1" -- "$2" 2>/dev/null', 'kill', $signal, $target])->run();
     }
 
     public function start(): void
@@ -70,26 +116,21 @@ final class Run
         $this->process->start(function (string $type, string $data): void {
             $this->log = substr($this->log . $data, -self::TAIL);
         });
+
+        $this->pid = $this->process->getPid();
     }
 
     /**
-     * Stops the command when it is still running: TERM to its process group, then, once the
-     * command has exited or GRACE seconds have passed, KILL to whatever of the group is left. A
-     * finished command is left as it is.
+     * Sends TERM to the command, as interrupt() does, when it is still running; a finished command
+     * is left as it is, with whatever it left behind.
      */
-    public function stop(): void
+    public function terminate(): void
     {
-        $pid = $this->process->getPid();
-
-        if ($pid === null) {
+        if ($this->process->getPid() === null) {
             return;
         }
 
-        $this->signal('TERM', $pid);
-
-        $this->process->stop(self::GRACE);
-
-        $this->signal('KILL', $pid);
+        $this->interrupt('TERM');
     }
 
     public function wait(): void

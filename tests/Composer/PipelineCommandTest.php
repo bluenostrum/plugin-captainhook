@@ -26,6 +26,7 @@ use Composer\Util\Platform;
 use Override;
 use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -322,5 +323,16 @@ final class PipelineCommandTest extends TestCase
         $this->expectException(RuntimeException::class);
 
         Context::of($this->composer($project));
+    }
+
+    #[RequiresPhpExtension('pcntl')]
+    #[TestDox('verify exits 128 plus the number of the signal that interrupts its run, printing nothing')]
+    public function testVerifyExitsOnASignal(): void
+    {
+        $settings = ['verify' => ['kill -HUP $PPID; exec sleep 30']];
+
+        $project = new Project(['extra' => ['bluenostrum' => ['captainhook' => $settings]]]);
+
+        Assert::assertSame([129, ''], $this->perform(new VerifyCommand(), $project));
     }
 }

@@ -331,6 +331,27 @@ final readonly class Project
      */
     public function run(string $command, array $arguments = [], array $environment = []): Process
     {
+        $process = $this->start($command, $arguments, $environment);
+
+        $process->wait();
+
+        return $process;
+    }
+
+    /** Adds the path to git's index, so git tracks it without a commit. */
+    public function stage(string $path): void
+    {
+        $this->mustRun(['git', 'add', '--', $path]);
+    }
+
+    /**
+     * Starts a command of the package as run() runs it, without waiting for it.
+     *
+     * @param list<string>          $arguments
+     * @param array<string, string> $environment
+     */
+    public function start(string $command, array $arguments = [], array $environment = []): Process
+    {
         $path = getenv('PATH');
 
         $process = new Process(
@@ -348,15 +369,9 @@ final readonly class Project
             timeout: null,
         );
 
-        $process->run();
+        $process->start();
 
         return $process;
-    }
-
-    /** Adds the path to git's index, so git tracks it without a commit. */
-    public function stage(string $path): void
-    {
-        $this->mustRun(['git', 'add', '--', $path]);
     }
 
     /**
