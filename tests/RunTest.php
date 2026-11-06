@@ -23,7 +23,6 @@ use function array_slice;
 use function count;
 use function file_get_contents;
 use function getmypid;
-use function microtime;
 use function pcntl_async_signals;
 use function pcntl_signal;
 use function pcntl_signal_dispatch;
@@ -463,7 +462,7 @@ final class RunTest extends TestCase
 
         $run->terminate();
 
-        $run->kill(microtime(true) + 0.2);
+        $run->kill(Run::now() + 0.2);
 
         $this->assertDead(trim((string) file_get_contents($pid)));
     }
@@ -486,7 +485,7 @@ final class RunTest extends TestCase
         try {
             $run->terminate();
 
-            $run->kill(microtime(true) + Run::GRACE);
+            $run->kill(Run::now() + Run::GRACE);
 
             Assert::assertSame(0, new Process(['kill', '-0', $left])->run());
         } finally {
@@ -515,7 +514,7 @@ final class RunTest extends TestCase
 
         $run->terminate();
 
-        $run->kill(microtime(true) + Run::GRACE);
+        $run->kill(Run::now() + Run::GRACE);
 
         Assert::assertSame("term\n", file_get_contents($marker));
     }

@@ -12,7 +12,6 @@ use function function_exists;
 use function fwrite;
 use function getenv;
 use function implode;
-use function microtime;
 use function sprintf;
 use function stream_isatty;
 
@@ -96,7 +95,7 @@ final readonly class Runner
                 $run->terminate();
             }
 
-            $deadline = microtime(true) + Run::GRACE;
+            $deadline = Run::now() + Run::GRACE;
 
             foreach ($runs as $run) {
                 $run->kill($deadline);

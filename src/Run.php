@@ -6,7 +6,7 @@ namespace Bluenostrum\CaptainHook;
 
 use Symfony\Component\Process\Process;
 
-use function microtime;
+use function hrtime;
 use function substr;
 
 /**
@@ -57,7 +57,7 @@ final class Run
             timeout: null,
         );
 
-        $this->started = microtime(true);
+        $this->started = self::now();
     }
 
     /**
@@ -79,18 +79,24 @@ final class Run
     }
 
     /**
-     * Once terminate() has sent TERM, gives the command until the deadline, a microtime, to exit,
+     * Once terminate() has sent TERM, gives the command until the deadline, on the monotonic clock of now(), to exit,
      * kills it when it has not, then kills what is left of its process group when it leads one.
      */
     public function kill(float $deadline): void
     {
-        $this->process->stop($deadline - microtime(true));
+        $this->process->stop($deadline - self::now());
 
         if ($this->group === null) {
             return;
         }
 
         $this->signal('KILL', $this->group);
+    }
+
+    /** The seconds of a monotonic clock, for durations and deadlines; it has no date. */
+    public static function now(): float
+    {
+        return (float) hrtime(true) / 1e9;
     }
 
     public function passed(): bool
@@ -111,7 +117,7 @@ final class Run
 
     public function start(): void
     {
-        $this->started = microtime(true);
+        $this->started = self::now();
 
         $this->process->start(function (string $type, string $data): void {
             $this->log = substr($this->log . $data, -self::TAIL);
@@ -137,6 +143,6 @@ final class Run
     {
         $this->process->wait();
 
-        $this->seconds = (int) (microtime(true) - $this->started);
+        $this->seconds = (int) (self::now() - $this->started);
     }
 }

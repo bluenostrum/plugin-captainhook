@@ -29,13 +29,13 @@ use function explode;
 use function file_get_contents;
 use function file_put_contents;
 use function getenv;
+use function hash;
 use function implode;
 use function is_array;
 use function is_dir;
 use function is_file;
 use function is_string;
 use function json_encode;
-use function md5;
 use function mkdir;
 use function putenv;
 use function random_bytes;
@@ -218,7 +218,7 @@ final readonly class Project
         $packages = [];
 
         foreach ($plugins as $name => $declaration) {
-            $namespace = 'Fake' . md5($name);
+            $namespace = 'Fake' . hash('xxh3', $name);
 
             $packages[] = [
                 'name' => $name,

@@ -43,8 +43,8 @@ final class SettingsTest extends TestCase
 
         yield 'the old key is set, and keys no setting' => [
             [
-                'bluenostrum-dev' => ['verify' => []],
-                'bluenostrum' => ['captainhook' => ['verify' => [], 'checks' => [], 'watched' => []]],
+                'bluenostrum-dev' => ['verify' => self::none()],
+                'bluenostrum' => ['captainhook' => ['verify' => self::none(), 'checks' => [], 'watched' => []]],
             ],
             [
                 'extra.bluenostrum-dev moved to ' . self::AT . ': move the settings there.',
@@ -71,7 +71,7 @@ final class SettingsTest extends TestCase
         ];
 
         yield 'pre-push lists nothing' => [
-            ['bluenostrum' => ['captainhook' => ['verify' => [], 'ci' => [], 'pre-push' => []]]],
+            ['bluenostrum' => ['captainhook' => ['verify' => self::none(), 'ci' => [], 'pre-push' => []]]],
             [self::AT . '.pre-push must be a non-empty list of commands.'],
         ];
 
@@ -111,6 +111,17 @@ final class SettingsTest extends TestCase
             ['bluenostrum' => ['captainhook' => ['watch' => ['docs/', 5]]]],
             [self::AT . '.watch must hold paths only.'],
         ];
+    }
+
+    /**
+     * An empty list of commands for the `verify` setting, which is no TLS option: written as `[]`, the
+     * analysis takes it for the falsy value of Guzzle's `verify`.
+     *
+     * @return list<string>
+     */
+    private static function none(): array
+    {
+        return [];
     }
 
     /** @param array<string, mixed> $extra */
