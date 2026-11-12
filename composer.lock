@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b7b81504a56b15ba49e819d1a24dce5a",
+    "content-hash": "fe6416de4f0e0aa9efad037e91cd83c1",
     "packages": [
         {
             "name": "bluenostrum/plugin-composer",
@@ -3986,42 +3986,46 @@
         },
         {
             "name": "bluenostrum/plugin-phpunit",
-            "version": "1.1.1",
+            "version": "1.2.0",
             "source": {
                 "type": "git",
                 "url": "git@github.com:bluenostrum/plugin-phpunit.git",
-                "reference": "896dcc9211ce275549f7de36c39e3d099372e9af"
+                "reference": "704df660b203c9167a6d62e1f657ee3192aa2f52"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/bluenostrum/plugin-phpunit/zipball/896dcc9211ce275549f7de36c39e3d099372e9af",
-                "reference": "896dcc9211ce275549f7de36c39e3d099372e9af",
+                "url": "https://api.github.com/repos/bluenostrum/plugin-phpunit/zipball/704df660b203c9167a6d62e1f657ee3192aa2f52",
+                "reference": "704df660b203c9167a6d62e1f657ee3192aa2f52",
                 "shasum": ""
             },
             "require": {
-                "bluenostrum/plugin-composer": "^1.1",
+                "bluenostrum/plugin-composer": "^1.1.0",
                 "composer-plugin-api": "^2.6",
                 "ext-dom": "*",
+                "ext-libxml": "*",
                 "php": "^8.5.12",
                 "phpunit/phpunit": "^13.4.6"
             },
             "require-dev": {
-                "bluenostrum/plugin-captainhook": "^2.0",
-                "bluenostrum/plugin-dependency-analyser": "^2.1",
-                "bluenostrum/plugin-infection": "^2.0",
-                "bluenostrum/plugin-phpcs": "^2.0",
-                "bluenostrum/plugin-phpstan": "^2.0",
-                "bluenostrum/plugin-psalm": "^1.0",
-                "bluenostrum/plugin-rector": "^2.0",
+                "bluenostrum/plugin-captainhook": "^2.3.0",
+                "bluenostrum/plugin-dependency-analyser": "^2.2.1",
+                "bluenostrum/plugin-infection": "^2.0.1",
+                "bluenostrum/plugin-phpcs": "^2.1.1",
+                "bluenostrum/plugin-phpstan": "^2.5.0",
+                "bluenostrum/plugin-psalm": "^1.1.2",
+                "bluenostrum/plugin-rector": "^2.2.1",
                 "composer/composer": "^2.10",
                 "php-parallel-lint/php-parallel-lint": "^1.4",
                 "roave/security-advisories": "dev-latest",
-                "symfony/process": "^8.1"
+                "symfony/console": "^8.1.11"
             },
             "type": "composer-plugin",
             "extra": {
                 "bluenostrum": {
                     "captainhook": {
+                        "ci": [
+                            "composer coverage"
+                        ],
                         "verify": [
                             "composer phpunit"
                         ]
@@ -4040,6 +4044,9 @@
                         ]
                     },
                     "plugin": {
+                        "ci": [
+                            "coverage"
+                        ],
                         "settings": "phpunit",
                         "verify": [
                             "phpunit"
@@ -4083,10 +4090,10 @@
             ],
             "description": "The composer phpunit and coverage commands, running PHPUnit on the configuration every bluenostrum repository shares",
             "support": {
-                "source": "https://github.com/bluenostrum/plugin-phpunit/tree/1.1.1",
+                "source": "https://github.com/bluenostrum/plugin-phpunit/tree/1.2.0",
                 "issues": "https://github.com/bluenostrum/plugin-phpunit/issues"
             },
-            "time": "2026-11-05T13:56:43+00:00"
+            "time": "2026-11-12T15:59:59+00:00"
         },
         {
             "name": "bluenostrum/plugin-psalm",
@@ -8491,12 +8498,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/Roave/SecurityAdvisories.git",
-                "reference": "ab5f23bc1b9007cc45a78109bc1f499ca02588b3"
+                "reference": "9fb1049dda127f1732cac541e68f8e490db77825"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Roave/SecurityAdvisories/zipball/ab5f23bc1b9007cc45a78109bc1f499ca02588b3",
-                "reference": "ab5f23bc1b9007cc45a78109bc1f499ca02588b3",
+                "url": "https://api.github.com/repos/Roave/SecurityAdvisories/zipball/9fb1049dda127f1732cac541e68f8e490db77825",
+                "reference": "9fb1049dda127f1732cac541e68f8e490db77825",
                 "shasum": ""
             },
             "conflict": {
@@ -8650,9 +8657,9 @@
                 "contao-components/colorbox": ">=1,<1.6.4.3-dev",
                 "contao-components/mediaelement": ">=2.14.2,<2.21.1",
                 "contao/comments-bundle": ">=2,<5.3.50|>=5.4,<5.7.12",
-                "contao/contao": ">=3,<3.5.37|>=4,<5.3.50|>=5.4,<5.7.12",
+                "contao/contao": ">=3,<3.5.37|>=4,<5.3.54|>=5.4,<5.7.17|>=6,<6.0.6",
                 "contao/core": "<3.5.39",
-                "contao/core-bundle": "<5.3.50|>=5.4,<5.7.12",
+                "contao/core-bundle": "<5.3.54|>=5.4,<5.7.17|>=6,<6.0.6",
                 "contao/listing-bundle": ">=3,<=3.5.30|>=4,<4.4.8",
                 "contao/managed-edition": "<=1.5",
                 "contao/newsletter-bundle": ">=5,<5.3.50|>=5.4,<5.7.12",
@@ -8862,6 +8869,7 @@
                 "gp247/core": "<1.1.24",
                 "gree/jose": "<2.2.1",
                 "gregwar/rst": "<1.0.3",
+                "grpc/grpc": "<1.84.1",
                 "grumpydictator/firefly-iii": "<=6.6.2",
                 "gugoan/economizzer": "<=0.9.0.0-beta1",
                 "guzzlehttp/guzzle": "<7.15.2|>=8,<8.0.1",
@@ -9183,7 +9191,7 @@
                 "phpoffice/phpexcel": "<=1.8.2",
                 "phpoffice/phpspreadsheet": "<=1.30.6|>=2,<=2.1.18|>=2.2,<=2.4.7|>=3,<=3.10.7|>=4,<=5.9",
                 "phppgadmin/phppgadmin": "<=7.13",
-                "phpseclib/phpseclib": "<3.0.57|>=4,<4.0.1",
+                "phpseclib/phpseclib": "<3.0.58|>=4,<4.0.3",
                 "phpservermon/phpservermon": "<3.6",
                 "phpsysinfo/phpsysinfo": "<=3.4.5",
                 "phpunit/phpunit": "<8.5.52|>=9,<9.6.33|>=10,<10.5.62|>=11,<11.5.50|>=12,<12.5.8|>=12.5.21,<12.5.22|>=13.1.5,<13.1.6|>=13.4,<13.4.4",
@@ -9660,7 +9668,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-10T20:14:47+00:00"
+            "time": "2026-11-12T14:42:16+00:00"
         },
         {
             "name": "sanmai/di-container",
