@@ -6,6 +6,7 @@ namespace Bluenostrum\CaptainHook;
 
 use Symfony\Component\Process\Process;
 
+use function fdiv;
 use function hrtime;
 use function substr;
 
@@ -96,7 +97,7 @@ final class Run
     /** The seconds of a monotonic clock, for durations and deadlines; it has no date. */
     public static function now(): float
     {
-        return (float) hrtime(true) / 1e9;
+        return fdiv(hrtime(true), 1e9);
     }
 
     public function passed(): bool
