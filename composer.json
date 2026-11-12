@@ -13,9 +13,9 @@
         "php": "^8.5.12",
         "composer-plugin-api": "^2.6",
         "bluenostrum/plugin-composer": "^1.1.0",
-        "captainhook/captainhook-phar": "^5.29",
-        "captainhook/plugin-composer": "^5.3",
-        "ergebnis/composer-normalize": "^2.56",
+        "captainhook/captainhook-phar": "^5.29.2",
+        "captainhook/plugin-composer": "^5.3.3",
+        "ergebnis/composer-normalize": "^2.56.1",
         "ramsey/conventional-commits": "^1.7"
     },
     "require-dev": {
@@ -26,12 +26,12 @@
         "bluenostrum/plugin-phpunit": "^1.1.1",
         "bluenostrum/plugin-psalm": "^1.1.2",
         "bluenostrum/plugin-rector": "^2.2.1",
-        "composer/composer": "^2.10",
+        "composer/composer": "^2.11.2",
         "composer/xdebug-handler": "^3.0.5",
         "php-parallel-lint/php-parallel-lint": "^1.4",
         "roave/security-advisories": "dev-latest",
-        "symfony/console": "^8.1",
-        "symfony/process": "^8.1"
+        "symfony/console": "^8.1.11",
+        "symfony/process": "^8.1.10"
     },
     "suggest": {
         "ext-pcntl": "Lets verify stop its commands, and what they started, on Ctrl-C"
