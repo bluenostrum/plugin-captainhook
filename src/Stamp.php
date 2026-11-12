@@ -4,26 +4,24 @@ declare(strict_types=1);
 
 namespace Bluenostrum\CaptainHook;
 
+use Composer\IO\IOInterface;
 use Symfony\Component\Process\Process;
 
 use function array_diff;
 use function array_values;
+use function bin2hex;
 use function explode;
 use function file_get_contents;
 use function file_put_contents;
-use function fwrite;
 use function implode;
 use function is_dir;
 use function is_file;
 use function mkdir;
+use function random_bytes;
 use function rtrim;
 use function sprintf;
-use function tempnam;
 use function trim;
 use function unlink;
-
-use const STDERR;
-use const STDOUT;
 
 /**
  * Runs a pipeline unless the watched paths are in the same state as when it last succeeded. The
@@ -42,13 +40,14 @@ final readonly class Stamp
 {
     public function __construct(
         private string $root,
-        private Runner $runner,
+        private IOInterface $io,
     ) {
     }
 
     /**
      * The git tree hash of the watched paths' working-tree content, less the paths git ignores,
-     * since git refuses to add an ignored path named outright; null when it cannot be built.
+     * since git refuses to add an ignored path named outright; null when git cannot add them, a
+     * file it may not read among them.
      *
      * @param list<string> $watched
      */
@@ -56,31 +55,19 @@ final readonly class Stamp
     {
         $paths = array_values(array_diff($watched, $this->ignored($watched)));
 
-        $index = tempnam($this->root . '/var', 'index');
-
-        if ($index === false) {
-            return null;
-        }
+        $index = ['GIT_INDEX_FILE' => sprintf('%s/var/index-%s', $this->root, bin2hex(random_bytes(8)))];
 
         try {
-            unlink($index);
+            if ($this->git(['add', '--all', '--', ...$paths], $index)->run() !== 0) {
+                return null;
+            }
 
-            $added = $this->git(['add', '--all', '--', ...$paths], ['GIT_INDEX_FILE' => $index]);
-
-            $tree = $added->getExitCode() === 0 ? $this->git(['write-tree'], ['GIT_INDEX_FILE' => $index]) : null;
+            return trim($this->git(['write-tree'], $index)->mustRun()->getOutput());
         } finally {
-            if (is_file($index)) {
-                unlink($index);
+            if (is_file($index['GIT_INDEX_FILE'])) {
+                unlink($index['GIT_INDEX_FILE']);
             }
         }
-
-        if (! $tree instanceof Process || $tree->getExitCode() !== 0) {
-            return null;
-        }
-
-        $fingerprint = trim($tree->getOutput());
-
-        return $fingerprint === '' ? null : $fingerprint;
     }
 
     /**
@@ -89,16 +76,12 @@ final readonly class Stamp
      */
     private function git(array $arguments, array $environment = [], string|null $input = null): Process
     {
-        $process = new Process(['git', ...$arguments], $this->root, $environment, $input, timeout: null);
-
-        $process->run();
-
-        return $process;
+        return new Process(['git', ...$arguments], $this->root, $environment, $input, timeout: null);
     }
 
     /**
      * The watched paths git ignores, asked in one call with every path NUL-terminated, so a name
-     * may hold any character; none when nothing is watched.
+     * may hold any character.
      *
      * @param list<string> $watched
      *
@@ -106,13 +89,11 @@ final readonly class Stamp
      */
     private function ignored(array $watched): array
     {
-        if ($watched === []) {
-            return [];
-        }
+        $process = $this->git(['check-ignore', '--stdin', '-z'], input: implode("\0", $watched) . "\0");
 
-        $output = $this->git(['check-ignore', '--stdin', '-z'], input: implode("\0", $watched) . "\0")->getOutput();
+        $process->run();
 
-        return explode("\0", rtrim($output, "\0"));
+        return explode("\0", rtrim($process->getOutput(), "\0"));
     }
 
     /**
@@ -121,8 +102,12 @@ final readonly class Stamp
      */
     public function run(string $name, array $watched, callable $pipeline): int
     {
-        if (trim($this->git(['rev-parse', '--is-inside-work-tree'])->getOutput()) !== 'true') {
-            fwrite(STDERR, sprintf("%s needs a git work tree; run it from the project root.\n", $name));
+        $workTree = $this->git(['rev-parse', '--is-inside-work-tree']);
+
+        $workTree->run();
+
+        if (trim($workTree->getOutput()) !== 'true') {
+            $this->io->writeError(sprintf('%s needs a git work tree; run it from the project root.', $name));
 
             return 2;
         }
@@ -134,7 +119,7 @@ final readonly class Stamp
         $fingerprint = $this->fingerprint($watched);
 
         if ($fingerprint === null) {
-            fwrite(STDERR, sprintf("%s could not fingerprint the watched paths.\n", $name));
+            $this->io->writeError(sprintf('%s could not fingerprint the watched paths.', $name));
 
             return 2;
         }
@@ -142,10 +127,9 @@ final readonly class Stamp
         $stamp = sprintf('%s/var/.stamp-%s', $this->root, $name);
 
         if (is_file($stamp) && file_get_contents($stamp) === $fingerprint) {
-            fwrite(STDOUT, $this->runner->paint(
-                Runner::GREEN,
-                sprintf('No changes since the last successful %s run; skipping.', $name),
-            ) . "\n");
+            $this->io->write(
+                sprintf('<info>No changes since the last successful %s run; skipping.</info>', $name),
+            );
 
             return 0;
         }

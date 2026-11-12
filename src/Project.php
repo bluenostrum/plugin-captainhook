@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Bluenostrum\CaptainHook;
 
 use Bluenostrum\Composer\Values;
+use DirectoryIterator;
 use JsonException;
 use RuntimeException;
+use UnexpectedValueException;
 
 use function array_keys;
 use function array_map;
@@ -22,7 +24,6 @@ use function json_decode;
 use function preg_match;
 use function preg_quote;
 use function rtrim;
-use function scandir;
 use function sprintf;
 use function str_ends_with;
 use function str_replace;
@@ -170,6 +171,8 @@ final readonly class Project
      * Whether a *.php file sits under src/ or an autoload (not autoload-dev) path: the tool
      * plugins, configurations and mutation testing apply only then. src/ counts on its own, so
      * dropping the autoload entry does not switch the checks off.
+     *
+     * @throws UnexpectedValueException When it may not read a directory under one of them.
      */
     public function hasPhpCode(): bool
     {
@@ -180,7 +183,7 @@ final readonly class Project
                 return true;
             }
 
-            if (is_dir($path) && self::holdsPhp($path)) {
+            if (is_dir($path) && $this->holdsPhp($path)) {
                 return true;
             }
         }
@@ -188,23 +191,23 @@ final readonly class Project
         return false;
     }
 
-    /** Whether a *.php file sits anywhere below the directory. */
-    private static function holdsPhp(string $directory): bool
+    /**
+     * Whether a *.php file sits anywhere below the directory, through symbolic links.
+     *
+     * @throws UnexpectedValueException When it may not read a directory.
+     */
+    private function holdsPhp(string $directory): bool
     {
-        $entries = scandir($directory);
-
-        if ($entries === false) {
-            return false;
-        }
-
-        foreach ($entries as $entry) {
-            if ($entry === '.' || $entry === '..') {
+        foreach (new DirectoryIterator($directory) as $entry) {
+            if ($entry->isDot()) {
                 continue;
             }
 
-            $path = $directory . '/' . $entry;
+            $php = $entry->isDir()
+                ? $this->holdsPhp($entry->getPathname())
+                : str_ends_with($entry->getFilename(), '.php');
 
-            if (is_dir($path) ? self::holdsPhp($path) : str_ends_with($entry, '.php')) {
+            if ($php) {
                 return true;
             }
         }

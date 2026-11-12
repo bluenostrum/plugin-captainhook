@@ -88,7 +88,12 @@ check, such as fixtures or generated files, each group with its reason: every to
 `ci` runs `verify`'s commands one after another, then the project's `ci` additions, then the commands
 the plugins declare for `ci` alone (`infection`), mutation testing last. `pre-push` runs the
 project's `pre-push` commands, or `verify`. `pre-commit` and `pre-push` fingerprint the watched
-paths with git, so outside a git work tree they exit 2 and run nothing.
+paths with git, so outside a git work tree, or with a watched file git cannot read, they exit 2
+and run nothing.
+
+A command run one after another prints straight through, on the terminal when there is one, with
+no time limit: Composer's `process-timeout` does not apply. `verify`'s report is coloured when
+Composer's output is, as `--ansi`, `--no-ansi` and `NO_COLOR` decide.
 
 Where PHP has the `pcntl` extension, `verify` starts each command in a session of its own, through
 `setsid` or, where it is missing as on macOS, Perl's, so without a terminal; when the run fails to

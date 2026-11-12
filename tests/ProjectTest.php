@@ -16,6 +16,7 @@ use RuntimeException;
 
 use function json_encode;
 use function sprintf;
+use function symlink;
 
 use const JSON_THROW_ON_ERROR;
 
@@ -235,6 +236,18 @@ final class ProjectTest extends TestCase
         }
 
         Assert::assertSame($expected, $this->manifest($composer)->hasPhpCode());
+    }
+
+    #[TestDox('A project has PHP code a link under src/ reaches')]
+    public function testHasPhpCodeThroughALink(): void
+    {
+        $this->directory->write('resources/Thing.php', '<?php');
+
+        $this->directory->write('src/README.md', '');
+
+        symlink($this->directory->path('resources'), $this->directory->path('src/Linked'));
+
+        Assert::assertTrue($this->manifest([])->hasPhpCode());
     }
 
     #[TestDox('The lint paths are the autoload paths and conventional directories that exist, each once')]

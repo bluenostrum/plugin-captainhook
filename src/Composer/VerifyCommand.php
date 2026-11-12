@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bluenostrum\CaptainHook\Composer;
 
-use Bluenostrum\CaptainHook\Runner;
 use Override;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputInterface;
@@ -26,6 +25,6 @@ final class VerifyCommand extends PipelineCommand
             return 1;
         }
 
-        return Runner::fromEnvironment()->parallel($context->pipelines->verify());
+        return $this->runner()->parallel($context->pipelines->verify());
     }
 }

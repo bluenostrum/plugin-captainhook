@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Bluenostrum\CaptainHook\Composer;
 
+use Bluenostrum\CaptainHook\Executor;
 use Bluenostrum\CaptainHook\Interrupted;
 use Bluenostrum\CaptainHook\Runner;
 use Composer\Command\BaseCommand;
+use Composer\Util\ProcessExecutor;
 use Override;
 use RuntimeException;
 use Symfony\Component\Console\Command\Command;
@@ -26,6 +28,15 @@ use const PHP_BINARY;
  */
 abstract class PipelineCommand extends BaseCommand
 {
+    /**
+     * @param ProcessExecutor|null $executor What runs a step straight through; Composer's own, without
+     *                                       its process-timeout and writing to the IO, when null
+     */
+    public function __construct(private readonly ProcessExecutor|null $executor = null)
+    {
+        parent::__construct();
+    }
+
     /**
      * Prints each problem doctor finds on stderr, one per line; true when there is none.
      */
@@ -60,19 +71,24 @@ abstract class PipelineCommand extends BaseCommand
 
     abstract protected function perform(Context $context, InputInterface $input): int;
 
+    /** What runs the command's steps, reporting to its IO. */
+    protected function runner(): Runner
+    {
+        return Runner::fromEnvironment($this->getIO(), $this->executor ?? new Executor($this->getIO()));
+    }
+
     /**
      * Runs a tool Composer installed, through PHP, with its output straight through; fails naming
      * the package to require when the tool is missing.
      *
-     * @param list<string>          $arguments
-     * @param array<string, string> $environment
+     * @param list<string> $arguments
      */
-    protected function tool(Context $context, string $name, string $package, array $arguments, array $environment): int
+    protected function tool(Context $context, string $name, string $package, array $arguments): int
     {
         $executable = $context->tool($name);
 
         if (is_file($executable)) {
-            return Runner::passthrough([PHP_BINARY, $executable, ...$arguments], $environment);
+            return $this->runner()->passthrough([PHP_BINARY, $executable, ...$arguments]);
         }
 
         $this->getIO()->writeError(

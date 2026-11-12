@@ -4,15 +4,29 @@ declare(strict_types=1);
 
 namespace Bluenostrum\CaptainHook\Tests;
 
-use Bluenostrum\CaptainHook\Doctor;
-use Bluenostrum\CaptainHook\Pipelines;
-use Bluenostrum\CaptainHook\Plugins;
-use Bluenostrum\CaptainHook\Project as Manifest;
-use Bluenostrum\CaptainHook\Settings;
-use Bluenostrum\Composer\InvalidSettings;
+use Bluenostrum\CaptainHook\Composer\CiCommand;
+use Bluenostrum\CaptainHook\Composer\DoctorCommand;
+use Bluenostrum\CaptainHook\Composer\FixCommand;
+use Bluenostrum\CaptainHook\Composer\LintCommand;
+use Bluenostrum\CaptainHook\Composer\PreCommitCommand;
+use Bluenostrum\CaptainHook\Composer\PrePushCommand;
+use Bluenostrum\CaptainHook\Composer\VerifyCommand;
+use Composer\Composer;
+use Composer\Config;
+use Composer\EventDispatcher\EventDispatcher;
+use Composer\IO\BufferIO;
+use Composer\IO\IOInterface;
 use Composer\Json\JsonFile;
+use Composer\Package\RootPackage;
+use Composer\Repository\InstalledArrayRepository;
 use Composer\Repository\InstalledFilesystemRepository;
+use Composer\Repository\RepositoryManager;
+use Composer\Util\HttpDownloader;
+use Composer\Util\Platform;
+use InvalidArgumentException;
 use RuntimeException;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\NullOutput;
 use Symfony\Component\Process\Process;
 
 use function array_combine;
@@ -24,12 +38,13 @@ use function array_map;
 use function array_unique;
 use function array_values;
 use function bin2hex;
+use function chdir;
 use function dirname;
 use function explode;
 use function file_get_contents;
 use function file_put_contents;
+use function getcwd;
 use function getenv;
-use function hash;
 use function implode;
 use function is_array;
 use function is_dir;
@@ -53,51 +68,16 @@ use const JSON_UNESCAPED_SLASHES;
 
 /**
  * A throwaway git repository with a composer.json, in which the tests run the package's commands
- * as a project runs "composer <command>": through tests/Composer/run.php, with tests/bin/composer
- * standing in for Composer, on the PATH and as COMPOSER_BINARY, so a pipeline logs what it would
- * run instead of running it. The project takes its hooks from the package, requires the shared
- * plugins and the tools, holds no PHP code and ignores var/ and vendor/, so doctor passes unless a
- * test says otherwise. Installed plugins are what the test writes to vendor/composer/installed.json.
- * With $git false the directory is no git work tree at all.
+ * in this process, as Composer runs them from the project root, with tests/bin/composer standing
+ * in for Composer, on the PATH and as COMPOSER_BINARY, so a pipeline logs what it would run instead
+ * of running it. The project takes its hooks from the package, requires the shared plugins and the
+ * tools, holds no PHP code and ignores var/ and vendor/, so doctor passes unless a test says
+ * otherwise. Installed plugins are what the test writes to vendor/composer/installed.json. With
+ * $git false the directory is no git work tree at all.
  */
 final readonly class Project
 {
-    private const string RUNNER = __DIR__ . '/Composer/run.php';
-
     private const string BIN = __DIR__ . '/bin';
-
-    /**
-     * The Composer plugin an installed package is, when Composer loads it: one of its own under the
-     * package's namespace, providing nothing, since Composer copies a plugin class's source from
-     * the package's autoload before it activates it.
-     */
-    private const string FAKE_PLUGIN = <<<'PHP'
-        <?php
-
-        declare(strict_types=1);
-
-        namespace %s;
-
-        use Composer\Composer;
-        use Composer\IO\IOInterface;
-        use Composer\Plugin\PluginInterface;
-
-        final class Plugin implements PluginInterface
-        {
-            public function activate(Composer $composer, IOInterface $io): void
-            {
-            }
-
-            public function deactivate(Composer $composer, IOInterface $io): void
-            {
-            }
-
-            public function uninstall(Composer $composer, IOInterface $io): void
-            {
-            }
-        }
-
-        PHP;
 
     private string $root;
 
@@ -121,7 +101,7 @@ final readonly class Project
 
     public function __destruct()
     {
-        new Process(['rm', '-rf', $this->root])->run();
+        new Process(['rm', '-rf', $this->root], sys_get_temp_dir())->run();
     }
 
     /**
@@ -162,31 +142,34 @@ final readonly class Project
     }
 
     /**
-     * What doctor prints for the project, computed in-process from the same objects the command
-     * builds (its composer.json, the plugins installed.json lists, its settings and pipelines), so
-     * the doctor's code runs where coverage and mutation testing see it: one problem per line, or
-     * the message that stops the command when the settings or the project are refused.
+     * Composer as it runs in the project: its configuration, with the tools under vendor/bin, and
+     * the packages vendor/composer/installed.json lists installed.
      */
-    public function doctor(): string
+    public function composerFor(IOInterface $io): Composer
     {
-        try {
-            $project = Manifest::at($this->root);
+        $config = new Config(false, $this->root);
 
-            $installed = $this->path('vendor/composer/installed.json');
+        $manager = new RepositoryManager($io, $config, new HttpDownloader($io, $config));
 
-            $plugins = is_file($installed)
-                ? Plugins::installed(new InstalledFilesystemRepository(new JsonFile($installed)))
-                : Plugins::none();
+        $installed = $this->path('vendor/composer/installed.json');
 
-            $settings = Settings::of($project);
-        } catch (InvalidSettings | RuntimeException $exception) {
-            return $exception->getMessage() . "\n";
-        }
+        $manager->setLocalRepository(
+            is_file($installed)
+                ? new InstalledFilesystemRepository(new JsonFile($installed))
+                : new InstalledArrayRepository(),
+        );
 
-        $problems = new Doctor($project, $plugins, new Pipelines($project, $plugins, $settings, 'composer'))
-            ->problems();
+        $composer = new Composer();
 
-        return $problems === [] ? '' : implode("\n", $problems) . "\n";
+        $composer->setConfig($config);
+
+        $composer->setRepositoryManager($manager);
+
+        $composer->setPackage(new RootPackage('acme/project', '1.0.0.0', '1.0.0'));
+
+        $composer->setEventDispatcher(new EventDispatcher($composer, $io));
+
+        return $composer;
     }
 
     /**
@@ -206,40 +189,24 @@ final readonly class Project
 
     /**
      * Installs plugins, as far as the commands see them: vendor/composer/installed.json lists each
-     * with what it declares under extra.bluenostrum.plugin, and each has its directory, which
-     * Composer checks before it counts a package as installed.
+     * with what it declares under extra.bluenostrum.plugin.
      *
      * @param array<string, array<string, mixed>> $plugins         each package's declaration, by name
-     * @param bool                                $composerPlugins whether Composer loads them, each as a
-     *                                                             plugin class of its own that does nothing
+     * @param bool                                $composerPlugins whether they are Composer plugins
      */
     public function install(array $plugins, bool $composerPlugins = false): void
     {
         $packages = [];
 
         foreach ($plugins as $name => $declaration) {
-            $namespace = 'Fake' . hash('xxh3', $name);
-
             $packages[] = [
                 'name' => $name,
                 'version' => '2.0.0',
                 'version_normalized' => '2.0.0.0',
                 'type' => $composerPlugins ? 'composer-plugin' : 'library',
-                'require' => $composerPlugins ? ['composer-plugin-api' => '^2.6'] : [],
-                'autoload' => ['psr-4' => [$namespace . '\\' => 'src/']],
-                'extra' => [
-                    'bluenostrum' => ['plugin' => $declaration],
-                    'class' => $namespace . '\\Plugin',
-                ],
+                'extra' => ['bluenostrum' => ['plugin' => $declaration]],
                 'install-path' => '../' . $name,
             ];
-
-            $this->write(sprintf('vendor/%s/src/Plugin.php', $name), sprintf(self::FAKE_PLUGIN, $namespace));
-
-            $this->write(
-                sprintf('vendor/%s/composer.json', $name),
-                json_encode(['name' => $name], JSON_THROW_ON_ERROR),
-            );
         }
 
         $this->write('vendor/composer/installed.json', json_encode(
@@ -341,56 +308,74 @@ final readonly class Project
     }
 
     /**
-     * Runs a command of the package from the project root, as "composer <command>" runs it, with
-     * the fake Composer standing in for Composer, no colours, and a root version Composer need not
-     * guess from git, and no COMPOSER of the caller pointing it at another manifest.
+     * Runs a command of the package in this process from the project root, as "composer <command>"
+     * runs it with the package installed: on the Composer composerFor() builds, the fake Composer on
+     * the PATH and as COMPOSER_BINARY, VERIFY_VERBOSE unset and the environment given, all put back
+     * afterwards with XDEBUG_MODE and the working directory, and the steps run straight through
+     * captured.
      *
-     * @param list<string>          $arguments
-     * @param array<string, string> $environment
+     * @param array<non-empty-string, string> $environment
      */
-    public function run(string $command, array $arguments = [], array $environment = []): Process
+    public function run(string $name, array $environment = []): Ran
     {
-        $process = $this->start($command, $arguments, $environment);
+        $executor = new CapturingExecutor();
 
-        $process->wait();
+        $command = match ($name) {
+            'verify' => new VerifyCommand($executor),
+            'ci' => new CiCommand($executor),
+            'pre-commit' => new PreCommitCommand($executor),
+            'pre-push' => new PrePushCommand($executor),
+            'doctor' => new DoctorCommand($executor),
+            'lint' => new LintCommand($executor),
+            'fix' => new FixCommand($executor),
+            default => throw new InvalidArgumentException(sprintf('The package has no command %s.', $name)),
+        };
 
-        return $process;
+        $io = new BufferIO();
+
+        $command->setIO($io);
+
+        $command->setComposer($this->composerFor($io));
+
+        $path = getenv('PATH');
+
+        $environment = [
+            'COMPOSER_BINARY' => self::BIN . '/composer',
+            'PATH' => self::BIN . ':' . (is_string($path) ? $path : ''),
+            'FAKE_COMPOSER_FAILS' => '',
+            'VERIFY_VERBOSE' => '',
+            ...$environment,
+        ];
+
+        $previous = ['XDEBUG_MODE' => Platform::getEnv('XDEBUG_MODE')];
+
+        foreach ($environment as $variable => $value) {
+            $previous[$variable] = Platform::getEnv($variable);
+
+            Platform::putEnv($variable, $value);
+        }
+
+        $directory = getcwd();
+
+        chdir($this->root);
+
+        try {
+            $status = $command->run(new ArrayInput([]), new NullOutput());
+        } finally {
+            chdir(is_string($directory) ? $directory : dirname(__DIR__));
+
+            foreach ($previous as $variable => $value) {
+                $value === false ? Platform::clearEnv($variable) : Platform::putEnv($variable, $value);
+            }
+        }
+
+        return new Ran($status, $io->getOutput(), $executor->output);
     }
 
     /** Adds the path to git's index, so git tracks it without a commit. */
     public function stage(string $path): void
     {
         $this->mustRun(['git', 'add', '--', $path]);
-    }
-
-    /**
-     * Starts a command of the package as run() runs it, without waiting for it.
-     *
-     * @param list<string>          $arguments
-     * @param array<string, string> $environment
-     */
-    public function start(string $command, array $arguments = [], array $environment = []): Process
-    {
-        $path = getenv('PATH');
-
-        $process = new Process(
-            [self::RUNNER, $command, ...$arguments],
-            $this->root,
-            [
-                'NO_COLOR' => '1',
-                'COMPOSER' => false,
-                'COMPOSER_BINARY' => self::BIN . '/composer',
-                'PATH' => self::BIN . ':' . (is_string($path) ? $path : ''),
-                'COMPOSER_ROOT_VERSION' => '1.0.0',
-                'FAKE_COMPOSER_FAILS' => '',
-                ...$environment,
-            ],
-            timeout: null,
-        );
-
-        $process->start();
-
-        return $process;
     }
 
     /**

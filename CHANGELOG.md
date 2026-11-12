@@ -9,6 +9,26 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
 
 ## [Unreleased]
 
+### Changed
+
+- The package requires `bluenostrum/plugin-phpunit` `^1.2` in development, so `composer ci` here
+  fails unless the tests cover every line of `src/` and `bin/hook-block-self-credit`; they do.
+- `bin/hook-block-self-credit` is a PHP script running `Bluenostrum\CaptainHook\SelfCredit`, in
+  place of a bash script calling `grep`: the same patterns, matched within a line and regardless of
+  case, the same messages and exit 2 on a block or a missing file. Run without a file, it fails with
+  a usage error.
+- `verify`'s report and the stamps' messages go through Composer's IO, and the report is coloured
+  when Composer's output is decorated (`--ansi`, `--no-ansi`, `NO_COLOR`), in place of when stdout
+  is a terminal and `NO_COLOR` is unset or empty.
+- `ci`, `pre-push`, `fix` and `lint` run their steps through Composer's process executor, on the
+  terminal when there is one, still without a time limit: Composer's `process-timeout` does not
+  apply. Each command takes an optional `ProcessExecutor`, so a test runs it in process and reads
+  what its steps print. The package's tests run every command in process, since coverage follows
+  no child process.
+- `doctor` and the pipelines still stop on a directory they cannot read under `src/` or an
+  `autoload` path, now with PHP's `UnexpectedValueException` naming it rather than Composer's error
+  from the warning `scandir()` raised.
+
 ## [2.3.0] - 2026-11-05
 
 ### Added

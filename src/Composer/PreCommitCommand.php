@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bluenostrum\CaptainHook\Composer;
 
-use Bluenostrum\CaptainHook\Runner;
 use Bluenostrum\CaptainHook\Stamp;
 use Override;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -20,9 +19,9 @@ final class PreCommitCommand extends PipelineCommand
     #[Override]
     protected function perform(Context $context, InputInterface $input): int
     {
-        $runner = Runner::fromEnvironment();
+        $runner = $this->runner();
 
-        return new Stamp($context->project->root, $runner)->run(
+        return new Stamp($context->project->root, $this->getIO())->run(
             'pre-commit',
             $context->pipelines->watch(),
             fn (): int => $this->doctor($context) ? $runner->parallel($context->pipelines->verify()) : 1,

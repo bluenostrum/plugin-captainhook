@@ -54,13 +54,13 @@ final class ToolCommandTest extends TestCase
     #[TestDox('fix passes with nothing to run when no fixer plugin is installed')]
     public function testFixPassesWithoutFixers(): void
     {
-        $process = $this->project()->run('fix');
+        $ran = $this->project()->run('fix');
 
-        Assert::assertSame(0, $process->getExitCode());
+        Assert::assertSame(0, $ran->status);
 
         Assert::assertSame(
             "Nothing to fix: neither bluenostrum/plugin-rector nor bluenostrum/plugin-phpcs is installed.\n",
-            $process->getOutput(),
+            $ran->output,
         );
     }
 
@@ -74,9 +74,9 @@ final class ToolCommandTest extends TestCase
             'bluenostrum/plugin-rector' => ['verify' => ['rector']],
         ]);
 
-        $process = $project->run('fix');
+        $ran = $project->run('fix');
 
-        Assert::assertSame(0, $process->getExitCode(), $process->getErrorOutput());
+        Assert::assertSame(0, $ran->status, $ran->output);
 
         Assert::assertSame("rector --fix\nphpcs --fix\n", $project->log());
     }
@@ -84,11 +84,11 @@ final class ToolCommandTest extends TestCase
     #[TestDox('lint passes a project with nothing to lint')]
     public function testLintPassesWithNoPaths(): void
     {
-        $process = $this->project()->run('lint');
+        $ran = $this->project()->run('lint');
 
-        Assert::assertSame(0, $process->getExitCode());
+        Assert::assertSame(0, $ran->status);
 
-        Assert::assertSame("Nothing to lint: the project declares no path that exists.\n", $process->getOutput());
+        Assert::assertSame("Nothing to lint: the project declares no path that exists.\n", $ran->output);
     }
 
     #[TestDox('lint runs parallel-lint over the autoload paths and conventional directories that exist')]
@@ -103,9 +103,9 @@ final class ToolCommandTest extends TestCase
             $project->write($file, '<?php');
         }
 
-        $process = $project->run('lint');
+        $ran = $project->run('lint');
 
-        Assert::assertSame(0, $process->getExitCode(), $process->getErrorOutput());
+        Assert::assertSame(0, $ran->status, $ran->output);
 
         Assert::assertSame("off: src tests bin public\n", file_get_contents($project->path('parallel-lint.log')));
     }
@@ -151,9 +151,9 @@ final class ToolCommandTest extends TestCase
             ],
         ]);
 
-        $process = $project->run('doctor');
+        $ran = $project->run('doctor');
 
-        Assert::assertSame(2, $process->getExitCode());
+        Assert::assertSame(2, $ran->status);
 
         Assert::assertSame(
             $project->path('composer.json') . " holds settings the pipelines cannot run with:\n"
@@ -162,7 +162,7 @@ final class ToolCommandTest extends TestCase
             . "- extra.bluenostrum.captainhook.ci must be a list of commands.\n"
             . "- extra.bluenostrum.captainhook.pre-push must be a non-empty list of commands.\n"
             . "- extra.bluenostrum.captainhook.watch must hold paths only.\n",
-            $process->getErrorOutput(),
+            $ran->output,
         );
     }
 
@@ -173,14 +173,14 @@ final class ToolCommandTest extends TestCase
 
         $project->write('public/index.php', '<?php');
 
-        $process = $project->run('lint');
+        $ran = $project->run('lint');
 
-        Assert::assertSame(1, $process->getExitCode());
+        Assert::assertSame(1, $ran->status);
 
         Assert::assertSame(
             $project->path('vendor/bin')
             . "/parallel-lint is missing: composer require --dev php-parallel-lint/php-parallel-lint.\n",
-            $process->getErrorOutput(),
+            $ran->output,
         );
     }
 }

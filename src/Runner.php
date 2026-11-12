@@ -4,19 +4,15 @@ declare(strict_types=1);
 
 namespace Bluenostrum\CaptainHook;
 
-use Symfony\Component\Process\Process;
+use Composer\IO\IOInterface;
+use Composer\Util\ProcessExecutor;
 
 use function array_map;
 use function count;
 use function function_exists;
-use function fwrite;
 use function getenv;
 use function implode;
 use function sprintf;
-use function stream_isatty;
-
-use const STDERR;
-use const STDOUT;
 
 /**
  * Runs the steps of a pipeline: every one at once with its output captured, or one after another
@@ -31,35 +27,31 @@ final readonly class Runner
     public const int RED = 31;
 
     /**
-     * @param bool $trap Whether a parallel run takes HUP, INT and TERM itself, which needs pcntl,
-     *                   and so can start each command in a session of its own, out of the
-     *                   terminal's reach; without, the commands share PHP's process group, where
-     *                   Ctrl-C reaches them, and a stop reaches each command alone, not what it
-     *                   started
+     * @param IOInterface     $io       Where the report goes, coloured when it is decorated
+     * @param ProcessExecutor $executor What runs a step straight through, on the terminal when there is one
+     * @param bool            $trap     Whether a parallel run takes HUP, INT and TERM itself, which needs pcntl,
+     *                                  and so can start each command in a session of its own, out of the
+     *                                  terminal's reach; without, the commands share PHP's process group, where
+     *                                  Ctrl-C reaches them, and a stop reaches each command alone, not what it
+     *                                  started
      */
     public function __construct(
-        private bool $colour,
+        private IOInterface $io,
+        private ProcessExecutor $executor,
         private bool $verbose,
         private bool $trap,
     ) {
     }
 
-    /**
-     * Colours when stdout is a terminal and NO_COLOR is unset or empty; prints every log under
-     * VERIFY_VERBOSE=1; traps signals when pcntl is there.
-     */
-    public static function fromEnvironment(): self
+    /** Prints every log under VERIFY_VERBOSE=1; traps signals when pcntl is there. */
+    public static function fromEnvironment(IOInterface $io, ProcessExecutor $executor): self
     {
-        return new self(
-            stream_isatty(STDOUT) && (getenv('NO_COLOR') === false || getenv('NO_COLOR') === ''),
-            getenv('VERIFY_VERBOSE') === '1',
-            function_exists('pcntl_signal'),
-        );
+        return new self($io, $executor, getenv('VERIFY_VERBOSE') === '1', function_exists('pcntl_signal'));
     }
 
-    public function paint(int $colour, string $text): string
+    private function paint(int $colour, string $text): string
     {
-        return $this->colour ? sprintf("\033[%dm%s\033[0m", $colour, $text) : $text;
+        return $this->io->isDecorated() ? sprintf("\033[%dm%s\033[0m", $colour, $text) : $text;
     }
 
     /**
@@ -108,7 +100,7 @@ final readonly class Runner
 
         foreach ($runs as $run) {
             if ($run->passed()) {
-                fwrite(STDOUT, sprintf(
+                $this->print(sprintf(
                     "%s   %s (%ds)\n",
                     $this->paint(self::GREEN, '[ok]'),
                     $run->command->label,
@@ -116,31 +108,31 @@ final readonly class Runner
                 ));
 
                 if ($this->verbose) {
-                    fwrite(STDOUT, $run->log);
+                    $this->print($run->log);
                 }
 
                 continue;
             }
 
-            fwrite(STDOUT, sprintf(
+            $this->print(sprintf(
                 "%s %s (%ds)\n",
                 $this->paint(self::RED, '[fail]'),
                 $run->command->label,
                 $run->seconds(),
             ));
 
-            fwrite(STDOUT, $run->log);
+            $this->print($run->log);
 
             $failed[] = $run->command->tool();
         }
 
         if ($failed === []) {
-            fwrite(STDOUT, $this->paint(self::GREEN, sprintf('All %d passed.', count($commands))) . "\n");
+            $this->print($this->paint(self::GREEN, sprintf('All %d passed.', count($commands))) . "\n");
 
             return 0;
         }
 
-        fwrite(STDOUT, $this->paint(
+        $this->print($this->paint(
             self::RED,
             sprintf('%d of %d failed: %s', count($failed), count($commands), implode(', ', $failed)),
         ) . "\n");
@@ -150,24 +142,19 @@ final readonly class Runner
 
     /**
      * Runs one process with its output straight through: on the terminal when there is one, else
-     * streamed.
+     * through the IO.
      *
-     * @param list<string>          $argv
-     * @param array<string, string> $environment
+     * @param non-empty-list<string> $argv
      */
-    public static function passthrough(array $argv, array $environment = []): int
+    public function passthrough(array $argv): int
     {
-        $process = new Process($argv, env: $environment, timeout: null);
+        return $this->executor->executeTty($argv);
+    }
 
-        if (Process::isTtySupported() && stream_isatty(STDOUT)) {
-            $process->setTty(true);
-
-            return $process->run();
-        }
-
-        return $process->run(static function (string $type, string $data): void {
-            fwrite($type === Process::ERR ? STDERR : STDOUT, $data);
-        });
+    /** Writes the text as it is, with no formatting and no newline added. */
+    private function print(string $text): void
+    {
+        $this->io->writeRaw($text, false);
     }
 
     /**
@@ -179,7 +166,7 @@ final readonly class Runner
     public function serial(array $commands): int
     {
         foreach ($commands as $command) {
-            $status = self::passthrough($command->argv);
+            $status = $this->passthrough($command->argv);
 
             if ($status !== 0) {
                 return $status;

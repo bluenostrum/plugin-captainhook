@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bluenostrum\CaptainHook\Composer;
 
 use Bluenostrum\CaptainHook\Command;
-use Bluenostrum\CaptainHook\Runner;
 use Override;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputInterface;
@@ -44,6 +43,6 @@ final class FixCommand extends PipelineCommand
         }
 
         // With nothing to run, the run passes.
-        return Runner::fromEnvironment()->serial($commands);
+        return $this->runner()->serial($commands);
     }
 }

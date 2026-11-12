@@ -5,6 +5,8 @@ declare(strict_types=1);
 
 use Bluenostrum\CaptainHook\Command;
 use Bluenostrum\CaptainHook\Runner;
+use Composer\IO\NullIO;
+use Composer\Util\ProcessExecutor;
 use Symfony\Component\Process\Process;
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
@@ -17,7 +19,8 @@ foreach ([SIGINT, SIGTERM] as $signal) {
     });
 }
 
-$status = new Runner(false, false, true)->parallel(array_map(Command::shell(...), array_slice($argv, 1)));
+$status = new Runner(new NullIO(), new ProcessExecutor(), false, true)
+    ->parallel(array_map(Command::shell(...), array_slice($argv, 1)));
 
 foreach ([SIGINT, SIGTERM] as $signal) {
     new Process(['kill', '-' . $signal, (string) getmypid()])->mustRun();

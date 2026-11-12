@@ -13,15 +13,8 @@ use Bluenostrum\CaptainHook\Composer\LintCommand;
 use Bluenostrum\CaptainHook\Composer\PipelineCommand;
 use Bluenostrum\CaptainHook\Composer\VerifyCommand;
 use Bluenostrum\CaptainHook\Tests\Project;
-use Composer\Composer;
-use Composer\Config;
-use Composer\EventDispatcher\EventDispatcher;
+use Bluenostrum\CaptainHook\Tests\Ran;
 use Composer\IO\BufferIO;
-use Composer\Package\Package;
-use Composer\Package\RootPackage;
-use Composer\Repository\InstalledArrayRepository;
-use Composer\Repository\RepositoryManager;
-use Composer\Util\HttpDownloader;
 use Composer\Util\Platform;
 use Override;
 use PHPUnit\Framework\Assert;
@@ -30,8 +23,6 @@ use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
-use Symfony\Component\Console\Input\ArrayInput;
-use Symfony\Component\Console\Output\NullOutput;
 
 use function array_map;
 use function array_slice;
@@ -39,6 +30,8 @@ use function chdir;
 use function file_get_contents;
 use function getcwd;
 use function is_string;
+use function mkdir;
+use function rmdir;
 use function sprintf;
 
 /**
@@ -62,52 +55,6 @@ final class PipelineCommandTest extends TestCase
     private string $directory = '';
 
     private string|false $binary = false;
-
-    /** Composer as it runs in the project: its configuration, with the tools under tools/, and the packages installed. */
-    private function composer(Project $project, Package ...$installed): Composer
-    {
-        $io = new BufferIO();
-
-        $config = new Config(false, $project->root());
-
-        $config->merge(['config' => ['bin-dir' => 'tools']]);
-
-        $manager = new RepositoryManager($io, $config, new HttpDownloader($io, $config));
-
-        $manager->setLocalRepository(new InstalledArrayRepository($installed));
-
-        $composer = new Composer();
-
-        $composer->setConfig($config);
-
-        $composer->setRepositoryManager($manager);
-
-        $composer->setPackage(new RootPackage('acme/project', '1.0.0.0', '1.0.0'));
-
-        $composer->setEventDispatcher(new EventDispatcher($composer, $io));
-
-        return $composer;
-    }
-
-    /**
-     * Runs the command in the project, as Composer would.
-     *
-     * @return array{int, string} its exit code and what it printed
-     */
-    private function perform(PipelineCommand $command, Project $project, Package ...$installed): array
-    {
-        chdir($project->root());
-
-        $io = new BufferIO();
-
-        $command->setComposer($this->composer($project, ...$installed));
-
-        $command->setIO($io);
-
-        $status = $command->run(new ArrayInput([]), new NullOutput());
-
-        return [$status, $io->getOutput()];
-    }
 
     #[Override]
     protected function setUp(): void
@@ -142,16 +89,17 @@ final class PipelineCommandTest extends TestCase
     {
         $project = new Project(['extra' => ['bluenostrum' => ['captainhook' => ['watch' => 'docs/']]]]);
 
-        Assert::assertSame(
-            [
+        Assert::assertEquals(
+            new Ran(
                 2,
                 sprintf(
                     "%s holds settings the pipelines cannot run with:\n- extra.bluenostrum.captainhook.watch must be"
                     . " a list of paths.\n",
                     $project->path('composer.json'),
                 ),
-            ],
-            $this->perform(new DoctorCommand(), $project),
+                '',
+            ),
+            $project->run('doctor'),
         );
     }
 
@@ -162,20 +110,20 @@ final class PipelineCommandTest extends TestCase
 
         $project->remove('composer.json');
 
-        [$status, $output] = $this->perform(new DoctorCommand(), $project);
-
-        Assert::assertSame(2, $status);
-
-        Assert::assertSame(
-            sprintf("No readable composer.json in %s; run it from the project root.\n", $project->root()),
-            $output,
+        Assert::assertEquals(
+            new Ran(
+                2,
+                sprintf("No readable composer.json in %s; run it from the project root.\n", $project->root()),
+                '',
+            ),
+            $project->run('doctor'),
         );
     }
 
     #[TestDox('doctor passes, printing nothing, on a project that keeps the standard')]
     public function testDoctorPasses(): void
     {
-        Assert::assertSame([0, ''], $this->perform(new DoctorCommand(), new Project()));
+        Assert::assertEquals(new Ran(0, '', ''), new Project()->run('doctor'));
     }
 
     #[TestDox('doctor, verify and ci fail on a project doctor refuses, naming each problem, before a tool runs')]
@@ -185,8 +133,8 @@ final class PipelineCommandTest extends TestCase
 
         $project->write('lib/Thing.txt', '');
 
-        foreach ([new DoctorCommand(), new VerifyCommand(), new CiCommand()] as $command) {
-            Assert::assertSame([1, self::LAYOUT . "\n"], $this->perform($command, $project));
+        foreach (['doctor', 'verify', 'ci'] as $command) {
+            Assert::assertEquals(new Ran(1, self::LAYOUT . "\n", ''), $project->run($command));
         }
 
         Assert::assertSame('', $project->log());
@@ -195,23 +143,21 @@ final class PipelineCommandTest extends TestCase
     #[TestDox('fix runs Rector, then PHP_CodeSniffer, each when its plugin is installed')]
     public function testFixRunsTheInstalledFixers(): void
     {
-        $phpcs = new Package('bluenostrum/plugin-phpcs', '2.0.0.0', '2.0.0');
-
-        $phpcs->setExtra(['bluenostrum' => ['plugin' => ['verify' => ['phpcs']]]]);
-
-        $rector = new Package('bluenostrum/plugin-rector', '2.0.0.0', '2.0.0');
-
-        $rector->setExtra(['bluenostrum' => ['plugin' => ['verify' => ['rector']]]]);
+        $phpcs = ['bluenostrum/plugin-phpcs' => ['verify' => ['phpcs']]];
 
         $both = new Project();
 
-        Assert::assertSame([0, ''], $this->perform(new FixCommand(), $both, $phpcs, $rector));
+        $both->install([...$phpcs, 'bluenostrum/plugin-rector' => ['verify' => ['rector']]]);
+
+        Assert::assertEquals(new Ran(0, '', ''), $both->run('fix'));
 
         Assert::assertSame("rector --fix\nphpcs --fix\n", $both->log());
 
         $phpcsOnly = new Project();
 
-        Assert::assertSame([0, ''], $this->perform(new FixCommand(), $phpcsOnly, clone $phpcs));
+        $phpcsOnly->install($phpcs);
+
+        Assert::assertEquals(new Ran(0, '', ''), $phpcsOnly->run('fix'));
 
         Assert::assertSame("phpcs --fix\n", $phpcsOnly->log());
     }
@@ -219,13 +165,17 @@ final class PipelineCommandTest extends TestCase
     #[TestDox('fix has nothing to do without the Rector and PHP_CodeSniffer plugins')]
     public function testFixWithoutThePlugins(): void
     {
-        $installed = new Package('bluenostrum/plugin-phpstan', '2.0.0.0', '2.0.0');
+        $project = new Project();
 
-        $installed->setExtra(['bluenostrum' => ['plugin' => ['verify' => ['phpstan']]]]);
+        $project->install(['bluenostrum/plugin-phpstan' => ['verify' => ['phpstan']]]);
 
-        Assert::assertSame(
-            [0, "Nothing to fix: neither bluenostrum/plugin-rector nor bluenostrum/plugin-phpcs is installed.\n"],
-            $this->perform(new FixCommand(), new Project(), $installed),
+        Assert::assertEquals(
+            new Ran(
+                0,
+                "Nothing to fix: neither bluenostrum/plugin-rector nor bluenostrum/plugin-phpcs is installed.\n",
+                '',
+            ),
+            $project->run('fix'),
         );
     }
 
@@ -239,13 +189,14 @@ final class PipelineCommandTest extends TestCase
         $project->write('public/index.php', '<?php');
 
         $project->write(
-            'tools/parallel-lint',
+            'vendor/bin/parallel-lint',
             "<?php\n"
             . "file_put_contents('lint.log', getenv('XDEBUG_MODE') . ' ' . implode(' ', array_slice(\$argv, 1)));\n"
+            . "echo 'linted';\n"
             . "exit(4);\n",
         );
 
-        Assert::assertSame([4, ''], $this->perform(new LintCommand(), $project));
+        Assert::assertEquals(new Ran(4, '', 'linted'), $project->run('lint'));
 
         Assert::assertSame('off bin public', file_get_contents($project->path('lint.log')));
     }
@@ -253,9 +204,9 @@ final class PipelineCommandTest extends TestCase
     #[TestDox('lint has nothing to do when the project declares no path that exists')]
     public function testLintWithoutPaths(): void
     {
-        Assert::assertSame(
-            [0, "Nothing to lint: the project declares no path that exists.\n"],
-            $this->perform(new LintCommand(), new Project()),
+        Assert::assertEquals(
+            new Ran(0, "Nothing to lint: the project declares no path that exists.\n", ''),
+            new Project()->run('lint'),
         );
     }
 
@@ -266,16 +217,17 @@ final class PipelineCommandTest extends TestCase
 
         $project->write('bin/tool', '<?php');
 
-        [$status, $output] = $this->perform(new LintCommand(), $project);
-
-        Assert::assertSame(1, $status);
-
-        Assert::assertSame(
-            sprintf(
-                "%s/tools/parallel-lint is missing: composer require --dev php-parallel-lint/php-parallel-lint.\n",
-                $project->root(),
+        Assert::assertEquals(
+            new Ran(
+                1,
+                sprintf(
+                    '%s/vendor/bin/parallel-lint is missing: composer require --dev'
+                    . " php-parallel-lint/php-parallel-lint.\n",
+                    $project->root(),
+                ),
+                '',
             ),
-            $output,
+            $project->run('lint'),
         );
     }
 
@@ -286,15 +238,17 @@ final class PipelineCommandTest extends TestCase
 
         chdir($project->root());
 
-        Assert::assertSame(self::FAKE_COMPOSER, Context::of($this->composer($project))->composer);
+        $composer = $project->composerFor(new BufferIO());
+
+        Assert::assertSame(self::FAKE_COMPOSER, Context::of($composer)->composer);
 
         Platform::putEnv('COMPOSER_BINARY', '');
 
-        Assert::assertSame('composer', Context::of($this->composer($project))->composer);
+        Assert::assertSame('composer', Context::of($composer)->composer);
 
         Platform::clearEnv('COMPOSER_BINARY');
 
-        $context = Context::of($this->composer($project));
+        $context = Context::of($composer);
 
         Assert::assertSame('composer', $context->composer);
 
@@ -306,7 +260,7 @@ final class PipelineCommandTest extends TestCase
             ),
         );
 
-        Assert::assertSame($project->root() . '/tools/phpstan', $context->tool('phpstan'));
+        Assert::assertSame($project->root() . '/vendor/bin/phpstan', $context->tool('phpstan'));
 
         Assert::assertSame($project->root(), $context->project->root);
     }
@@ -320,9 +274,31 @@ final class PipelineCommandTest extends TestCase
 
         chdir($project->root());
 
-        $this->expectException(RuntimeException::class);
+        $this->expectExceptionObject(new RuntimeException(
+            sprintf('No readable composer.json in %s; run it from the project root.', $project->root()),
+        ));
 
-        Context::of($this->composer($project));
+        Context::of($project->composerFor(new BufferIO()));
+    }
+
+    #[TestDox('The context is refused when the working directory is gone')]
+    public function testTheContextIsRefusedWithoutAWorkingDirectory(): void
+    {
+        $project = new Project();
+
+        $composer = $project->composerFor(new BufferIO());
+
+        mkdir($project->path('gone'));
+
+        chdir($project->path('gone'));
+
+        rmdir($project->path('gone'));
+
+        $this->expectExceptionObject(
+            new RuntimeException('The working directory is gone; run it from the project root.'),
+        );
+
+        Context::of($composer);
     }
 
     #[RequiresPhpExtension('pcntl')]
@@ -333,6 +309,6 @@ final class PipelineCommandTest extends TestCase
 
         $project = new Project(['extra' => ['bluenostrum' => ['captainhook' => $settings]]]);
 
-        Assert::assertSame([129, ''], $this->perform(new VerifyCommand(), $project));
+        Assert::assertEquals(new Ran(129, '', ''), $project->run('verify'));
     }
 }

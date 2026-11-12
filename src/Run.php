@@ -38,10 +38,21 @@ final class Run
 
     public private(set) string $log = '';
 
-    /** The process group signalled to stop the command, its id negated, for kill() to finish. */
-    private string|null $group = null;
+    /**
+     * What interrupt() signals, recorded at start: the command's process group, its id negated, in
+     * a session, else its process; nothing before it starts, or when it ended before start() could
+     * ask its id.
+     *
+     * @var list<string>
+     */
+    private array $targets = [];
 
-    private int|null $pid = null;
+    /**
+     * The process groups interrupt() signalled, for kill() to finish.
+     *
+     * @var list<string>
+     */
+    private array $groups = [];
 
     private readonly Process $process;
 
@@ -68,15 +79,11 @@ final class Run
      */
     public function interrupt(string $signal): void
     {
-        if ($this->pid === null) {
-            return;
+        foreach ($this->targets as $target) {
+            $this->signal($signal, $target);
         }
 
-        if ($this->session) {
-            $this->group = '-' . $this->pid;
-        }
-
-        $this->signal($signal, $this->group ?? (string) $this->pid);
+        $this->groups = $this->session ? $this->targets : [];
     }
 
     /**
@@ -87,11 +94,9 @@ final class Run
     {
         $this->process->stop($deadline - self::now());
 
-        if ($this->group === null) {
-            return;
+        foreach ($this->groups as $group) {
+            $this->signal('KILL', $group);
         }
-
-        $this->signal('KILL', $this->group);
     }
 
     /** The seconds of a monotonic clock, for durations and deadlines; it has no date. */
@@ -124,7 +129,9 @@ final class Run
             $this->log = substr($this->log . $data, -self::TAIL);
         });
 
-        $this->pid = $this->process->getPid();
+        $pid = $this->process->getPid();
+
+        $this->targets = $pid === null ? [] : [($this->session ? '-' : '') . $pid];
     }
 
     /**

@@ -9,6 +9,8 @@ use Bluenostrum\CaptainHook\Interrupted;
 use Bluenostrum\CaptainHook\Run;
 use Bluenostrum\CaptainHook\Runner;
 use Bluenostrum\CaptainHook\Trap;
+use Composer\IO\BufferIO;
+use Composer\Util\Platform;
 use Override;
 use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -16,6 +18,8 @@ use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Console\Formatter\OutputFormatter;
+use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Process\Exception\ProcessSignaledException;
 use Symfony\Component\Process\Process;
 
@@ -104,6 +108,12 @@ final class RunTest extends TestCase
         pcntl_async_signals($async);
     }
 
+    /** A runner reporting to a buffer, its steps straight through captured, not verbose. */
+    private function runner(bool $trap): Runner
+    {
+        return new Runner(new BufferIO(), new CapturingExecutor(), false, $trap);
+    }
+
     #[Override]
     protected function tearDown(): void
     {
@@ -127,7 +137,7 @@ final class RunTest extends TestCase
         $ready = $project->path('ready');
 
         try {
-            new Runner(false, false, true)->parallel([
+            $this->runner(true)->parallel([
                 Command::shell(sprintf(
                     "trap 'exit 0' TERM; until [ -e %s ]; do sleep 0.01; done; kill -INT \$PPID; %s",
                     $ready,
@@ -140,6 +150,25 @@ final class RunTest extends TestCase
         } catch (Interrupted $interrupted) {
             Assert::assertSame(130, $interrupted->getCode());
         }
+    }
+
+    #[TestDox('A parallel run colours its report on a decorated output')]
+    public function testAParallelRunColoursItsReportWhenDecorated(): void
+    {
+        $io = new BufferIO('', OutputInterface::VERBOSITY_NORMAL, new OutputFormatter(true));
+
+        $runner = new Runner($io, new CapturingExecutor(), false, false);
+
+        Assert::assertSame(0, $runner->parallel([Command::shell('true')]));
+
+        Assert::assertSame(1, $runner->parallel([Command::shell('true'), Command::shell('echo broken; exit 3')]));
+
+        Assert::assertSame(
+            "\033[32m[ok]\033[0m   true (0s)\n\033[32mAll 1 passed.\033[0m\n"
+            . "\033[32m[ok]\033[0m   true (0s)\n\033[31m[fail]\033[0m echo broken; exit 3 (0s)\nbroken\n"
+            . "\033[31m1 of 2 failed: echo\033[0m\n",
+            $io->getOutput(),
+        );
     }
 
     #[RequiresPhpExtension('pcntl')]
@@ -155,7 +184,7 @@ final class RunTest extends TestCase
         $this->handle(true);
 
         try {
-            new Runner(false, false, true)->parallel([
+            $this->runner(true)->parallel([
                 Command::shell(
                     sprintf('until [ -e %s ]; do sleep 0.01; done; kill -INT $PPID; exec sleep 30', $ready),
                 ),
@@ -192,7 +221,7 @@ final class RunTest extends TestCase
         $termed = $project->path('termed');
 
         try {
-            new Runner(false, false, true)->parallel([
+            $this->runner(true)->parallel([
                 Command::shell(sprintf(
                     "trap 'touch %1\$s' TERM; echo \$\$ > %2\$s; kill -INT \$PPID;"
                     . ' until [ -e %1$s ]; do sleep 0.01; done; kill -TERM $PPID; %3$s',
@@ -235,7 +264,7 @@ final class RunTest extends TestCase
         $pid = $project->path('pid');
 
         try {
-            new Runner(false, false, true)->parallel([
+            $this->runner(true)->parallel([
                 Command::shell(sprintf('until [ -s %1$s ]; do sleep 0.01; done; kill -KILL $$', $pid)),
                 Command::shell(sprintf(
                     "(trap '' TERM; exec sleep 30) & echo \$! > %1\$s.part; mv %1\$s.part %1\$s; wait",
@@ -258,7 +287,7 @@ final class RunTest extends TestCase
         $this->handle(false);
 
         try {
-            new Runner(false, false, true)->parallel([Command::shell('kill -KILL $$')]);
+            $this->runner(true)->parallel([Command::shell('kill -KILL $$')]);
 
             Assert::fail('The killed command should have made the run throw.');
         } catch (ProcessSignaledException) {
@@ -276,7 +305,7 @@ final class RunTest extends TestCase
         $pid = $project->path('pid');
 
         try {
-            new Runner(false, false, $trap)->parallel([
+            $this->runner($trap)->parallel([
                 Command::shell(sprintf('until [ -s %1$s ]; do sleep 0.01; done; kill -KILL $$', $pid)),
                 Command::shell(sprintf('echo $$ > %1$s.part; mv %1$s.part %1$s; exec sleep 30', $pid)),
             ]);
@@ -304,7 +333,7 @@ final class RunTest extends TestCase
         $two = $project->path('two');
 
         try {
-            new Runner(false, false, $trap)->parallel([
+            $this->runner($trap)->parallel([
                 Command::shell(sprintf('until [ -e %s ] && [ -e %s ]; do sleep 0.01; done; kill -KILL $$', $one, $two)),
                 Command::shell(sprintf($waiting, $one, $two)),
                 Command::shell(sprintf($waiting, $two, $one)),
@@ -366,6 +395,64 @@ final class RunTest extends TestCase
         Assert::assertTrue($shared->passed());
     }
 
+    #[TestDox('A runner from the environment prints a passing log under VERIFY_VERBOSE=$verbose: $_dataName')]
+    #[TestWith(
+        ['1', "[ok]   echo shown (0s)\nshown\nAll 1 passed.\n"],
+        'yes',
+    )]
+    #[TestWith(
+        ['true', "[ok]   echo shown (0s)\nAll 1 passed.\n"],
+        'no',
+    )]
+    #[TestWith(
+        ['', "[ok]   echo shown (0s)\nAll 1 passed.\n"],
+        'no, empty',
+    )]
+    public function testARunnerFromTheEnvironmentPrintsEveryLogWhenVerbose(string $verbose, string $report): void
+    {
+        $previous = Platform::getEnv('VERIFY_VERBOSE');
+
+        $io = new BufferIO();
+
+        Platform::putEnv('VERIFY_VERBOSE', $verbose);
+
+        try {
+            Runner::fromEnvironment($io, new CapturingExecutor())->parallel([Command::shell('echo shown')]);
+        } finally {
+            $previous === false ? Platform::clearEnv('VERIFY_VERBOSE') : Platform::putEnv('VERIFY_VERBOSE', $previous);
+        }
+
+        Assert::assertSame($report, $io->getOutput());
+    }
+
+    #[RequiresPhpExtension('pcntl')]
+    #[TestDox('A runner from the environment runs each command in a session of its own where pcntl is')]
+    public function testARunnerFromTheEnvironmentTrapsWithPcntl(): void
+    {
+        $io = new BufferIO();
+
+        Assert::assertSame(
+            1,
+            Runner::fromEnvironment($io, new CapturingExecutor())->parallel([Command::shell(self::SAME_GROUP)]),
+        );
+    }
+
+    #[TestDox('A run not started yet takes no signal, and runs as usual once started')]
+    public function testARunNotStartedTakesNoSignal(): void
+    {
+        $run = $this->command('echo ran');
+
+        $run->interrupt('KILL');
+
+        $run->start();
+
+        $run->wait();
+
+        Assert::assertTrue($run->passed());
+
+        Assert::assertSame("ran\n", $run->log);
+    }
+
     #[TestDox('A run passes when its command exits with 0')]
     public function testARunPasses(): void
     {
@@ -404,6 +491,31 @@ final class RunTest extends TestCase
         Assert::assertSame(1, $slow->seconds());
     }
 
+    #[TestDox('A serial run runs the commands one after another, straight through, and stops at the first that fails')]
+    public function testASerialRunStopsAtTheFirstFailure(): void
+    {
+        $io = new BufferIO();
+
+        $executor = new CapturingExecutor();
+
+        $runner = new Runner($io, $executor, false, true);
+
+        Assert::assertSame(0, $runner->serial([]));
+
+        Assert::assertSame(
+            3,
+            $runner->serial([
+                Command::shell('echo one'),
+                Command::shell('echo two >&2; exit 3'),
+                Command::shell('echo three'),
+            ]),
+        );
+
+        Assert::assertSame("one\ntwo\n", $executor->output);
+
+        Assert::assertSame('', $io->getOutput());
+    }
+
     #[RequiresPhpExtension('pcntl')]
     #[TestDox('A parallel run throws a signal that comes while it stops its commands once they have stopped')]
     public function testASignalWhileStoppingIsThrownOnceStopped(): void
@@ -417,7 +529,7 @@ final class RunTest extends TestCase
         $this->handle(true);
 
         try {
-            new Runner(false, false, true)->parallel([
+            $this->runner(true)->parallel([
                 Command::shell(
                     sprintf('until [ -e %s ] && [ -s %s ]; do sleep 0.01; done; kill -KILL $$', $ready, $pid),
                 ),
@@ -519,16 +631,6 @@ final class RunTest extends TestCase
         Assert::assertSame("term\n", file_get_contents($marker));
     }
 
-    #[TestDox('The runner colours text only when told to')]
-    public function testPaint(): void
-    {
-        Assert::assertSame("\033[32m[ok]\033[0m", new Runner(true, false, true)->paint(Runner::GREEN, '[ok]'));
-
-        Assert::assertSame("\033[31m[fail]\033[0m", new Runner(true, true, true)->paint(Runner::RED, '[fail]'));
-
-        Assert::assertSame('[ok]', new Runner(false, true, true)->paint(Runner::GREEN, '[ok]'));
-    }
-
     #[RequiresPhpExtension('pcntl')]
     #[TestDox('Without trapping, a parallel run leaves signals to the handlers it found and its commands in its group')]
     public function testWithoutTrappingSignalsReachTheHost(): void
@@ -536,7 +638,7 @@ final class RunTest extends TestCase
         $this->handle(true);
 
         try {
-            new Runner(false, false, false)->parallel([
+            $this->runner(false)->parallel([
                 Command::shell(self::SAME_GROUP . ' && kill -INT $PPID; kill -KILL $$'),
             ]);
 

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bluenostrum\CaptainHook\Composer;
 
-use Bluenostrum\CaptainHook\Runner;
 use Override;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputInterface;
@@ -23,6 +22,6 @@ final class CiCommand extends PipelineCommand
             return 1;
         }
 
-        return Runner::fromEnvironment()->serial($context->pipelines->ci());
+        return $this->runner()->serial($context->pipelines->ci());
     }
 }

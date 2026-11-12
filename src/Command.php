@@ -18,7 +18,7 @@ use function substr;
  */
 final readonly class Command
 {
-    /** @param list<string> $argv */
+    /** @param non-empty-list<string> $argv */
     private function __construct(
         public string $label,
         public array $argv,

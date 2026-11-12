@@ -19,7 +19,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\Process\Process;
 
 use function file_get_contents;
 use function is_array;
@@ -176,17 +175,10 @@ final class DoctorTest extends TestCase
         ];
     }
 
-    /**
-     * Runs doctor as a project runs it, through Composer, and asserts that the same doctor, run
-     * in-process on the same project, prints exactly what the command printed.
-     */
-    private function doctor(Project $project): Process
+    /** Runs doctor in the project as Composer runs it. */
+    private function doctor(Project $project): Ran
     {
-        $process = $project->run('doctor');
-
-        Assert::assertSame($process->getErrorOutput(), $project->doctor());
-
-        return $process;
+        return $project->run('doctor');
     }
 
     /**
@@ -249,11 +241,11 @@ final class DoctorTest extends TestCase
     #[TestDox('doctor accepts a PHP project whose $_dataName')]
     public function testDoctorAcceptsLegitimateVariations(array $composer, array $files): void
     {
-        $process = $this->doctor($this->phpProject($composer, $files));
+        $ran = $this->doctor($this->phpProject($composer, $files));
 
-        Assert::assertSame('', $process->getErrorOutput());
+        Assert::assertSame('', $ran->output);
 
-        Assert::assertSame(0, $process->getExitCode());
+        Assert::assertSame(0, $ran->status);
     }
 
     #[TestDox('doctor accepts the standard root directories, dot directories and what git ignores')]
@@ -267,7 +259,7 @@ final class DoctorTest extends TestCase
             $project->write(sprintf('%s/file', $directory), '');
         }
 
-        Assert::assertSame(0, $this->doctor($project)->getExitCode());
+        Assert::assertSame(0, $this->doctor($project)->status);
     }
 
     #[TestDox('doctor asks a project without PHP code for no tool plugin, tool or configuration')]
@@ -289,11 +281,11 @@ final class DoctorTest extends TestCase
 
         $project->write('resources/run.php', '<?php');
 
-        $process = $this->doctor($project);
+        $ran = $this->doctor($project);
 
-        Assert::assertSame('', $process->getErrorOutput());
+        Assert::assertSame('', $ran->output);
 
-        Assert::assertSame(0, $process->getExitCode());
+        Assert::assertSame(0, $ran->status);
     }
 
     #[TestDox('doctor exempts the package itself from the hook rules and lets it keep its own scripts')]
@@ -308,11 +300,11 @@ final class DoctorTest extends TestCase
 
         $project->write('captainhook.json', '{}');
 
-        $process = $this->doctor($project);
+        $ran = $this->doctor($project);
 
-        Assert::assertSame('', $process->getErrorOutput());
+        Assert::assertSame('', $ran->output);
 
-        Assert::assertSame(0, $process->getExitCode());
+        Assert::assertSame(0, $ran->status);
     }
 
     #[TestDox('doctor fails in a git work tree where git lists no file, where it cannot verify the layout')]
@@ -322,13 +314,13 @@ final class DoctorTest extends TestCase
 
         $project->write('.gitignore', "*\n");
 
-        $process = $this->doctor($project);
+        $ran = $this->doctor($project);
 
-        Assert::assertSame(1, $process->getExitCode());
+        Assert::assertSame(1, $ran->status);
 
         Assert::assertSame(
             "the project must be a git work tree with files in it, so doctor can check its layout.\n",
-            $process->getErrorOutput(),
+            $ran->output,
         );
     }
 
@@ -337,13 +329,13 @@ final class DoctorTest extends TestCase
     {
         $project = new Project(git: false);
 
-        $process = $this->doctor($project);
+        $ran = $this->doctor($project);
 
-        Assert::assertSame(1, $process->getExitCode());
+        Assert::assertSame(1, $ran->status);
 
         Assert::assertSame(
             "the project must be a git work tree with files in it, so doctor can check its layout.\n",
-            $process->getErrorOutput(),
+            $ran->output,
         );
     }
 
@@ -354,13 +346,13 @@ final class DoctorTest extends TestCase
 
         $project->write('src/Thing.php', '<?php');
 
-        $process = $this->doctor($project);
+        $ran = $this->doctor($project);
 
-        Assert::assertSame(1, $process->getExitCode());
+        Assert::assertSame(1, $ran->status);
 
         Assert::assertSame(
             "require-dev must hold bluenostrum/plugin-phpunit: composer require --dev bluenostrum/plugin-phpunit.\n",
-            $process->getErrorOutput(),
+            $ran->output,
         );
     }
 
@@ -372,11 +364,11 @@ final class DoctorTest extends TestCase
     #[TestDox('doctor names each problem of a PHP project whose $_dataName')]
     public function testDoctorNamesEachWeakening(array $composer, array $files, string $problems): void
     {
-        $process = $this->doctor($this->phpProject($composer, $files));
+        $ran = $this->doctor($this->phpProject($composer, $files));
 
-        Assert::assertSame($problems, $process->getErrorOutput());
+        Assert::assertSame($problems, $ran->output);
 
-        Assert::assertSame(1, $process->getExitCode());
+        Assert::assertSame(1, $ran->status);
     }
 
     #[TestDox('doctor names every problem of a project that does not take its hooks from the package')]
@@ -401,9 +393,9 @@ final class DoctorTest extends TestCase
 
         $project->write('captainhook.json', '{}');
 
-        $process = $this->doctor($project);
+        $ran = $this->doctor($project);
 
-        Assert::assertSame(1, $process->getExitCode(), $process->getErrorOutput());
+        Assert::assertSame(1, $ran->status, $ran->output);
 
         Assert::assertSame(
             'extra.captainhook.config must be "vendor/bluenostrum/plugin-captainhook/captainhook.json",'
@@ -414,7 +406,7 @@ final class DoctorTest extends TestCase
             . "config.allow-plugins must allow ergebnis/composer-normalize, the package's plugin behind"
             . " \"composer normalize\", which verify and ci run.\n"
             . "config.allow-plugins must allow bluenostrum/plugin-rector, or Composer never loads its commands.\n",
-            $process->getErrorOutput(),
+            $ran->output,
         );
     }
 
@@ -429,13 +421,13 @@ final class DoctorTest extends TestCase
 
         $project->write('src/README', '');
 
-        $process = $this->doctor($project);
+        $ran = $this->doctor($project);
 
-        Assert::assertSame(1, $process->getExitCode());
+        Assert::assertSame(1, $ran->status);
 
         Assert::assertSame(
             sprintf("docker/ %s\nmigrations/ %s\n", self::LAYOUT, self::LAYOUT),
-            $process->getErrorOutput(),
+            $ran->output,
         );
     }
 
@@ -450,34 +442,34 @@ final class DoctorTest extends TestCase
 
         $project->write('café/menu.txt', '');
 
-        $process = $this->doctor($project);
+        $ran = $this->doctor($project);
 
-        Assert::assertSame(1, $process->getExitCode());
+        Assert::assertSame(1, $ran->status);
 
         Assert::assertSame(
             sprintf("café/ %s\nlib/ %s\n", self::LAYOUT, self::LAYOUT),
-            $process->getErrorOutput(),
+            $ran->output,
         );
     }
 
     #[TestDox('doctor passes a PHP project requiring the plugins and the tools and keeping the shared configurations')]
     public function testDoctorPassesAStandardPhpProject(): void
     {
-        $process = $this->doctor($this->phpProject());
+        $ran = $this->doctor($this->phpProject());
 
-        Assert::assertSame('', $process->getErrorOutput());
+        Assert::assertSame('', $ran->output);
 
-        Assert::assertSame(0, $process->getExitCode());
+        Assert::assertSame(0, $ran->status);
     }
 
     #[TestDox('doctor passes when the hooks come from the package')]
     public function testDoctorPassesForAProjectOnTheSharedHooks(): void
     {
-        $process = $this->doctor(new Project());
+        $ran = $this->doctor(new Project());
 
-        Assert::assertSame('', $process->getErrorOutput());
+        Assert::assertSame('', $ran->output);
 
-        Assert::assertSame(0, $process->getExitCode());
+        Assert::assertSame(0, $ran->status);
     }
 
     /** @param array<string, mixed> $composer */
@@ -495,11 +487,11 @@ final class DoctorTest extends TestCase
             composerPlugins: true,
         );
 
-        $process = $this->doctor($project);
+        $ran = $this->doctor($project);
 
-        Assert::assertSame($problems, $process->getErrorOutput());
+        Assert::assertSame($problems, $ran->output);
 
-        Assert::assertSame($problems === '' ? 0 : 1, $process->getExitCode());
+        Assert::assertSame($problems === '' ? 0 : 1, $ran->status);
     }
 
     #[TestDox('doctor requires of the package itself the plugins besides its own')]
@@ -514,14 +506,14 @@ final class DoctorTest extends TestCase
             'extra' => ['captainhook' => ['config' => 'captainhook.dev.json']],
         ]);
 
-        $process = $this->doctor($project);
+        $ran = $this->doctor($project);
 
-        Assert::assertSame(1, $process->getExitCode());
+        Assert::assertSame(1, $ran->status);
 
         Assert::assertSame(
             'require-dev must hold bluenostrum/plugin-dependency-analyser:'
             . " composer require --dev bluenostrum/plugin-dependency-analyser.\n",
-            $process->getErrorOutput(),
+            $ran->output,
         );
     }
 
@@ -530,14 +522,14 @@ final class DoctorTest extends TestCase
     {
         $project = new Project(['require-dev' => ['bluenostrum/plugin-captainhook' => null]]);
 
-        $process = $this->doctor($project);
+        $ran = $this->doctor($project);
 
-        Assert::assertSame(1, $process->getExitCode());
+        Assert::assertSame(1, $ran->status);
 
         Assert::assertSame(
             'require-dev must hold bluenostrum/plugin-captainhook:'
             . " composer require --dev bluenostrum/plugin-captainhook.\n",
-            $process->getErrorOutput(),
+            $ran->output,
         );
     }
 

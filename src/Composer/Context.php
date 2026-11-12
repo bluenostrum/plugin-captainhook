@@ -10,6 +10,7 @@ use Bluenostrum\CaptainHook\Plugins;
 use Bluenostrum\CaptainHook\Project;
 use Bluenostrum\CaptainHook\Settings;
 use Bluenostrum\Composer\InvalidSettings;
+use Bluenostrum\Composer\Values;
 use Composer\Composer;
 use Composer\Util\Platform;
 use RuntimeException;
@@ -62,19 +63,13 @@ final readonly class Context
 
         $binary = is_string($binary) && $binary !== '' ? $binary : 'composer';
 
-        // Composer resolves bin-dir, vendor/bin unless configured, to a path.
-        $binDir = $composer->getConfig()->get('bin-dir');
-
-        if (! is_string($binDir)) {
-            throw new RuntimeException('Composer names no bin directory.');
-        }
-
         return new self(
             $project,
             $plugins,
             $settings,
             new Pipelines($project, $plugins, $settings, $binary),
-            $binDir,
+            // Composer resolves bin-dir, vendor/bin unless configured, to a path.
+            Values::string($composer->getConfig()->get('bin-dir')) ?? 'vendor/bin',
             $binary,
         );
     }

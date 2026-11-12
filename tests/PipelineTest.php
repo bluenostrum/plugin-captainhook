@@ -71,9 +71,16 @@ final class PipelineTest extends TestCase
     {
         $project = $this->project(['verify' => ['echo shown']]);
 
-        $process = $project->run('verify', environment: ['VERIFY_VERBOSE' => '1']);
-
-        Assert::assertStringContainsString("[ok]   echo shown (0s)\nshown\nAll 5 passed.\n", $process->getOutput());
+        Assert::assertEquals(
+            new Ran(
+                0,
+                "[ok]   composer audit (0s)\n[ok]   composer validate --strict (0s)\n"
+                . "[ok]   composer normalize --dry-run (0s)\n[ok]   composer lint (0s)\n"
+                . "[ok]   echo shown (0s)\nshown\nAll 5 passed.\n",
+                '',
+            ),
+            $project->run('verify', ['VERIFY_VERBOSE' => '1']),
+        );
     }
 
     #[TestDox('verify prints the log of each failed command and names the failed tools')]
@@ -81,15 +88,16 @@ final class PipelineTest extends TestCase
     {
         $project = $this->project(['verify' => ['echo broken; exit 3', 'true']]);
 
-        $process = $project->run('verify', environment: ['FAKE_COMPOSER_FAILS' => 'lint']);
-
-        Assert::assertSame(1, $process->getExitCode());
-
-        Assert::assertStringContainsString("[fail] composer lint (0s)\nbroken\n", $process->getOutput());
-
-        Assert::assertStringContainsString("[fail] echo broken; exit 3 (0s)\nbroken\n", $process->getOutput());
-
-        Assert::assertStringEndsWith("2 of 6 failed: lint, echo\n", $process->getOutput());
+        Assert::assertEquals(
+            new Ran(
+                1,
+                "[ok]   composer audit (0s)\n[ok]   composer validate --strict (0s)\n"
+                . "[ok]   composer normalize --dry-run (0s)\n[fail] composer lint (0s)\nbroken\n"
+                . "[fail] echo broken; exit 3 (0s)\nbroken\n[ok]   true (0s)\n2 of 6 failed: lint, echo\n",
+                '',
+            ),
+            $project->run('verify', ['FAKE_COMPOSER_FAILS' => 'lint']),
+        );
     }
 
     #[TestDox('verify runs no command when doctor fails, even with commands configured')]
@@ -102,9 +110,9 @@ final class PipelineTest extends TestCase
             ],
         ]);
 
-        $process = $project->run('verify');
+        $ran = $project->run('verify');
 
-        Assert::assertSame(1, $process->getExitCode());
+        Assert::assertSame(1, $ran->status);
 
         Assert::assertFileDoesNotExist($project->path('ran'));
 
@@ -124,16 +132,16 @@ final class PipelineTest extends TestCase
 
         $project->write('src/Thing.php', '<?php');
 
-        $process = $project->run('verify');
+        $ran = $project->run('verify');
 
-        Assert::assertSame(0, $process->getExitCode(), $process->getErrorOutput() . $process->getOutput());
+        Assert::assertSame(0, $ran->status, $ran->output);
 
         Assert::assertSame(
             "[ok]   composer audit (0s)\n[ok]   composer validate --strict (0s)\n"
             . "[ok]   composer normalize --dry-run (0s)\n[ok]   composer lint (0s)\n[ok]   composer deps (0s)\n"
             . "[ok]   composer phpcs (0s)\n[ok]   composer rector (0s)\n[ok]   composer phpstan (0s)\n"
             . "[ok]   composer psalm (0s)\n[ok]   composer phpunit (0s)\nAll 10 passed.\n",
-            $process->getOutput(),
+            $ran->output,
         );
     }
 
@@ -142,15 +150,15 @@ final class PipelineTest extends TestCase
     {
         $project = $this->project(['verify' => ['true', 'echo hidden']]);
 
-        $process = $project->run('verify');
+        $ran = $project->run('verify');
 
-        Assert::assertSame(0, $process->getExitCode(), $process->getErrorOutput());
+        Assert::assertSame(0, $ran->status, $ran->output);
 
         Assert::assertSame(
             "[ok]   composer audit (0s)\n[ok]   composer validate --strict (0s)\n"
             . "[ok]   composer normalize --dry-run (0s)\n[ok]   composer lint (0s)\n[ok]   true (0s)\n"
             . "[ok]   echo hidden (0s)\nAll 6 passed.\n",
-            $process->getOutput(),
+            $ran->output,
         );
 
         Assert::assertSame(self::SHARED, $project->logged());
@@ -165,29 +173,11 @@ final class PipelineTest extends TestCase
     {
         $project = $this->project([
             'verify' => [
-                'sleep 30 & echo $! > child.part; mv child.part child;'
-                . ' echo $PPID > php.part; mv php.part php; wait',
+                sprintf('sleep 30 & echo $! > child.part; mv child.part child; kill -s %s $PPID; wait', $signal),
             ],
         ]);
 
-        $process = $project->start('verify');
-
-        try {
-            $ready = new Process(
-                ['bash', '-c', 'for _ in $(seq 1000); do [ -e php ] && exit 0; sleep 0.01; done; exit 1'],
-                $project->root(),
-            );
-
-            Assert::assertSame(0, $ready->run(), $process->getErrorOutput() . $process->getOutput());
-
-            new Process(['kill', '-s', $signal, trim((string) file_get_contents($project->path('php')))])->mustRun();
-
-            Assert::assertSame($status, $process->wait(), $process->getErrorOutput() . $process->getOutput());
-
-            Assert::assertSame('', $process->getOutput());
-        } finally {
-            $process->stop(0);
-        }
+        Assert::assertEquals(new Ran($status, '', ''), $project->run('verify'));
 
         $alive = new Process([
             'bash',
@@ -210,9 +200,9 @@ final class PipelineTest extends TestCase
 
         $project->install(['bluenostrum/plugin-infection' => ['ci' => ['infection']]]);
 
-        $process = $project->run('ci');
+        $ran = $project->run('ci');
 
-        Assert::assertSame(4, $process->getExitCode(), $process->getErrorOutput());
+        Assert::assertSame(4, $ran->status, $ran->output);
 
         Assert::assertSame("one\ntwo\n", file_get_contents($project->path('order')));
 
@@ -226,9 +216,9 @@ final class PipelineTest extends TestCase
 
         $project->write('captainhook.json', '{}');
 
-        $process = $project->run('ci');
+        $ran = $project->run('ci');
 
-        Assert::assertSame(1, $process->getExitCode());
+        Assert::assertSame(1, $ran->status);
 
         Assert::assertFileDoesNotExist($project->path('ran'));
     }
@@ -240,9 +230,9 @@ final class PipelineTest extends TestCase
 
         $project->install(['bluenostrum/plugin-infection' => ['ci' => ['infection']]]);
 
-        $process = $project->run('ci');
+        $ran = $project->run('ci');
 
-        Assert::assertSame(0, $process->getExitCode(), $process->getErrorOutput());
+        Assert::assertSame(0, $ran->status, $ran->output);
 
         Assert::assertSame("audit\nvalidate --strict\nnormalize --dry-run\nlint\ninfection\n", $project->log());
     }
@@ -252,14 +242,14 @@ final class PipelineTest extends TestCase
     {
         $project = $this->project(['verify' => ['touch ran'], 'ci' => 'not a list']);
 
-        $process = $project->run('verify');
+        $ran = $project->run('verify');
 
-        Assert::assertSame(2, $process->getExitCode());
+        Assert::assertSame(2, $ran->status);
 
         Assert::assertSame(
             $project->path('composer.json') . " holds settings the pipelines cannot run with:\n"
             . "- extra.bluenostrum.captainhook.ci must be a list of commands.\n",
-            $process->getErrorOutput(),
+            $ran->output,
         );
 
         Assert::assertFileDoesNotExist($project->path('ran'));
@@ -293,7 +283,7 @@ final class PipelineTest extends TestCase
 
         $first = $project->run('pre-commit', environment: $environment);
 
-        Assert::assertSame(0, $first->getExitCode(), $first->getErrorOutput());
+        Assert::assertSame(0, $first->status, $first->output);
 
         $project->write("ignored\nname", 'changed');
 
@@ -315,6 +305,25 @@ final class PipelineTest extends TestCase
             str_repeat("check-ignore --stdin -z\n", 4),
             file_get_contents($project->path('var/git-calls')),
         );
+    }
+
+    #[TestDox('pre-commit fails with exit 2, running nothing and leaving no index, on a watched file git cannot read')]
+    public function testPreCommitFailsOnAWatchedFileGitCannotRead(): void
+    {
+        $project = $this->project(['verify' => ['echo run >> runs'], 'watch' => ['secret']]);
+
+        $project->write('secret', '');
+
+        chmod($project->path('secret'), 0o000);
+
+        Assert::assertEquals(
+            new Ran(2, "pre-commit could not fingerprint the watched paths.\n", ''),
+            $project->run('pre-commit'),
+        );
+
+        Assert::assertFileDoesNotExist($project->path('runs'));
+
+        Assert::assertSame(['.', '..'], scandir($project->path('var')));
     }
 
     #[TestDox('pre-commit still skips when only an unwatched file changes')]
@@ -340,9 +349,9 @@ final class PipelineTest extends TestCase
 
         $project->write('composer.lock', '{}');
 
-        $process = $project->run('pre-commit');
+        $ran = $project->run('pre-commit');
 
-        Assert::assertSame(0, $process->getExitCode(), $process->getErrorOutput());
+        Assert::assertSame(0, $ran->status, $ran->output);
     }
 
     #[TestDox('pre-commit removes its scratch index, leaving only the stamp under var/')]
@@ -385,7 +394,7 @@ final class PipelineTest extends TestCase
 
         Assert::assertSame("run\n", file_get_contents($project->path('runs')));
 
-        Assert::assertSame("No changes since the last successful pre-commit run; skipping.\n", $second->getOutput());
+        Assert::assertSame("No changes since the last successful pre-commit run; skipping.\n", $second->output);
     }
 
     #[TestDox('pre-commit leaves no stamp when verify fails, so the next run tries again')]
@@ -397,7 +406,7 @@ final class PipelineTest extends TestCase
 
         $project->run('pre-commit');
 
-        Assert::assertSame(1, $first->getExitCode());
+        Assert::assertSame(1, $first->status);
 
         Assert::assertFileDoesNotExist($project->path('var/.stamp-pre-commit'));
 
@@ -409,9 +418,9 @@ final class PipelineTest extends TestCase
     {
         $project = $this->project(['verify' => ['echo checked >> order']]);
 
-        $process = $project->run('pre-push');
+        $ran = $project->run('pre-push');
 
-        Assert::assertSame(0, $process->getExitCode());
+        Assert::assertSame(0, $ran->status);
 
         Assert::assertSame("checked\n", file_get_contents($project->path('order')));
 
@@ -439,14 +448,14 @@ final class PipelineTest extends TestCase
     {
         $project = new Project(['extra' => ['bluenostrum-dev' => ['verify' => ['true']]]]);
 
-        $process = $project->run('doctor');
+        $ran = $project->run('doctor');
 
-        Assert::assertSame(2, $process->getExitCode());
+        Assert::assertSame(2, $ran->status);
 
         Assert::assertSame(
             $project->path('composer.json') . " holds settings the pipelines cannot run with:\n"
             . "- extra.bluenostrum-dev moved to extra.bluenostrum.captainhook: move the settings there.\n",
-            $process->getErrorOutput(),
+            $ran->output,
         );
     }
 
@@ -461,13 +470,13 @@ final class PipelineTest extends TestCase
 
         $second = $project->run($pipeline);
 
-        Assert::assertSame(2, $first->getExitCode());
+        Assert::assertSame(2, $first->status);
 
-        Assert::assertSame(2, $second->getExitCode());
+        Assert::assertSame(2, $second->status);
 
         Assert::assertSame(
             sprintf("%s needs a git work tree; run it from the project root.\n", $pipeline),
-            $second->getErrorOutput(),
+            $second->output,
         );
 
         Assert::assertFileDoesNotExist($project->path('runs'));
