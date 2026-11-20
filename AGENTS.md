@@ -16,7 +16,7 @@ Composer never loads a root package as a plugin, so this repository runs its own
 | `tests/Composer/run.php verify` | `doctor`, then every tool in parallel; prints only failed logs and a summary line (`VERIFY_VERBOSE=1` for all) | An answer without a stamp |
 | `tests/Composer/run.php pre-commit` | `verify`, skipped when the tree is unchanged since its last pass | Once before committing; the commit hook trusts its stamp |
 | `tests/Composer/run.php pre-push` | `verify`, same stamp rule under its own stamp | Push hook |
-| `tests/Composer/run.php ci` | Every tool serially, then `composer coverage`, failing unless the tests cover every line, and Infection | CI, on PHP 8.6 (`.github/workflows/test.yml`) |
+| `tests/Composer/run.php ci` | Every tool serially, then `composer coverage`, failing unless the tests cover every line, and Infection | CI (`.github/workflows/test.yml`) |
 | `composer phpunit`, `tests/Composer/run.php lint` | One tool | While iterating |
 
 ### Validation Loop
@@ -52,7 +52,7 @@ Conventional commits, validated by CaptainHook. No self-credit (enforced by `bin
 
 ## Development Standards
 
-- PHP 8.6+ with strict types
+- `declare(strict_types=1)` everywhere
 - The `Bluenostrum` coding standard of `bluenostrum/plugin-phpcs`
 - PHPStan level max with the shared rules of `bluenostrum/plugin-phpstan`, Psalm level 1
 - Rector from `bluenostrum/plugin-rector`'s `Preset`
