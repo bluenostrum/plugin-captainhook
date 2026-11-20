@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.5']
+        php: ['8.6']
 
     steps:
       - name: Checkout
@@ -42,7 +42,7 @@ jobs:
       - name: Pin project php.ini values
         run: |
           printf 'memory_limit=2G\nzend.assertions=0\nxdebug.mode=off\n' \
-            | sudo tee /etc/php/8.5/cli/conf.d/99-zz-project.ini
+            | sudo tee /etc/php/8.6/cli/conf.d/99-zz-project.ini
           php -v
           php -i | grep -E "^(zend.assertions|xdebug.mode|memory_limit) "
 
@@ -87,7 +87,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.5']
+        php: ['8.6']
 
     steps:
       - name: Checkout
@@ -109,7 +109,7 @@ jobs:
       - name: Pin project php.ini values
         run: |
           printf 'memory_limit=2G\nzend.assertions=0\n' \
-            | sudo tee /etc/php/8.5/cli/conf.d/99-zz-project.ini
+            | sudo tee /etc/php/8.6/cli/conf.d/99-zz-project.ini
           php -v
           php -i | grep -E "^(zend.assertions|memory_limit) "
 
