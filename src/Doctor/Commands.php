@@ -11,6 +11,7 @@ use Bluenostrum\CaptainHook\Project;
 use Bluenostrum\CaptainHook\Settings;
 use Bluenostrum\Composer\Values;
 
+use function array_intersect_key;
 use function array_keys;
 use function array_unique;
 use function implode;
@@ -136,17 +137,13 @@ final readonly class Commands
         $problems = [];
 
         foreach (array_keys($project->scripts()) as $script) {
-            $plugin = $provided[$script] ?? null;
-
-            if ($plugin === null) {
-                continue;
+            foreach (array_intersect_key($provided, [$script => null]) as $plugin) {
+                $problems[] = sprintf(
+                    'scripts.%1$s shadows the "%1$s" command %2$s provides, which Composer skips: delete the script.',
+                    $script,
+                    $plugin,
+                );
             }
-
-            $problems[] = sprintf(
-                'scripts.%1$s shadows the "%1$s" command %2$s provides, which Composer skips: delete the script.',
-                $script,
-                $plugin,
-            );
         }
 
         return $problems;
