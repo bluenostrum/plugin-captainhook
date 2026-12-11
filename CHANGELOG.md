@@ -9,6 +9,24 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
 
 ## [Unreleased]
 
+## [2.4.1] - 2026-12-11
+
+### Changed
+
+- Requires `bluenostrum/plugin-composer` `^1.2.0`, up from `^1.1.0`.
+- In development, the package requires the bluenostrum plugins' PHP 8.6 releases
+  (`plugin-dependency-analyser` `^2.3.0`, `plugin-infection` `^2.1.0`, `plugin-phpcs` `^2.2.0`,
+  `plugin-phpstan` `^2.6.0`, `plugin-phpunit` `^1.3.0`, `plugin-rector` `^2.3.1`),
+  `composer/xdebug-handler` `^3.1.0`, `symfony/console` `^8.2.1` and `symfony/process` `^8.2.1`.
+- `doctor` finds the scripts shadowing a plugin's command by key intersection; its messages are
+  unchanged.
+- CI runs on `actions/checkout` v7 and `actions/cache` v6.
+
+### Security
+
+- The package requires `composer/composer` `^2.11.4` in development, up from `^2.11.2`, for
+  GHSA-9hpw-685q-356f and GHSA-374h-4mh9-7rpm.
+
 ## [2.4.0] - 2026-11-20
 
 ### Changed
@@ -173,7 +191,8 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
 - The package requires `ext-dom`, `ext-libxml` and `ext-tokenizer`, which `doctor` reads the XML
   and PHP configurations with.
 
-[Unreleased]: https://github.com/bluenostrum/plugin-captainhook/compare/2.4.0...HEAD
+[Unreleased]: https://github.com/bluenostrum/plugin-captainhook/compare/2.4.1...HEAD
+[2.4.1]: https://github.com/bluenostrum/plugin-captainhook/compare/2.4.0...2.4.1
 [2.4.0]: https://github.com/bluenostrum/plugin-captainhook/compare/2.3.1...2.4.0
 [2.3.1]: https://github.com/bluenostrum/plugin-captainhook/compare/2.3.0...2.3.1
 [2.3.0]: https://github.com/bluenostrum/plugin-captainhook/compare/2.2.1...2.3.0
