@@ -1,14 +1,28 @@
 {
     "name": "bluenostrum/plugin-captainhook",
-    "description": "Shared git hooks and the check, ci, pre-commit and pre-push pipelines for bluenostrum repositories, as Composer commands",
+    "description": "Git hooks and the verify, ci, pre-commit and pre-push pipelines for a PHP project, as Composer commands",
     "license": "MIT",
     "type": "composer-plugin",
+    "keywords": [
+        "git-hooks",
+        "captainhook",
+        "conventional-commits",
+        "ci",
+        "code-quality",
+        "composer-plugin"
+    ],
     "authors": [
         {
             "name": "Antonio del Olmo",
             "email": "adelolmo@bluenostrum.com"
         }
     ],
+    "homepage": "https://github.com/bluenostrum/plugin-captainhook",
+    "support": {
+        "issues": "https://github.com/bluenostrum/plugin-captainhook/issues",
+        "source": "https://github.com/bluenostrum/plugin-captainhook",
+        "security": "https://github.com/bluenostrum/plugin-captainhook/security/policy"
+    },
     "require": {
         "php": "^8.6",
         "composer-plugin-api": "^2.6",
