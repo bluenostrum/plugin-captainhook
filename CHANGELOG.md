@@ -17,6 +17,7 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
 
 - Released publicly on Packagist under the MIT licence; it was proprietary.
 - Every dependency installs from Packagist: the bluenostrum.com Composer repository is gone, and CI needs no private access token.
+- Requires `bluenostrum/plugin-composer` `^1.2.1 || ^2.0`: 2.0.0 is the same code as 1.2.1, released under the MIT licence.
 - `doctor` accepts a `bluenostrum/plugin-*` package requiring a sibling plugin it runs in `require`, on a released version, instead of `require-dev`, as `bluenostrum/plugin-infection` requires `bluenostrum/plugin-phpunit`. Any other project keeps every plugin in `require-dev`.
 
 ## [2.4.1] - 2026-12-11
