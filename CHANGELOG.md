@@ -11,7 +11,7 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
 
 ### Changed
 
-- Released under the MIT licence; it was proprietary.
+- Released publicly on Packagist under the MIT licence; it was proprietary.
 
 ## [2.4.1] - 2026-12-11
 
