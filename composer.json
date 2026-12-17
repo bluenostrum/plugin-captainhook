@@ -1,7 +1,7 @@
 {
     "name": "bluenostrum/plugin-captainhook",
     "description": "Shared git hooks and the check, ci, pre-commit and pre-push pipelines for bluenostrum repositories, as Composer commands",
-    "license": "proprietary",
+    "license": "MIT",
     "type": "composer-plugin",
     "authors": [
         {

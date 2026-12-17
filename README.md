@@ -1,23 +1,27 @@
 # bluenostrum/plugin-captainhook
 
-The git hooks and the `verify`, `ci`, `pre-commit` and `pre-push` pipelines every bluenostrum PHP
-repository shares, as Composer commands. A repository requires the package, points CaptainHook at
-its hook configuration, and declares in `composer.json` only what its pipelines run besides the
-shared commands.
+Git hooks and the `verify`, `ci`, `pre-commit` and `pre-push` pipelines for a PHP project, as
+Composer commands. A repository requires the package, points CaptainHook at its hook
+configuration, and declares in `composer.json` only what its pipelines run besides the shared
+commands.
+
+## Before you adopt it
+
+The package is published under the MIT licence. It ties the other bluenostrum plugins together
+and is the strictest of them:
+
+- `doctor`, which `verify` and `ci` run first, has no opt-out. Where the project has PHP code it
+  requires every bluenostrum tool plugin (`plugin-dependency-analyser`, `plugin-infection`,
+  `plugin-phpcs`, `plugin-phpstan`, `plugin-phpunit`, `plugin-psalm` and `plugin-rector`), no tool
+  configuration of the project's own at the root, and a root holding only `bin/`, `config/`,
+  `docs/`, `public/`, `resources/`, `src/` and `tests/` besides dot directories ([Doctor](#doctor)).
+- The `commit-msg` hook requires Conventional Commits, with a fixed list of types, and refuses a
+  message crediting an AI assistant.
+- To adopt one tool standard without the rest, require that tool's plugin alone: each works
+  without this package.
+- It needs PHP 8.6 and Composer 2.6 or later.
 
 ## Installation
-
-The package is private; it is served by the bluenostrum Composer registry, which needs read access
-to the bluenostrum repositories on GitHub:
-
-```json
-"repositories": [
-    {
-        "type": "composer",
-        "url": "https://bluenostrum.com/packages"
-    }
-]
-```
 
 ```bash
 composer require --dev bluenostrum/plugin-captainhook
