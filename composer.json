@@ -50,12 +50,6 @@
     "suggest": {
         "ext-pcntl": "Lets verify stop its commands, and what they started, on Ctrl-C"
     },
-    "repositories": [
-        {
-            "type": "composer",
-            "url": "https://bluenostrum.com/packages"
-        }
-    ],
     "autoload": {
         "psr-4": {
             "Bluenostrum\\CaptainHook\\": "src/"

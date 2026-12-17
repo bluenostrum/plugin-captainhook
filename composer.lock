@@ -4,14 +4,14 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "90a01c245b92cee143bed56703677818",
+    "content-hash": "3a39110bcb493c131a2c72558ae4ede8",
     "packages": [
         {
             "name": "bluenostrum/plugin-composer",
             "version": "1.2.1",
             "source": {
                 "type": "git",
-                "url": "git@github.com:bluenostrum/plugin-composer.git",
+                "url": "https://github.com/bluenostrum/plugin-composer.git",
                 "reference": "34fa1fc13e58d477a286302a2c516eb3f7db566c"
             },
             "dist": {
@@ -37,12 +37,12 @@
             },
             "type": "library",
             "extra": {
-                "branch-alias": {
-                    "dev-main": "1.x-dev"
-                },
                 "captainhook": {
                     "config": "vendor/bluenostrum/plugin-captainhook/captainhook.json",
                     "force-install": true
+                },
+                "branch-alias": {
+                    "dev-main": "1.x-dev"
                 }
             },
             "autoload": {
@@ -50,11 +50,7 @@
                     "Bluenostrum\\Composer\\": "src/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "Bluenostrum\\Composer\\Tests\\": "tests/"
-                }
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "proprietary"
             ],
@@ -66,10 +62,11 @@
             ],
             "description": "What every bluenostrum tool plugin shares: the project's composer.json and installed packages, the settings problems, and the paths every tool leaves alone",
             "support": {
-                "source": "https://github.com/bluenostrum/plugin-composer/tree/1.2.1",
-                "issues": "https://github.com/bluenostrum/plugin-composer/issues"
+                "issues": "https://github.com/bluenostrum/plugin-composer/issues",
+                "source": "https://github.com/bluenostrum/plugin-composer/tree/1.2.1"
             },
-            "time": "2026-12-11T15:15:18+00:00"
+            "time": "2026-12-11T15:15:18+00:00",
+            "published-time": "2026-12-17T12:18:12+00:00"
         },
         {
             "name": "captainhook/captainhook",
@@ -3604,7 +3601,7 @@
             "version": "2.3.1",
             "source": {
                 "type": "git",
-                "url": "git@github.com:bluenostrum/plugin-dependency-analyser.git",
+                "url": "https://github.com/bluenostrum/plugin-dependency-analyser.git",
                 "reference": "b384a0549ab56394d6b1acc759f150d5d2b63b4c"
             },
             "dist": {
@@ -3635,51 +3632,41 @@
             },
             "type": "composer-plugin",
             "extra": {
+                "class": "Bluenostrum\\DependencyAnalyser\\Composer\\Plugin",
                 "bluenostrum": {
-                    "captainhook": {
-                        "verify": [
-                            "composer deps"
+                    "psalm": {
+                        "paths": [
+                            "composer-dependency-analyser.php"
                         ]
+                    },
+                    "plugin": {
+                        "verify": [
+                            "deps"
+                        ],
+                        "settings": "dependency-analyser"
                     },
                     "phpunit": {
                         "ini": {
                             "zend.assertions": "0"
                         }
                     },
-                    "plugin": {
-                        "settings": "dependency-analyser",
+                    "captainhook": {
                         "verify": [
-                            "deps"
-                        ]
-                    },
-                    "psalm": {
-                        "paths": [
-                            "composer-dependency-analyser.php"
+                            "composer deps"
                         ]
                     }
                 },
                 "captainhook": {
                     "config": "vendor/bluenostrum/plugin-captainhook/captainhook.json",
                     "force-install": true
-                },
-                "class": "Bluenostrum\\DependencyAnalyser\\Composer\\Plugin"
+                }
             },
             "autoload": {
                 "psr-4": {
                     "Bluenostrum\\DependencyAnalyser\\": "src/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "Bluenostrum\\DependencyAnalyser\\Tests\\": "tests/"
-                }
-            },
-            "scripts": {
-                "deps": [
-                    "@putenv XDEBUG_MODE=off",
-                    "composer-dependency-analyser"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "proprietary"
             ],
@@ -3691,17 +3678,18 @@
             ],
             "description": "The bluenostrum dependency analysis standard, shipped as the configuration every repository runs composer-dependency-analyser with, and the composer deps command",
             "support": {
-                "source": "https://github.com/bluenostrum/plugin-dependency-analyser/tree/2.3.1",
-                "issues": "https://github.com/bluenostrum/plugin-dependency-analyser/issues"
+                "issues": "https://github.com/bluenostrum/plugin-dependency-analyser/issues",
+                "source": "https://github.com/bluenostrum/plugin-dependency-analyser/tree/2.3.1"
             },
-            "time": "2026-12-11T15:15:23+00:00"
+            "time": "2026-12-11T15:15:23+00:00",
+            "published-time": "2026-12-17T12:15:32+00:00"
         },
         {
             "name": "bluenostrum/plugin-infection",
             "version": "2.1.1",
             "source": {
                 "type": "git",
-                "url": "git@github.com:bluenostrum/plugin-infection.git",
+                "url": "https://github.com/bluenostrum/plugin-infection.git",
                 "reference": "3fcb338f6330332134809e8345102f80aba71b26"
             },
             "dist": {
@@ -3732,27 +3720,11 @@
             },
             "type": "composer-plugin",
             "extra": {
+                "class": "Bluenostrum\\Infection\\Composer\\Plugin",
                 "bluenostrum": {
-                    "captainhook": {
+                    "plugin": {
                         "ci": [
-                            "composer infection"
-                        ],
-                        "watch": [
-                            "infection.json",
-                            "tests/"
-                        ]
-                    },
-                    "dependency-analyser": {
-                        "ignore": [
-                            {
-                                "errors": [
-                                    "unused-dependency"
-                                ],
-                                "packages": [
-                                    "infection/infection"
-                                ],
-                                "reason": "The package ships infection.json and the command that runs the executable; no PHP code here references the package's classes."
-                            }
+                            "infection"
                         ]
                     },
                     "exclude": [
@@ -3775,52 +3747,40 @@
                             }
                         }
                     },
-                    "plugin": {
+                    "captainhook": {
                         "ci": [
-                            "infection"
+                            "composer infection"
+                        ],
+                        "watch": [
+                            "infection.json",
+                            "tests/"
+                        ]
+                    },
+                    "dependency-analyser": {
+                        "ignore": [
+                            {
+                                "errors": [
+                                    "unused-dependency"
+                                ],
+                                "reason": "The package ships infection.json and the command that runs the executable; no PHP code here references the package's classes.",
+                                "packages": [
+                                    "infection/infection"
+                                ]
+                            }
                         ]
                     }
                 },
                 "captainhook": {
                     "config": "vendor/bluenostrum/plugin-captainhook/captainhook.json",
                     "force-install": true
-                },
-                "class": "Bluenostrum\\Infection\\Composer\\Plugin"
+                }
             },
             "autoload": {
                 "psr-4": {
                     "Bluenostrum\\Infection\\": "src/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "Bluenostrum\\Infection\\Tests\\": "tests/"
-                }
-            },
-            "scripts": {
-                "consumer": [
-                    "Composer\\Config::disableProcessTimeout",
-                    "@putenv XDEBUG_MODE=coverage",
-                    "tests/consumer/run"
-                ],
-                "infection": [
-                    "Composer\\Config::disableProcessTimeout",
-                    "@composer phpunit --write-configuration",
-                    "@putenv XDEBUG_MODE=coverage",
-                    "mkdir -p vendor/bluenostrum/plugin-infection",
-                    "cp infection.json vendor/bluenostrum/plugin-infection/infection.json",
-                    "php -d memory_limit=2G -d opcache.enable_cli=1 vendor/bin/infection --configuration=vendor/bluenostrum/plugin-infection/infection.json --threads=max --show-mutations=0 --no-progress"
-                ],
-                "infection-diff": [
-                    "Composer\\Config::disableProcessTimeout",
-                    "@composer phpunit --write-configuration",
-                    "@putenv XDEBUG_MODE=coverage",
-                    "mkdir -p vendor/bluenostrum/plugin-infection",
-                    "cp infection.json vendor/bluenostrum/plugin-infection/infection.json",
-                    "git add --intent-to-add --all -- src",
-                    "php -d memory_limit=2G -d opcache.enable_cli=1 vendor/bin/infection --configuration=vendor/bluenostrum/plugin-infection/infection.json --threads=max --show-mutations=0 --no-progress --git-diff-filter=AM --git-diff-base=origin/main --ignore-msi-with-no-mutations"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "proprietary"
             ],
@@ -3832,17 +3792,18 @@
             ],
             "description": "The bluenostrum Infection standard, shipped as the configuration every repository runs Infection with, and the composer infection command",
             "support": {
-                "source": "https://github.com/bluenostrum/plugin-infection/tree/2.1.1",
-                "issues": "https://github.com/bluenostrum/plugin-infection/issues"
+                "issues": "https://github.com/bluenostrum/plugin-infection/issues",
+                "source": "https://github.com/bluenostrum/plugin-infection/tree/2.1.1"
             },
-            "time": "2026-12-11T15:15:24+00:00"
+            "time": "2026-12-11T15:15:24+00:00",
+            "published-time": "2026-12-17T12:15:04+00:00"
         },
         {
             "name": "bluenostrum/plugin-phpcs",
             "version": "2.2.1",
             "source": {
                 "type": "git",
-                "url": "git@github.com:bluenostrum/plugin-phpcs.git",
+                "url": "https://github.com/bluenostrum/plugin-phpcs.git",
                 "reference": "afb32430e250084710942a9a1e3bcf26e891f566"
             },
             "dist": {
@@ -3876,27 +3837,23 @@
             },
             "type": "composer-plugin",
             "extra": {
+                "class": "Bluenostrum\\Composer\\Plugin",
                 "bluenostrum": {
-                    "captainhook": {
-                        "verify": [
-                            "composer phpcs"
+                    "psalm": {
+                        "stubs": [
+                            "vendor/squizlabs/php_codesniffer/src/Sniffs/Sniff.php",
+                            "vendor/squizlabs/php_codesniffer/src/Files/File.php",
+                            "vendor/squizlabs/php_codesniffer/src/Files/LocalFile.php",
+                            "vendor/squizlabs/php_codesniffer/src/Config.php",
+                            "vendor/squizlabs/php_codesniffer/src/Ruleset.php",
+                            "vendor/squizlabs/php_codesniffer/src/Fixer.php"
                         ]
                     },
-                    "dependency-analyser": {
-                        "ignore": [
-                            {
-                                "errors": [
-                                    "dev-dependency-in-prod"
-                                ],
-                                "packages": [
-                                    "webmozart/assert"
-                                ],
-                                "paths": [
-                                    "src/Bluenostrum/Sniffs/Webmozart/AssertSniff.php"
-                                ],
-                                "reason": "AssertSniff matches calls to Webmozart\\Assert\\Assert in the code it sniffs and names the class only through ::class, which never autoloads it."
-                            }
-                        ]
+                    "plugin": {
+                        "verify": [
+                            "phpcs"
+                        ],
+                        "settings": "phpcs"
                     },
                     "exclude": [
                         {
@@ -3907,61 +3864,47 @@
                         }
                     ],
                     "phpunit": {
+                        "ini": {
+                            "zend.assertions": "0"
+                        },
                         "const": {
                             "PHP_CODESNIFFER_CBF": false,
                             "PHP_CODESNIFFER_VERBOSITY": 0
-                        },
-                        "ini": {
-                            "zend.assertions": "0"
                         }
                     },
-                    "plugin": {
-                        "settings": "phpcs",
+                    "captainhook": {
                         "verify": [
-                            "phpcs"
+                            "composer phpcs"
                         ]
                     },
-                    "psalm": {
-                        "stubs": [
-                            "vendor/squizlabs/php_codesniffer/src/Sniffs/Sniff.php",
-                            "vendor/squizlabs/php_codesniffer/src/Files/File.php",
-                            "vendor/squizlabs/php_codesniffer/src/Files/LocalFile.php",
-                            "vendor/squizlabs/php_codesniffer/src/Config.php",
-                            "vendor/squizlabs/php_codesniffer/src/Ruleset.php",
-                            "vendor/squizlabs/php_codesniffer/src/Fixer.php"
+                    "dependency-analyser": {
+                        "ignore": [
+                            {
+                                "paths": [
+                                    "src/Bluenostrum/Sniffs/Webmozart/AssertSniff.php"
+                                ],
+                                "errors": [
+                                    "dev-dependency-in-prod"
+                                ],
+                                "reason": "AssertSniff matches calls to Webmozart\\Assert\\Assert in the code it sniffs and names the class only through ::class, which never autoloads it.",
+                                "packages": [
+                                    "webmozart/assert"
+                                ]
+                            }
                         ]
                     }
                 },
                 "captainhook": {
                     "config": "vendor/bluenostrum/plugin-captainhook/captainhook.json",
                     "force-install": true
-                },
-                "class": "Bluenostrum\\Composer\\Plugin"
+                }
             },
             "autoload": {
                 "psr-4": {
                     "Bluenostrum\\": "src/Bluenostrum/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "Bluenostrum\\Tests\\": "tests/"
-                },
-                "files": [
-                    "vendor/squizlabs/php_codesniffer/autoload.php",
-                    "vendor/squizlabs/php_codesniffer/src/Util/Tokens.php"
-                ]
-            },
-            "scripts": {
-                "phpcbf": [
-                    "@putenv XDEBUG_MODE=off",
-                    "@php tests/Composer/run.php phpcs --fix"
-                ],
-                "phpcs": [
-                    "@putenv XDEBUG_MODE=off",
-                    "@php tests/Composer/run.php phpcs"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "proprietary"
             ],
@@ -3973,27 +3916,28 @@
             ],
             "description": "Custom PHP_CodeSniffer rules for bluenostrum architecture enforcement, with the composer phpcs command",
             "support": {
-                "source": "https://github.com/bluenostrum/plugin-phpcs/tree/2.2.1",
-                "issues": "https://github.com/bluenostrum/plugin-phpcs/issues"
+                "issues": "https://github.com/bluenostrum/plugin-phpcs/issues",
+                "source": "https://github.com/bluenostrum/plugin-phpcs/tree/2.2.1"
             },
-            "time": "2026-12-11T15:15:28+00:00"
+            "time": "2026-12-11T15:15:28+00:00",
+            "published-time": "2026-12-17T12:16:46+00:00"
         },
         {
             "name": "bluenostrum/plugin-phpstan",
-            "version": "2.6.1",
+            "version": "2.8.0",
             "source": {
                 "type": "git",
-                "url": "git@github.com:bluenostrum/plugin-phpstan.git",
-                "reference": "f006e84e3059845cb6fe6ae4a3cbb96118fc94f2"
+                "url": "https://github.com/bluenostrum/plugin-phpstan.git",
+                "reference": "a31cd98532e7e2af412751315f1069ae4e1ddbab"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/bluenostrum/plugin-phpstan/zipball/f006e84e3059845cb6fe6ae4a3cbb96118fc94f2",
-                "reference": "f006e84e3059845cb6fe6ae4a3cbb96118fc94f2",
+                "url": "https://api.github.com/repos/bluenostrum/plugin-phpstan/zipball/a31cd98532e7e2af412751315f1069ae4e1ddbab",
+                "reference": "a31cd98532e7e2af412751315f1069ae4e1ddbab",
                 "shasum": ""
             },
             "require": {
-                "bluenostrum/plugin-composer": "^1.2.0",
+                "bluenostrum/plugin-composer": "^1.2.1",
                 "composer-plugin-api": "^2.6",
                 "nette/neon": "^4.0.1",
                 "php": "^8.6",
@@ -4007,13 +3951,13 @@
                 "tomasvotruba/type-coverage": "^2.5.1"
             },
             "require-dev": {
-                "bluenostrum/plugin-captainhook": "^2.4.0",
-                "bluenostrum/plugin-dependency-analyser": "^2.3.0",
-                "bluenostrum/plugin-infection": "^2.1.0",
-                "bluenostrum/plugin-phpcs": "^2.2.0",
-                "bluenostrum/plugin-phpunit": "^1.3.0",
-                "bluenostrum/plugin-psalm": "^1.3.0",
-                "bluenostrum/plugin-rector": "^2.3.1",
+                "bluenostrum/plugin-captainhook": "^2.4.1",
+                "bluenostrum/plugin-dependency-analyser": "^2.3.1",
+                "bluenostrum/plugin-infection": "^2.1.1",
+                "bluenostrum/plugin-phpcs": "^2.2.1",
+                "bluenostrum/plugin-phpunit": "^1.3.1",
+                "bluenostrum/plugin-psalm": "^1.3.1",
+                "bluenostrum/plugin-rector": "^2.3.2",
                 "composer/composer": "^2.11.4",
                 "doctrine/orm": "^3.8.0",
                 "nikic/php-parser": "^5.10",
@@ -4026,36 +3970,18 @@
             },
             "type": "composer-plugin",
             "extra": {
+                "class": "Bluenostrum\\PhpStan\\Composer\\Plugin",
+                "phpstan": {
+                    "includes": [
+                        "extension.neon"
+                    ]
+                },
                 "bluenostrum": {
-                    "captainhook": {
+                    "plugin": {
                         "verify": [
-                            "composer phpstan"
-                        ]
-                    },
-                    "dependency-analyser": {
-                        "ignore": [
-                            {
-                                "errors": [
-                                    "dev-dependency-in-prod"
-                                ],
-                                "packages": [
-                                    "nikic/php-parser"
-                                ],
-                                "reason": "The rules run inside PHPStan, whose package ships the parser; requiring it would install a second copy. It stays in require-dev for bin/generate-sensitive-parameters."
-                            },
-                            {
-                                "errors": [
-                                    "dev-dependency-in-prod"
-                                ],
-                                "packages": [
-                                    "doctrine/orm",
-                                    "phpunit/phpunit",
-                                    "psr/clock",
-                                    "webmozart/assert"
-                                ],
-                                "reason": "The Doctrine mapping, PHPUnit, clock and Webmozart rules match those classes in the analysed code and name them only through ::class, which never autoloads them."
-                            }
-                        ]
+                            "phpstan"
+                        ],
+                        "settings": "phpstan"
                     },
                     "exclude": [
                         {
@@ -4077,22 +4003,40 @@
                             }
                         }
                     },
-                    "plugin": {
-                        "settings": "phpstan",
+                    "captainhook": {
                         "verify": [
-                            "phpstan"
+                            "composer phpstan"
+                        ]
+                    },
+                    "dependency-analyser": {
+                        "ignore": [
+                            {
+                                "errors": [
+                                    "dev-dependency-in-prod"
+                                ],
+                                "reason": "The rules run inside PHPStan, whose package ships the parser; requiring it would install a second copy. It stays in require-dev for bin/generate-sensitive-parameters.",
+                                "packages": [
+                                    "nikic/php-parser"
+                                ]
+                            },
+                            {
+                                "errors": [
+                                    "dev-dependency-in-prod"
+                                ],
+                                "reason": "The Doctrine mapping, PHPUnit, clock and Webmozart rules match those classes in the analysed code and name them only through ::class, which never autoloads them.",
+                                "packages": [
+                                    "doctrine/orm",
+                                    "phpunit/phpunit",
+                                    "psr/clock",
+                                    "webmozart/assert"
+                                ]
+                            }
                         ]
                     }
                 },
                 "captainhook": {
                     "config": "vendor/bluenostrum/plugin-captainhook/captainhook.json",
                     "force-install": true
-                },
-                "class": "Bluenostrum\\PhpStan\\Composer\\Plugin",
-                "phpstan": {
-                    "includes": [
-                        "extension.neon"
-                    ]
                 }
             },
             "autoload": {
@@ -4100,17 +4044,7 @@
                     "Bluenostrum\\PhpStan\\": "src/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "Bluenostrum\\PhpStan\\Tests\\": "tests/"
-                }
-            },
-            "scripts": {
-                "phpstan": [
-                    "@putenv XDEBUG_MODE=off",
-                    "@php tests/Composer/run.php phpstan"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "proprietary"
             ],
@@ -4122,17 +4056,18 @@
             ],
             "description": "Custom PHPStan rules for bluenostrum architecture enforcement, with the composer phpstan command",
             "support": {
-                "source": "https://github.com/bluenostrum/plugin-phpstan/tree/2.6.1",
-                "issues": "https://github.com/bluenostrum/plugin-phpstan/issues"
+                "issues": "https://github.com/bluenostrum/plugin-phpstan/issues",
+                "source": "https://github.com/bluenostrum/plugin-phpstan/tree/2.8.0"
             },
-            "time": "2026-12-11T15:15:32+00:00"
+            "time": "2026-12-15T10:55:41+00:00",
+            "published-time": "2026-12-17T12:14:59+00:00"
         },
         {
             "name": "bluenostrum/plugin-phpunit",
             "version": "1.3.1",
             "source": {
                 "type": "git",
-                "url": "git@github.com:bluenostrum/plugin-phpunit.git",
+                "url": "https://github.com/bluenostrum/plugin-phpunit.git",
                 "reference": "3bc201d18c554e88619afa836dfddc4642c90a7b"
             },
             "dist": {
@@ -4164,7 +4099,17 @@
             },
             "type": "composer-plugin",
             "extra": {
+                "class": "Bluenostrum\\PhpUnit\\Composer\\Plugin",
                 "bluenostrum": {
+                    "plugin": {
+                        "ci": [
+                            "coverage"
+                        ],
+                        "verify": [
+                            "phpunit"
+                        ],
+                        "settings": "phpunit"
+                    },
                     "captainhook": {
                         "ci": [
                             "composer coverage"
@@ -4179,49 +4124,25 @@
                                 "errors": [
                                     "prod-dependency-only-in-dev"
                                 ],
+                                "reason": "The commands run PHPUnit as an executable, so no production code names its classes; the package requires it so a project gets PHPUnit from the package alone.",
                                 "packages": [
                                     "phpunit/phpunit"
-                                ],
-                                "reason": "The commands run PHPUnit as an executable, so no production code names its classes; the package requires it so a project gets PHPUnit from the package alone."
+                                ]
                             }
-                        ]
-                    },
-                    "plugin": {
-                        "ci": [
-                            "coverage"
-                        ],
-                        "settings": "phpunit",
-                        "verify": [
-                            "phpunit"
                         ]
                     }
                 },
                 "captainhook": {
                     "config": "vendor/bluenostrum/plugin-captainhook/captainhook.json",
                     "force-install": true
-                },
-                "class": "Bluenostrum\\PhpUnit\\Composer\\Plugin"
+                }
             },
             "autoload": {
                 "psr-4": {
                     "Bluenostrum\\PhpUnit\\": "src/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "Bluenostrum\\PhpUnit\\Tests\\": "tests/"
-                }
-            },
-            "scripts": {
-                "coverage": [
-                    "@putenv XDEBUG_MODE=off",
-                    "@php tests/Composer/run.php coverage"
-                ],
-                "phpunit": [
-                    "@putenv XDEBUG_MODE=off",
-                    "@php tests/Composer/run.php phpunit"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "proprietary"
             ],
@@ -4233,17 +4154,18 @@
             ],
             "description": "The composer phpunit and coverage commands, running PHPUnit on the configuration every bluenostrum repository shares",
             "support": {
-                "source": "https://github.com/bluenostrum/plugin-phpunit/tree/1.3.1",
-                "issues": "https://github.com/bluenostrum/plugin-phpunit/issues"
+                "issues": "https://github.com/bluenostrum/plugin-phpunit/issues",
+                "source": "https://github.com/bluenostrum/plugin-phpunit/tree/1.3.1"
             },
-            "time": "2026-12-11T15:15:23+00:00"
+            "time": "2026-12-11T15:15:23+00:00",
+            "published-time": "2026-12-17T12:15:15+00:00"
         },
         {
             "name": "bluenostrum/plugin-psalm",
             "version": "1.3.1",
             "source": {
                 "type": "git",
-                "url": "git@github.com:bluenostrum/plugin-psalm.git",
+                "url": "https://github.com/bluenostrum/plugin-psalm.git",
                 "reference": "ee650e872a881e037dac4bb351edb9a2ec68de0b"
             },
             "dist": {
@@ -4275,46 +4197,36 @@
             },
             "type": "composer-plugin",
             "extra": {
+                "class": "Bluenostrum\\Psalm\\Composer\\Plugin",
                 "bluenostrum": {
-                    "captainhook": {
+                    "plugin": {
                         "verify": [
-                            "composer psalm"
-                        ]
+                            "psalm"
+                        ],
+                        "settings": "psalm"
                     },
                     "phpunit": {
                         "ini": {
                             "zend.assertions": "0"
                         }
                     },
-                    "plugin": {
-                        "settings": "psalm",
+                    "captainhook": {
                         "verify": [
-                            "psalm"
+                            "composer psalm"
                         ]
                     }
                 },
                 "captainhook": {
                     "config": "vendor/bluenostrum/plugin-captainhook/captainhook.json",
                     "force-install": true
-                },
-                "class": "Bluenostrum\\Psalm\\Composer\\Plugin"
+                }
             },
             "autoload": {
                 "psr-4": {
                     "Bluenostrum\\Psalm\\": "src/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "Bluenostrum\\Psalm\\Tests\\": "tests/"
-                }
-            },
-            "scripts": {
-                "psalm": [
-                    "@putenv XDEBUG_MODE=off",
-                    "@php tests/Composer/run.php psalm"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "proprietary"
             ],
@@ -4326,17 +4238,18 @@
             ],
             "description": "The composer psalm command, running Psalm on the configuration every bluenostrum repository shares",
             "support": {
-                "source": "https://github.com/bluenostrum/plugin-psalm/tree/1.3.1",
-                "issues": "https://github.com/bluenostrum/plugin-psalm/issues"
+                "issues": "https://github.com/bluenostrum/plugin-psalm/issues",
+                "source": "https://github.com/bluenostrum/plugin-psalm/tree/1.3.1"
             },
-            "time": "2026-12-11T15:15:21+00:00"
+            "time": "2026-12-11T15:15:21+00:00",
+            "published-time": "2026-12-17T12:14:57+00:00"
         },
         {
             "name": "bluenostrum/plugin-rector",
             "version": "2.3.2",
             "source": {
                 "type": "git",
-                "url": "git@github.com:bluenostrum/plugin-rector.git",
+                "url": "https://github.com/bluenostrum/plugin-rector.git",
                 "reference": "4a212f6289232109cdb6cf98eb1b80abb2421e7a"
             },
             "dist": {
@@ -4370,34 +4283,18 @@
             },
             "type": "composer-plugin",
             "extra": {
+                "class": "Bluenostrum\\Rector\\Composer\\Plugin",
                 "bluenostrum": {
-                    "captainhook": {
-                        "verify": [
-                            "composer rector"
+                    "psalm": {
+                        "stubs": [
+                            "resources/stubs/rector.php"
                         ]
                     },
-                    "dependency-analyser": {
-                        "ignore": [
-                            {
-                                "errors": [
-                                    "shadow-dependency"
-                                ],
-                                "packages": [
-                                    "nikic/php-parser"
-                                ],
-                                "reason": "The rules run inside Rector, whose package bundles the parser in its own vendor/; requiring it would install a second copy."
-                            },
-                            {
-                                "errors": [
-                                    "dev-dependency-in-prod"
-                                ],
-                                "packages": [
-                                    "phpunit/phpunit",
-                                    "webmozart/assert"
-                                ],
-                                "reason": "The PHPUnit and Webmozart rules match those classes in the refactored code and name them only through ::class, which never autoloads them."
-                            }
-                        ]
+                    "plugin": {
+                        "verify": [
+                            "rector"
+                        ],
+                        "settings": "rector"
                     },
                     "exclude": [
                         {
@@ -4417,44 +4314,46 @@
                             "zend.assertions": "0"
                         }
                     },
-                    "plugin": {
-                        "settings": "rector",
+                    "captainhook": {
                         "verify": [
-                            "rector"
+                            "composer rector"
                         ]
                     },
-                    "psalm": {
-                        "stubs": [
-                            "resources/stubs/rector.php"
+                    "dependency-analyser": {
+                        "ignore": [
+                            {
+                                "errors": [
+                                    "shadow-dependency"
+                                ],
+                                "reason": "The rules run inside Rector, whose package bundles the parser in its own vendor/; requiring it would install a second copy.",
+                                "packages": [
+                                    "nikic/php-parser"
+                                ]
+                            },
+                            {
+                                "errors": [
+                                    "dev-dependency-in-prod"
+                                ],
+                                "reason": "The PHPUnit and Webmozart rules match those classes in the refactored code and name them only through ::class, which never autoloads them.",
+                                "packages": [
+                                    "phpunit/phpunit",
+                                    "webmozart/assert"
+                                ]
+                            }
                         ]
                     }
                 },
                 "captainhook": {
                     "config": "vendor/bluenostrum/plugin-captainhook/captainhook.json",
                     "force-install": true
-                },
-                "class": "Bluenostrum\\Rector\\Composer\\Plugin"
+                }
             },
             "autoload": {
                 "psr-4": {
                     "Bluenostrum\\Rector\\": "src/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "Bluenostrum\\Rector\\Tests\\": "tests/"
-                }
-            },
-            "scripts": {
-                "rector": [
-                    "@putenv XDEBUG_MODE=off",
-                    "rector process --dry-run --config config/rector.php"
-                ],
-                "rector-fix": [
-                    "@putenv XDEBUG_MODE=off",
-                    "rector process --config config/rector.php"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "proprietary"
             ],
@@ -4466,10 +4365,11 @@
             ],
             "description": "Shared Rector preset and custom Rector rules for bluenostrum repositories, with the composer rector command",
             "support": {
-                "source": "https://github.com/bluenostrum/plugin-rector/tree/2.3.2",
-                "issues": "https://github.com/bluenostrum/plugin-rector/issues"
+                "issues": "https://github.com/bluenostrum/plugin-rector/issues",
+                "source": "https://github.com/bluenostrum/plugin-rector/tree/2.3.2"
             },
-            "time": "2026-12-11T15:15:23+00:00"
+            "time": "2026-12-11T15:15:23+00:00",
+            "published-time": "2026-12-17T12:14:50+00:00"
         },
         {
             "name": "colinodell/json5",
