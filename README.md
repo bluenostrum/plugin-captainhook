@@ -162,7 +162,9 @@ belongs in the rules here. It requires:
 - **Plugins:** `bluenostrum/plugin-captainhook` and `bluenostrum/plugin-dependency-analyser` in
   `require-dev` on a released version (not `*` or `dev-…`); with PHP code also `plugin-infection`,
   `plugin-phpcs`, `plugin-phpstan`, `plugin-phpunit`, `plugin-psalm` and `plugin-rector`. A plugin
-  does not require itself, and none sits in `require`.
+  does not require itself, and none sits in `require`, except in a `bluenostrum/plugin-*` package
+  that runs a sibling plugin, which may require it there on a released version instead: what a
+  plugin requires is a development tool of the projects installing it.
   `php-parallel-lint/php-parallel-lint`, which `lint` runs, in `require-dev`.
 - **Stability:** `minimum-stability` absent or `stable`.
 - **Vendor directory:** `config.vendor-dir` absent or `vendor`.

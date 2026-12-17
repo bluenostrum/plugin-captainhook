@@ -5,15 +5,19 @@ declare(strict_types=1);
 namespace Bluenostrum\CaptainHook\Doctor;
 
 use Bluenostrum\CaptainHook\Doctor;
+use Bluenostrum\CaptainHook\Plugin;
 use Bluenostrum\CaptainHook\Project;
 
 use function array_key_exists;
 use function preg_match;
 use function sprintf;
+use function str_starts_with;
 
 /**
  * Every repository requires the hooks package and the dependency analyser, and with PHP code the
- * six tool plugins, each in require-dev on a released version; a plugin does not require itself.
+ * six tool plugins, each in require-dev on a released version; a plugin does not require itself,
+ * and may require a sibling in require instead, which it runs: what a plugin requires is a
+ * development tool of the projects installing it.
  * The tool the package's own lint runs, parallel-lint, is required for development too. Only
  * stable releases are installed, into the vendor directory every tool reads.
  *
@@ -43,18 +47,22 @@ final readonly class Requirements
      */
     private static function packageProblem(Project $project, string $package, bool $released): string|null
     {
-        if (array_key_exists($package, $project->require())) {
+        $runtime = array_key_exists($package, $project->require());
+
+        if ($runtime && ! str_starts_with($project->name() ?? '', Plugin::PREFIX)) {
             return sprintf('%s must be in require-dev, not require: it is a development tool.', $package);
         }
 
-        $constraint = $project->requireDev()[$package] ?? null;
+        $section = $runtime ? 'require' : 'require-dev';
+
+        $constraint = $runtime ? $project->require()[$package] : $project->requireDev()[$package] ?? null;
 
         if ($constraint === null) {
             return sprintf('require-dev must hold %1$s: composer require --dev %1$s.', $package);
         }
 
         if ($released && ($constraint === '*' || preg_match('/(^|[\s|,@-])dev\b/', $constraint) === 1)) {
-            return sprintf('require-dev must hold a released version of %s, not "%s".', $package, $constraint);
+            return sprintf('%s must hold a released version of %s, not "%s".', $section, $package, $constraint);
         }
 
         return null;

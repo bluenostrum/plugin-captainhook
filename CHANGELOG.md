@@ -16,6 +16,7 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
 ### Changed
 
 - Released publicly on Packagist under the MIT licence; it was proprietary.
+- `doctor` accepts a `bluenostrum/plugin-*` package requiring a sibling plugin it runs in `require`, on a released version, instead of `require-dev`, as `bluenostrum/plugin-infection` requires `bluenostrum/plugin-phpunit`. Any other project keeps every plugin in `require-dev`.
 
 ## [2.4.1] - 2026-12-11
 

@@ -452,6 +452,20 @@ final class DoctorTest extends TestCase
         );
     }
 
+    #[TestDox('doctor passes a plugin requiring a sibling plugin it runs in require instead of require-dev')]
+    public function testDoctorPassesAPluginRequiringASibling(): void
+    {
+        $ran = $this->doctor($this->phpProject([
+            'name' => 'bluenostrum/plugin-infection',
+            'require' => ['bluenostrum/plugin-phpunit' => '^2.0'],
+            'require-dev' => ['bluenostrum/plugin-infection' => null, 'bluenostrum/plugin-phpunit' => null],
+        ]));
+
+        Assert::assertSame('', $ran->output);
+
+        Assert::assertSame(0, $ran->status);
+    }
+
     #[TestDox('doctor passes a PHP project requiring the plugins and the tools and keeping the shared configurations')]
     public function testDoctorPassesAStandardPhpProject(): void
     {
@@ -587,6 +601,16 @@ final class DoctorTest extends TestCase
             "bluenostrum/plugin-phpcs must be in require-dev, not require: it is a development tool.\n"
             . "require-dev must hold a released version of bluenostrum/plugin-phpstan, not \"*\".\n"
             . "require-dev must hold a released version of bluenostrum/plugin-rector, not \"dev-main\".\n",
+        ];
+
+        yield 'plugin requires a sibling on a development version' => [
+            [
+                'name' => 'bluenostrum/plugin-infection',
+                'require' => ['bluenostrum/plugin-phpunit' => 'dev-main'],
+                'require-dev' => ['bluenostrum/plugin-infection' => null, 'bluenostrum/plugin-phpunit' => null],
+            ],
+            [],
+            "require must hold a released version of bluenostrum/plugin-phpunit, not \"dev-main\".\n",
         ];
 
         yield 'minimum-stability allows dev releases' => [
