@@ -9,6 +9,8 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-17
+
 ### Added
 
 - The package metadata names its homepage, issue tracker, source and security policy, and keywords for Packagist search.
@@ -202,7 +204,8 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
 - The package requires `ext-dom`, `ext-libxml` and `ext-tokenizer`, which `doctor` reads the XML
   and PHP configurations with.
 
-[Unreleased]: https://github.com/bluenostrum/plugin-captainhook/compare/2.4.1...HEAD
+[Unreleased]: https://github.com/bluenostrum/plugin-captainhook/compare/3.0.0...HEAD
+[3.0.0]: https://github.com/bluenostrum/plugin-captainhook/compare/2.4.1...3.0.0
 [2.4.1]: https://github.com/bluenostrum/plugin-captainhook/compare/2.4.0...2.4.1
 [2.4.0]: https://github.com/bluenostrum/plugin-captainhook/compare/2.3.1...2.4.0
 [2.3.1]: https://github.com/bluenostrum/plugin-captainhook/compare/2.3.0...2.3.1
