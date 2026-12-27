@@ -19,7 +19,7 @@ and is the strictest of them:
   message crediting an AI assistant.
 - To adopt one tool standard without the rest, require that tool's plugin alone: each works
   without this package.
-- It needs PHP 8.6 and Composer 2.6 or later.
+- It needs PHP 8.6.1 and Composer 2.6 or later.
 
 ## Installation
 

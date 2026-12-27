@@ -24,7 +24,7 @@
         "security": "https://github.com/bluenostrum/plugin-captainhook/security/policy"
     },
     "require": {
-        "php": "^8.6",
+        "php": "^8.6.1",
         "composer-plugin-api": "^2.6",
         "bluenostrum/plugin-composer": "^2.0.0",
         "captainhook/captainhook-phar": "^5.29.2",

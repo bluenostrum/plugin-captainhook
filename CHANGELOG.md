@@ -13,6 +13,10 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
 
 - Requires `bluenostrum/plugin-composer` `^2.0.0`, and the repository develops against the other bluenostrum plugins' public releases.
 
+### Security
+
+- Requires PHP 8.6.1 (`^8.6.1`), up from `^8.6`, so the package no longer installs on PHP 8.6.0, whose security vulnerabilities 8.6.1 fixes.
+
 ## [3.0.0] - 2026-12-17
 
 ### Added
