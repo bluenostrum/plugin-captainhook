@@ -9,6 +9,8 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
 
 ## [Unreleased]
 
+## [3.0.1] - 2026-12-27
+
 ### Changed
 
 - Requires `bluenostrum/plugin-composer` `^2.0.0`, and the repository develops against the other bluenostrum plugins' public releases.
@@ -212,7 +214,8 @@ Releases up to 1.3.0 are not recorded here; their tags and commits on GitHub des
 - The package requires `ext-dom`, `ext-libxml` and `ext-tokenizer`, which `doctor` reads the XML
   and PHP configurations with.
 
-[Unreleased]: https://github.com/bluenostrum/plugin-captainhook/compare/3.0.0...HEAD
+[Unreleased]: https://github.com/bluenostrum/plugin-captainhook/compare/3.0.1...HEAD
+[3.0.1]: https://github.com/bluenostrum/plugin-captainhook/compare/3.0.0...3.0.1
 [3.0.0]: https://github.com/bluenostrum/plugin-captainhook/compare/2.4.1...3.0.0
 [2.4.1]: https://github.com/bluenostrum/plugin-captainhook/compare/2.4.0...2.4.1
 [2.4.0]: https://github.com/bluenostrum/plugin-captainhook/compare/2.3.1...2.4.0
